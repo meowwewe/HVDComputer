@@ -1,0 +1,15 @@
+name = "hvdcomputer-api"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hvdcomputer-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "IMAGES"
+bucket_name = "hvdcomputer-images"
+
+[vars]
+COOKIE_NAME = "hvd_session"

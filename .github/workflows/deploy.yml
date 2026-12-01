@@ -1,0 +1,16 @@
+name: Kiểm tra và triển khai
+on:
+  push:
+    branches: [main]
+jobs:
+  kiem-tra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: HVDComputer/backend/package-lock.json
+      - run: npm ci --prefix HVDComputer/backend
+      - run: npm test --prefix HVDComputer/backend
