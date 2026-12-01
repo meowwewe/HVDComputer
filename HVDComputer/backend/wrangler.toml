@@ -13,3 +13,4 @@ bucket_name = "hvdcomputer-images"
 
 [vars]
 COOKIE_NAME = "hvd_session"
+CORS_ORIGINS = "https://hvdcomputer.pages.dev,http://localhost:8080,http://127.0.0.1:8080"

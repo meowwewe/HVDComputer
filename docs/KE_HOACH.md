@@ -1,14 +1,16 @@
 # Kế hoạch và User Story
 
-| Mã | User Story | Trạng thái | Kiểm thử |
+| Mã | User Story | Trạng thái | Ghi chú |
 |---|---|---|---|
-| US-001 | Đăng nhập, phiên, đổi mật khẩu | Đang kiểm thử | D1 + Worker |
-| US-002 | Tạo và quản lý danh mục | Đang triển khai | API CRUD |
-| US-003 | Tạo và tra cứu sản phẩm | Đang triển khai | API CRUD |
-| US-004 | Nhập hàng và tăng tồn | Đang kiểm thử | Migration/API |
-| US-005 | Bán hàng và trừ tồn | Đang kiểm thử | Migration/API |
-| US-006 | Báo giá Build Case | Đang triển khai | API lưu |
-| US-007 | Quản lý bảo hành | Đang triển khai | API tra cứu |
-| US-008 | Quản lý khách hàng | Đang triển khai | API CRUD |
-| US-009 | Tổng quan biểu đồ | Đang triển khai | API tổng hợp |
-| US-010 | Upload R2 | Chưa thực hiện | Cloudflare |
+| US-001 | Đăng nhập, phiên và đổi mật khẩu | Đã triển khai | Tạo tài khoản quản trị một lần qua API |
+| US-002 | Tạo và quản lý danh mục | Đã triển khai | CRUD và thuộc tính danh mục |
+| US-003 | Tạo, tra cứu và quản lý sản phẩm | Đã triển khai | Tìm kiếm, lọc, nhập Excel và ảnh |
+| US-004 | Nhập hàng và tăng tồn | Đã triển khai | Giao dịch D1, mã cá thể và idempotency |
+| US-005 | Bán hàng, giảm tồn và đổi trả | Đã triển khai | Ràng buộc tồn kho, sê-ri và đổi trả |
+| US-006 | Báo giá Build Case | Đã triển khai | Lưu, sửa và chuyển thành đơn bán |
+| US-007 | Quản lý bảo hành | Đã triển khai | Tra cứu và cập nhật trạng thái |
+| US-008 | Quản lý khách hàng | Đã triển khai | Tạo, tìm kiếm và xem lịch sử |
+| US-009 | Tổng quan kinh doanh | Đã triển khai | Bộ lọc khoảng ngày và chỉ số tổng hợp |
+| US-010 | Upload ảnh lên R2 | Đã triển khai mã | Chưa xác minh với tài nguyên Cloudflare production |
+
+Mã nguồn và kiểm thử cục bộ đã có; cấu hình tài nguyên và deployment Cloudflare đang chờ đăng nhập, D1 ID, Worker URL và xác nhận chi phí. Xem [TRIEN_KHAI.md](./TRIEN_KHAI.md) và [KIEM_THU.md](./KIEM_THU.md).

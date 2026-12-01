@@ -1,0 +1,6 @@
+name = "hvdcomputer"
+pages_build_output_dir = "."
+compatibility_date = "2026-01-01"
+
+[vars]
+API_BASE_URL = "https://hvdcomputer-api.REPLACE_WITH_ACCOUNT_SUBDOMAIN.workers.dev"

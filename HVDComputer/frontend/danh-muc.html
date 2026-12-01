@@ -1,5 +1,51 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Danh mục | HVDComputer</title><link rel="stylesheet" href="css/chung.css"></head><body><script src="js/cau-hinh.js"></script><script src="js/api.js"></script><script src="js/chung.js"></script><script>
-HVD_CHUNG.khung("Danh mục",`<section class="card"><form id="form" class="form-nhap"><label>Tên danh mục<input name="ten" required></label><label>Thứ tự<input name="thu_tu" type="number" value="0"></label><label>Trạng thái<select name="trang_thai"><option value="dang_su_dung">Đang sử dụng</option><option value="ngung_su_dung">Ngừng sử dụng</option></select></label><div><button class="nut">Lưu danh mục</button></div></form></section><section class="card"><div class="bo-loc"><input id="tim" placeholder="Tìm danh mục"></div><div class="bang-boc"><table><thead><tr><th>Tên</th><th>Thứ tự</th><th>Trạng thái</th><th>Sản phẩm</th><th>Thao tác</th></tr></thead><tbody id="rows"></tbody></table></div></section>`);
-async function tai(){const q=document.querySelector("#tim").value;try{const d=await HVD_API.get("/api/danh-muc?q="+encodeURIComponent(q));document.querySelector("#rows").innerHTML=d.map(x=>`<tr><td>${x.ten}</td><td>${x.thu_tu}</td><td>${x.trang_thai==="dang_su_dung"?"Đang sử dụng":"Ngừng sử dụng"}</td><td>${x.so_san_pham}</td><td><button class="nut do" data-xoa="${x.id}" ${x.so_san_pham?"disabled":""}>Xóa</button></td></tr>`).join("")||'<tr><td colspan="5">Chưa có dữ liệu</td></tr>';document.querySelectorAll("[data-xoa]").forEach(b=>b.onclick=async()=>{if(confirm("Xóa danh mục này?"))try{await HVD_API.delete("/api/danh-muc/"+b.dataset.xoa);HVD_CHUNG.thongBao("Đã xóa danh mục");tai()}catch(e){HVD_CHUNG.thongBao(e.message,true)}})}catch(e){HVD_CHUNG.thongBao(e.message,true)}}
-document.querySelector("#tim").oninput=tai;document.querySelector("#form").onsubmit=async e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.target));b.thu_tu=Number(b.thu_tu);try{await HVD_API.post("/api/danh-muc",b);HVD_CHUNG.thongBao("Đã lưu danh mục");e.target.reset();tai()}catch(x){HVD_CHUNG.thongBao(x.message,true)}};tai();
-</script></body></html>
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Danh mục | HVDComputer</title><link rel="stylesheet" href="css/chung.css"></head>
+<body>
+<script src="js/cau-hinh.js"></script><script src="js/api.js"></script><script src="js/chung.js"></script>
+<script>
+let dangSua=null, danhSach=[];
+HVD_CHUNG.khung("Danh mục",`
+<section class="card"><form id="form" class="form-nhap">
+<label>Tên danh mục<input name="ten" required></label>
+<label>Thứ tự<input name="thu_tu" type="number" min="0" value="0"></label>
+<label>Trạng thái<select name="trang_thai"><option value="dang_su_dung">Đang sử dụng</option><option value="ngung_su_dung">Ngừng sử dụng</option></select></label>
+<label>Thuộc tính kỹ thuật (phân cách bằng dấu phẩy)<input name="thuoc_tinh" placeholder="socket, dung lượng, kích thước"></label>
+<div><button class="nut">Lưu danh mục</button> <button id="huy" class="nut phu" type="button" hidden>Hủy sửa</button></div>
+</form></section>
+<section class="card"><div class="bo-loc"><input id="tim" placeholder="Tìm danh mục"></div>
+<div class="bang-boc"><table><thead><tr><th>Tên</th><th>Thứ tự</th><th>Trạng thái</th><th>Thuộc tính kỹ thuật</th><th>Sản phẩm</th><th>Thao tác</th></tr></thead><tbody id="rows"></tbody></table></div></section>`);
+
+function esc(value){return HVD_CHUNG.esc(value)}
+async function tai(){
+  try{
+    danhSach=await HVD_API.get("/api/danh-muc?q="+encodeURIComponent(document.querySelector("#tim").value));
+    document.querySelector("#rows").innerHTML=danhSach.map(x=>`<tr>
+      <td>${esc(x.ten)}</td><td>${x.thu_tu}</td><td>${x.trang_thai==="dang_su_dung"?"Đang sử dụng":"Ngừng sử dụng"}</td>
+      <td>${esc((()=>{try{return JSON.parse(x.thuoc_tinh||"[]").join(", ")}catch{return ""}})())}</td>
+      <td>${x.so_san_pham}</td><td><button class="nut phu" data-sua="${x.id}" type="button">Sửa</button>
+      <button class="nut do" data-xoa="${x.id}" ${x.so_san_pham?"disabled title='Đang có sản phẩm liên kết'":""}>Xóa</button></td></tr>`).join("")||'<tr><td colspan="6">Chưa có danh mục</td></tr>';
+    document.querySelectorAll("[data-sua]").forEach(b=>b.onclick=()=>sua(b.dataset.sua));
+    document.querySelectorAll("[data-xoa]").forEach(b=>b.onclick=async()=>{if(confirm("Xóa danh mục này?"))try{await HVD_API.delete("/api/danh-muc/"+b.dataset.xoa);HVD_CHUNG.thongBao("Đã xóa danh mục");tai()}catch(e){HVD_CHUNG.thongBao(e.message,true)}});
+  }catch(e){HVD_CHUNG.thongBao(e.message,true)}
+}
+async function sua(id){
+  const row=danhSach.find(x=>x.id===Number(id));if(!row)return;
+  dangSua=row.id;const f=document.querySelector("#form");
+  f.elements.ten.value=row.ten;f.elements.thu_tu.value=row.thu_tu;f.elements.trang_thai.value=row.trang_thai;
+  try{f.elements.thuoc_tinh.value=JSON.parse(row.thuoc_tinh||"[]").join(", ")}catch{f.elements.thuoc_tinh.value=""}
+  document.querySelector("#huy").hidden=false;
+}
+function huySua(){dangSua=null;document.querySelector("#form").reset();document.querySelector("#form").elements.thu_tu.value=0;document.querySelector("#huy").hidden=true}
+document.querySelector("#tim").oninput=tai;document.querySelector("#huy").onclick=huySua;
+document.querySelector("#form").onsubmit=async e=>{
+  e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));
+  f.thu_tu=Number(f.thu_tu)||0;f.thuoc_tinh=f.thuoc_tinh.split(",").map(x=>x.trim()).filter(Boolean);
+  const button=e.submitter;button.disabled=true;
+  try{
+    if(dangSua)await HVD_API.put("/api/danh-muc/"+dangSua,f);else await HVD_API.post("/api/danh-muc",f);
+    HVD_CHUNG.thongBao("Đã lưu danh mục");huySua();await tai();
+  }catch(error){HVD_CHUNG.thongBao(error.message,true)}finally{button.disabled=false}
+};
+tai();
+</script>
+</body></html>

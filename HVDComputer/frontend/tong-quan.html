@@ -1,4 +1,40 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tổng quan | HVDComputer</title><link rel="stylesheet" href="css/chung.css"></head><body><script src="js/cau-hinh.js"></script><script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script src="js/api.js"></script><script src="js/chung.js"></script><script>
-HVD_CHUNG.khung("Tổng quan",`<section class="luoi"><article class="card"><div>Doanh thu</div><div class="chi-so" id="doanhThu">—</div></article><article class="card"><div>Lợi nhuận gộp</div><div class="chi-so" id="loiNhuan">—</div></article><article class="card"><div>Giá vốn tồn kho</div><div class="chi-so" id="giaVon">—</div></article><article class="card"><div>Số đơn hàng</div><div class="chi-so" id="soDon">—</div></article></section><section class="luoi"><article class="card"><div>Tồn kho</div><div class="chi-so" id="tonKho">—</div></article><article class="card"><div>Khách hàng</div><div class="chi-so" id="khach">—</div></article><article class="card"><div>Cảnh báo tồn</div><div class="chi-so" id="canhBao">—</div></article><article class="card"><div>Hàng cũ/mới</div><div class="chi-so" id="cuMoi">—</div></article></section><section class="card"><h2>Doanh thu và lợi nhuận</h2><canvas id="bieuDo"></canvas></section><section class="card"><h2>Sản phẩm bán chạy</h2><div class="bang-boc"><table><thead><tr><th>Sản phẩm</th><th>Số lượng</th></tr></thead><tbody id="banChay"></tbody></table></div></section>`);
-async function tai(){try{const d=await HVD_API.get("/api/tong-quan");document.querySelector("#doanhThu").textContent=HVD_CHUNG.tien(d.doanh_thu);document.querySelector("#loiNhuan").textContent=HVD_CHUNG.tien(d.loi_nhuan);document.querySelector("#giaVon").textContent=HVD_CHUNG.tien(d.gia_von);document.querySelector("#soDon").textContent=d.so_don;document.querySelector("#tonKho").textContent=d.ton_kho;document.querySelector("#khach").textContent=d.so_khach;document.querySelector("#canhBao").textContent=d.canh_bao_ton;document.querySelector("#cuMoi").textContent=d.linh_kien_cu+"/"+d.linh_kien_moi;document.querySelector("#banChay").innerHTML=d.ban_chay.map(x=>`<tr><td>${x.ten}</td><td>${x.so_luong}</td></tr>`).join("")||'<tr><td colspan="2">Chưa có dữ liệu</td></tr>';if(window.Chart){new Chart(document.querySelector("#bieuDo"),{type:"line",data:{labels:d.bieu_do.map(x=>HVD_CHUNG.ngay(x.ngay)).reverse(),datasets:[{label:"Doanh thu",data:d.bieu_do.map(x=>x.doanh_thu).reverse(),borderColor:"#1769aa"},{label:"Lợi nhuận",data:d.bieu_do.map(x=>x.loi_nhuan).reverse(),borderColor:"#067647"}]}})}}catch(e){HVD_CHUNG.thongBao(e.message,true)}}tai();
-</script></body></html>
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tổng quan | HVDComputer</title><link rel="stylesheet" href="css/chung.css"></head>
+<body>
+<script src="js/cau-hinh.js"></script><script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script src="js/api.js"></script><script src="js/chung.js"></script>
+<script>
+HVD_CHUNG.khung("Tổng quan",`
+<section class="card"><div class="bo-loc"><label>Khoảng thời gian <select id="khoang"><option value="ngay">Hôm nay</option><option value="tuan">Tuần này</option><option value="thang" selected>Tháng này</option><option value="nam">Năm nay</option><option value="tuy_chon">Tùy chọn</option></select></label><label>Từ ngày <input id="tuNgay" type="date"></label><label>Đến ngày <input id="denNgay" type="date"></label><button id="loc" class="nut">Áp dụng</button></div></section>
+<section class="luoi"><article class="card"><div>Doanh thu thuần</div><div class="chi-so" id="doanhThu">—</div></article><article class="card"><div>Lợi nhuận gộp</div><div class="chi-so" id="loiNhuan">—</div></article><article class="card"><div>Giá vốn tồn kho</div><div class="chi-so" id="giaVon">—</div></article><article class="card"><div>Số đơn hàng</div><div class="chi-so" id="soDon">—</div></article></section>
+<section class="luoi"><article class="card"><div>Số linh kiện tồn</div><div class="chi-so" id="tonKho">—</div></article><article class="card"><div>Khách hàng</div><div class="chi-so" id="khach">—</div></article><article class="card"><div>Sản phẩm hết / sắp hết</div><div class="chi-so" id="canhBao">—</div></article><article class="card"><div>Linh kiện cũ / mới</div><div class="chi-so" id="cuMoi">—</div></article></section>
+<section class="card"><h2>Doanh thu, lợi nhuận và tiền nhập</h2><canvas id="bieuDo"></canvas></section>
+<section class="card"><h2>Tỷ lệ linh kiện cũ / mới trong kho</h2><canvas id="tyLeCuMoi"></canvas></section>
+<section class="card"><h2>Sản phẩm bán chạy</h2><div class="bang-boc"><table><thead><tr><th>Sản phẩm</th><th>Số lượng</th></tr></thead><tbody id="banChay"></tbody></table></div></section>
+<section class="luoi"><article class="card"><h2>Đơn hàng gần đây</h2><div class="bang-boc"><table><thead><tr><th>Mã</th><th>Ngày</th><th>Khách hàng</th><th>Doanh thu</th></tr></thead><tbody id="donGan"></tbody></table></div></article>
+<article class="card"><h2>Phiếu nhập gần đây</h2><div class="bang-boc"><table><thead><tr><th>Mã</th><th>Ngày</th><th>Người bán</th><th>Tổng</th></tr></thead><tbody id="nhapGan"></tbody></table></div></article></section>
+<section class="card"><h2>Tồn lâu</h2><div class="bang-boc"><table><thead><tr><th>Mã</th><th>Sản phẩm</th><th>Tồn</th><th>Cập nhật</th></tr></thead><tbody id="tonLau"></tbody></table></div></section>`);
+
+let chart=null,stockChart=null;
+function esc(value){return HVD_CHUNG.esc(value)}
+async function tai(){
+  const range=document.querySelector("#khoang").value,params=new URLSearchParams({khoang:range});
+  if(range==="tuy_chon"){params.set("tu_ngay",document.querySelector("#tuNgay").value);params.set("den_ngay",document.querySelector("#denNgay").value)}
+  try{
+    const d=await HVD_API.get("/api/tong-quan?"+params.toString());
+    for(const [id,value] of [["doanhThu",HVD_CHUNG.tien(d.doanh_thu)],["loiNhuan",HVD_CHUNG.tien(d.loi_nhuan)],["giaVon",HVD_CHUNG.tien(d.gia_von)],["soDon",d.so_don],["tonKho",d.ton_kho],["khach",d.so_khach],["canhBao",d.canh_bao_ton],["cuMoi",`${d.linh_kien_cu} / ${d.linh_kien_moi}`]])document.querySelector("#"+id).textContent=value;
+    document.querySelector("#banChay").innerHTML=d.ban_chay.map(x=>`<tr><td>${esc(x.ten)}</td><td>${x.so_luong}</td></tr>`).join("")||'<tr><td colspan="2">Chưa có dữ liệu</td></tr>';
+    document.querySelector("#donGan").innerHTML=d.don_gan.map(x=>`<tr><td>${esc(x.ma)}</td><td>${HVD_CHUNG.ngay(x.ngay)}</td><td>${esc(x.ten_khach||"Khách lẻ")}</td><td>${HVD_CHUNG.tien(x.tong_thanh_toan)}</td></tr>`).join("")||'<tr><td colspan="4">Chưa có đơn hàng</td></tr>';
+    document.querySelector("#nhapGan").innerHTML=d.nhap_gan.map(x=>`<tr><td>${esc(x.ma)}</td><td>${HVD_CHUNG.ngay(x.ngay)}</td><td>${esc(x.nguoi_ban||"")}</td><td>${HVD_CHUNG.tien(x.tong_tien)}</td></tr>`).join("")||'<tr><td colspan="4">Chưa có phiếu nhập</td></tr>';
+    document.querySelector("#tonLau").innerHTML=d.ton_lau.map(x=>`<tr><td>${esc(x.ma)}</td><td>${esc(x.ten)}</td><td>${x.ton_kho}</td><td>${HVD_CHUNG.ngay(x.ngay_cap_nhat)}</td></tr>`).join("")||'<tr><td colspan="4">Không có sản phẩm tồn</td></tr>';
+    if(chart)chart.destroy();
+    if(stockChart)stockChart.destroy();
+    if(window.Chart){
+      chart=new Chart(document.querySelector("#bieuDo"),{type:"line",data:{labels:d.bieu_do.map(x=>HVD_CHUNG.ngay(x.ngay)),datasets:[{label:"Doanh thu",data:d.bieu_do.map(x=>x.doanh_thu),borderColor:"#1769aa"},{label:"Lợi nhuận",data:d.bieu_do.map(x=>x.loi_nhuan),borderColor:"#067647"},{label:"Tiền nhập",data:d.bieu_do.map(x=>x.tien_nhap),borderColor:"#b54708"}]},options:{responsive:true}});
+      stockChart=new Chart(document.querySelector("#tyLeCuMoi"),{type:"doughnut",data:{labels:["Hàng cũ","Hàng mới"],datasets:[{data:[d.linh_kien_cu,d.linh_kien_moi],backgroundColor:["#b54708","#1769aa"]}]},options:{responsive:true}});
+    }
+  }catch(e){HVD_CHUNG.thongBao(e.message,true)}
+}
+document.querySelector("#loc").onclick=tai;document.querySelector("#khoang").onchange=()=>{const custom=document.querySelector("#khoang").value==="tuy_chon";document.querySelector("#tuNgay").disabled=!custom;document.querySelector("#denNgay").disabled=!custom};
+document.querySelector("#tuNgay").value=HVD_CHUNG.homNay().slice(0,8)+"01";document.querySelector("#denNgay").value=HVD_CHUNG.homNay();document.querySelector("#tuNgay").disabled=true;document.querySelector("#denNgay").disabled=true;tai();
+</script>
+</body></html>

@@ -1,4 +1,150 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Báo giá Build Case | HVDComputer</title><link rel="stylesheet" href="css/chung.css"></head><body><script src="js/cau-hinh.js"></script><script src="js/api.js"></script><script src="js/chung.js"></script><script src="js/xuat-file/xuat-tai-lieu.js"></script><script>
-<label>Tên khách<input name="ten_khach"></label><label>Điện thoại<input name="dien_thoai"></label><label>Ngày<input name="ngay" type="date" required></label><label>Sản phẩm<select id="san_pham"></select></label><label>Số lượng<input name="so_luong" type="number" min="1" value="1"></label><label>Giá bán<input name="gia_ban" type="number" min="0"></label><label>Phí lắp ráp<input name="phi_lap_rap" type="number" min="0" value="0"></label><label>Phí vận chuyển<input name="phi_van_chuyen" type="number" min="0" value="0"></label><label>Giảm giá<input name="giam_gia" type="number" min="0" value="0"></label><label>Ghi chú<textarea name="ghi_chu"></textarea></label><div><button class="nut">Lưu báo giá</button> <button type="button" class="nut phu" onclick="HVD_XUAT.inTrang()">In</button> <button type="button" class="nut phu" onclick="HVD_XUAT.png('Bao-gia','.card')">PNG</button></div></form></section><section class="card"><h2>Báo giá đã lưu</h2><div class="bang-boc"><table><thead><tr><th>Mã</th><th>Ngày</th><th>Khách</th><th>Tổng tiền</th><th>Trạng thái</th></tr></thead><tbody id="rows"></tbody></table></div></section>`);
-document.querySelector('[name="ngay"]').value=new Date().toISOString().slice(0,10);async function tai(){try{const [sp,bg]=await Promise.all([HVD_API.get("/api/san-pham"),HVD_API.get("/api/bao-gia")]);document.querySelector("#san_pham").innerHTML='<option value="">Nhập linh kiện thủ công</option>'+sp.du_lieu.map(x=>`<option value="${x.id}" data-ten="${x.ten}" data-gia="${x.gia_ban}" data-von="${x.gia_nhap}">${x.ma} - ${x.ten}</option>`).join("");document.querySelector("#rows").innerHTML=bg.map(x=>`<tr><td>${x.ma}</td><td>${HVD_CHUNG.ngay(x.ngay)}</td><td>${x.ten_khach||""}</td><td>${HVD_CHUNG.tien(x.tong_tien)}</td><td>${x.trang_thai}</td></tr>`).join("")||'<tr><td colspan="5">Chưa có báo giá</td></tr>'}catch(e){HVD_CHUNG.thongBao(e.message,true)}}document.querySelector("#san_pham").onchange=e=>{const o=e.target.selectedOptions[0];if(o?.dataset.gia)document.querySelector('[name="gia_ban"]').value=o.dataset.gia};document.querySelector("#form").onsubmit=async e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.target));const o=document.querySelector("#san_pham").selectedOptions[0];b.san_pham=[{san_pham_id:o&&o.value?Number(o.value):null,ten_hang:o&&o.dataset.ten?o.dataset.ten:"Linh kiện ngoài kho",so_luong:Number(b.so_luong),gia_von:o?.dataset.von?Number(o.dataset.von):0,gia_ban:Number(b.gia_ban)}];["phi_lap_rap","phi_van_chuyen","giam_gia"].forEach(k=>b[k]=Number(b[k]));try{await HVD_API.post("/api/bao-gia",b);HVD_CHUNG.thongBao("Đã lưu báo giá");tai()}catch(x){HVD_CHUNG.thongBao(x.message,true)}};tai();
-</script></body></html>
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Báo giá Build Case | HVDComputer</title>
+  <link rel="stylesheet" href="css/chung.css">
+  <style>
+    @media print {.sidebar,.thanh-tren,.bo-loc,.nut,.form-nhap{display:none!important}.noi-dung{padding:0}.card{border:0}}
+  </style>
+</head>
+<body>
+<script src="js/cau-hinh.js"></script>
+<script src="js/api.js"></script>
+<script src="js/chung.js"></script>
+<script src="js/xuat-file/xuat-tai-lieu.js"></script>
+<script>
+let danhSachSanPham=[];
+let gioHang=[];
+let baoGiaDangXem=null;
+HVD_CHUNG.khung("Báo giá Build Case",`
+  <section class="card">
+    <form id="form" class="form-nhap">
+      <label>Tên khách hàng<input name="ten_khach"></label>
+      <label>Điện thoại<input name="dien_thoai"></label>
+      <label>Ngày báo giá<input name="ngay" type="date" required></label>
+      <label>Chọn linh kiện trong kho<select id="san_pham"></select></label>
+      <label>Số lượng<input id="so_luong" type="number" min="1" value="1"></label>
+      <div><button id="themKho" type="button" class="nut phu">Thêm từ kho</button></div>
+      <label>Tên linh kiện ngoài kho<input id="ten_ngoai"></label>
+      <label>Giá bán<input id="gia_ngoai" type="number" min="0" value="0"></label>
+      <label>Giá vốn nội bộ<input id="von_ngoai" type="number" min="0" value="0"></label>
+      <div><button id="themNgoai" type="button" class="nut phu">Thêm ngoài kho</button></div>
+      <label>Phí lắp ráp<input name="phi_lap_rap" type="number" min="0" value="0"></label>
+      <label>Phí vận chuyển<input name="phi_van_chuyen" type="number" min="0" value="0"></label>
+      <label>Giảm giá<input name="giam_gia" type="number" min="0" value="0"></label>
+      <label>Ghi chú / chính sách<textarea name="ghi_chu"></textarea></label>
+      <div><button class="nut">Lưu báo giá</button></div>
+    </form>
+  </section>
+  <section class="card" id="banIn">
+    <h2>Danh sách linh kiện</h2>
+    <div class="bang-boc"><table><thead><tr><th>Linh kiện</th><th>Tình trạng</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th><th>Bảo hành</th><th></th></tr></thead><tbody id="gioHang"></tbody></table></div>
+    <p id="tongGia"></p>
+    <div class="bo-loc">
+      <button id="inBaoGia" class="nut phu" type="button">In / lưu PDF</button>
+      <button id="excelBaoGia" class="nut phu" type="button">Xuất Excel</button>
+      <button id="pngBaoGia" class="nut phu" type="button">Xuất PNG</button>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Báo giá đã lưu</h2>
+    <div class="bang-boc"><table><thead><tr><th>Mã</th><th>Ngày</th><th>Khách</th><th>Tổng tiền</th><th>Trạng thái</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+  </section>`);
+
+document.querySelector('[name="ngay"]').value=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Ho_Chi_Minh"});
+
+function veGioHang(){
+  const rows=document.querySelector("#gioHang");
+  rows.innerHTML=gioHang.map((x,i)=>`<tr>
+    <td>${HVD_CHUNG.esc(x.ten_hang)}</td><td>${HVD_CHUNG.esc(x.ngoai_hinh||"—")}</td>
+    <td><input data-soluong="${i}" type="number" min="1" value="${x.so_luong}" style="width:70px"></td>
+    <td><input data-giaban="${i}" type="number" min="0" value="${x.gia_ban}" style="width:120px"></td>
+    <td>${HVD_CHUNG.tien(x.gia_ban*x.so_luong)}</td><td>${x.bao_hanh_thang} tháng</td>
+    <td><button class="nut do" type="button" data-xoa="${i}">Bỏ</button></td></tr>`).join("")||'<tr><td colspan="7">Chưa chọn linh kiện</td></tr>';
+  const hang=gioHang.reduce((n,x)=>n+x.gia_ban*x.so_luong,0);
+  const phi=Number(document.querySelector('[name="phi_lap_rap"]').value||0)+Number(document.querySelector('[name="phi_van_chuyen"]').value||0);
+  const giam=Number(document.querySelector('[name="giam_gia"]').value||0);
+  document.querySelector("#tongGia").textContent=`Tổng tiền: ${HVD_CHUNG.tien(hang+phi)} · Giảm giá: ${HVD_CHUNG.tien(giam)} · Thanh toán: ${HVD_CHUNG.tien(Math.max(0,hang+phi-giam))}`;
+  rows.querySelectorAll("[data-xoa]").forEach(b=>b.onclick=()=>{gioHang.splice(Number(b.dataset.xoa),1);veGioHang()});
+  rows.querySelectorAll("[data-soluong]").forEach(input=>input.onchange=()=>{gioHang[Number(input.dataset.soluong)].so_luong=Math.max(1,Number(input.value)||1);veGioHang()});
+  rows.querySelectorAll("[data-giaban]").forEach(input=>input.onchange=()=>{gioHang[Number(input.dataset.giaban)].gia_ban=Math.max(0,Number(input.value)||0);veGioHang()});
+}
+
+function duLieuIn(){
+  const form=new FormData(document.querySelector("#form"));
+  const hang=gioHang.reduce((n,x)=>n+x.gia_ban*x.so_luong,0);
+  const phi=Number(form.get("phi_lap_rap")||0)+Number(form.get("phi_van_chuyen")||0);
+  const giam=Number(form.get("giam_gia")||0);
+  return {khach:String(form.get("ten_khach")||"").trim(),dienThoai:String(form.get("dien_thoai")||"").trim(),ngay:form.get("ngay"),hang,phi,giam,tong:Math.max(0,hang+phi-giam),ghiChu:String(form.get("ghi_chu")||"")};
+}
+
+document.querySelector("#themKho").onclick=()=>{
+  const option=document.querySelector("#san_pham").selectedOptions[0];
+  if(!option?.value){HVD_CHUNG.thongBao("Chọn sản phẩm trong kho trước.",true);return}
+  gioHang.push({san_pham_id:Number(option.value),ten_hang:option.dataset.ten,danh_muc:option.dataset.dm,ngoai_hinh:option.dataset.tinh_trang,so_luong:Math.max(1,Number(document.querySelector("#so_luong").value)||1),gia_von:Number(option.dataset.von),gia_ban:Number(option.dataset.gia),bao_hanh_thang:Number(option.dataset.bh)});
+  veGioHang();
+};
+document.querySelector("#themNgoai").onclick=()=>{
+  const ten=document.querySelector("#ten_ngoai").value.trim();
+  if(!ten){HVD_CHUNG.thongBao("Nhập tên linh kiện ngoài kho.",true);return}
+  gioHang.push({san_pham_id:null,ten_hang:ten,danh_muc:"Ngoài kho",ngoai_hinh:"Theo thỏa thuận",so_luong:Math.max(1,Number(document.querySelector("#so_luong").value)||1),gia_von:Number(document.querySelector("#von_ngoai").value)||0,gia_ban:Number(document.querySelector("#gia_ngoai").value)||0,bao_hanh_thang:0});
+  document.querySelector("#ten_ngoai").value="";
+  veGioHang();
+};
+["phi_lap_rap","phi_van_chuyen","giam_gia"].forEach(name=>document.querySelector(`[name="${name}"]`).oninput=veGioHang);
+document.querySelector("#form").onsubmit=async event=>{
+  event.preventDefault();
+  if(!gioHang.length){HVD_CHUNG.thongBao("Thêm ít nhất một linh kiện để lưu báo giá.",true);return}
+  const button=event.submitter||document.querySelector("#form button[type=submit]");button.disabled=true;
+  const form=Object.fromEntries(new FormData(event.currentTarget));
+  form.san_pham=gioHang;
+  ["phi_lap_rap","phi_van_chuyen","giam_gia"].forEach(key=>form[key]=Number(form[key])||0);
+  try{if(baoGiaDangXem)await HVD_API.put(`/api/bao-gia/${baoGiaDangXem.id}`,form);else await HVD_API.post("/api/bao-gia",form);HVD_CHUNG.thongBao("Đã lưu báo giá");baoGiaDangXem=null;gioHang=[];veGioHang();await tai()}
+  catch(error){HVD_CHUNG.thongBao(error.message,true)}
+  finally{button.disabled=false}
+};
+
+function trangIn(){
+  const d=duLieuIn();
+  const rows=gioHang.map(x=>`<tr><td>${HVD_CHUNG.esc(x.ten_hang)}</td><td>${HVD_CHUNG.esc(x.ngoai_hinh||"")}</td><td>${x.so_luong}</td><td>${HVD_CHUNG.tien(x.gia_ban)}</td><td>${HVD_CHUNG.tien(x.gia_ban*x.so_luong)}</td><td>${x.bao_hanh_thang||0} tháng</td></tr>`).join("");
+  const w=window.open("","_blank");
+  if(!w){HVD_CHUNG.thongBao("Cho phép cửa sổ bật lên để in báo giá.",true);return}
+  w.document.write(`<!doctype html><html lang="vi"><meta charset="utf-8"><title>Báo giá HVDComputer</title><style>body{font:14px Arial,sans-serif;color:#172033;padding:28px}h1{color:#1769aa}table{width:100%;border-collapse:collapse;margin:20px 0}td,th{border:1px solid #ccd;padding:8px;text-align:left}.tong{text-align:right;font-size:17px;font-weight:bold}@media print{button{display:none}}</style><h1>HVDComputer</h1><h2>BÁO GIÁ BUILD CASE</h2><p>Mã: ${HVD_CHUNG.esc(baoGiaDangXem?.ma||"Bản nháp")} · Ngày: ${HVD_CHUNG.esc(HVD_CHUNG.ngay(d.ngay))}</p><p>Khách hàng: ${HVD_CHUNG.esc(d.khach||"Khách lẻ")} · Điện thoại: ${HVD_CHUNG.esc(d.dienThoai)}</p><table><thead><tr><th>Linh kiện</th><th>Tình trạng</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th><th>Bảo hành</th></tr></thead><tbody>${rows}</tbody></table><p>Phí lắp ráp / vận chuyển: ${HVD_CHUNG.tien(d.phi)}</p><p>Giảm giá: ${HVD_CHUNG.tien(d.giam)}</p><p class="tong">Tổng thanh toán: ${HVD_CHUNG.tien(d.tong)}</p><p>${HVD_CHUNG.esc(d.ghiChu)}</p><p>Giá báo có hiệu lực theo thỏa thuận tại thời điểm lập.</p><button onclick="window.print()">In / lưu PDF</button></html>`);
+  w.document.close();
+}
+
+document.querySelector("#inBaoGia").onclick=trangIn;
+document.querySelector("#pngBaoGia").onclick=()=>HVD_XUAT.png("Bao-gia-Build-Case","#banIn").catch(error=>HVD_CHUNG.thongBao(error.message,true));
+document.querySelector("#excelBaoGia").onclick=()=>HVD_XUAT.excel("Bao-gia-Build-Case",gioHang.map(x=>({Linh_kien:x.ten_hang,Tinh_trang:x.ngoai_hinh,So_luong:x.so_luong,Don_gia:x.gia_ban,Thanh_tien:x.gia_ban*x.so_luong,Bao_hanh_thang:x.bao_hanh_thang}))).catch(error=>HVD_CHUNG.thongBao(error.message,true));
+
+async function tai(){
+  try{
+    const [sp,bg]=await Promise.all([HVD_API.get("/api/san-pham"),HVD_API.get("/api/bao-gia")]);
+    danhSachSanPham=sp.du_lieu;
+    document.querySelector("#san_pham").innerHTML='<option value="">Chọn linh kiện trong kho</option>'+danhSachSanPham.map(x=>`<option value="${x.id}" data-ten="${HVD_CHUNG.esc(x.ten)}" data-dm="${HVD_CHUNG.esc(x.danh_muc||"")}" data-tinh-trang="${x.tinh_trang}" data-gia="${x.gia_ban}" data-von="${x.gia_nhap}" data-bh="${x.bao_hanh_thang}">${HVD_CHUNG.esc(x.ma)} - ${HVD_CHUNG.esc(x.ten)} (tồn ${x.ton_kho})</option>`).join("");
+    document.querySelector("#rows").innerHTML=bg.map(x=>`<tr><td>${HVD_CHUNG.esc(x.ma)}</td><td>${HVD_CHUNG.ngay(x.ngay)}</td><td>${HVD_CHUNG.esc(x.ten_khach||"")}</td><td>${HVD_CHUNG.tien(x.tong_tien)}</td><td>${HVD_CHUNG.esc(x.trang_thai)}</td><td><button class="nut phu" type="button" data-xem="${x.id}">Tải / sửa</button> <button class="nut phu" type="button" data-sao-chep="${x.id}">Sao chép</button> <button class="nut" type="button" data-chuyen="${x.id}" ${x.don_hang_id?"disabled":""}>Chuyển thành đơn</button></td></tr>`).join("")||'<tr><td colspan="6">Chưa có báo giá</td></tr>';
+    document.querySelectorAll("[data-xem],[data-sao-chep]").forEach(button=>button.onclick=async()=>{
+      try{
+        const quoteId=button.dataset.xem||button.dataset.saoChep;
+        const detail=await HVD_API.get(`/api/bao-gia/${quoteId}`);
+        baoGiaDangXem=button.hasAttribute("data-sao-chep")?null:detail;
+        gioHang=detail.chi_tiet.map(x=>({san_pham_id:x.san_pham_id,ten_hang:x.ten_hang,ngoai_hinh:x.ngoai_hinh,so_luong:x.so_luong,gia_von:x.gia_von,gia_ban:x.gia_ban,bao_hanh_thang:x.bao_hanh_thang}));
+        document.querySelector('[name="ten_khach"]').value=detail.ten_khach||"";
+        document.querySelector('[name="dien_thoai"]').value=detail.dien_thoai||"";
+        document.querySelector('[name="ghi_chu"]').value=detail.ghi_chu||"";
+        document.querySelector('[name="ngay"]').value=detail.ngay;
+        document.querySelector('[name="phi_lap_rap"]').value=detail.phi_lap_rap;
+        document.querySelector('[name="phi_van_chuyen"]').value=detail.phi_van_chuyen;
+        document.querySelector('[name="giam_gia"]').value=detail.giam_gia;
+        veGioHang();
+      }catch(error){HVD_CHUNG.thongBao(error.message,true)}
+    });
+    document.querySelectorAll("[data-chuyen]").forEach(button=>button.onclick=async()=>{if(!confirm("Chuyển báo giá thành đơn bán? Hàng trong kho sẽ bị trừ."))return;try{const result=await HVD_API.post(`/api/bao-gia/${button.dataset.chuyen}/chuyen-don`,{});HVD_CHUNG.thongBao(`Đã tạo đơn ${result.ma_don}`);await tai()}catch(error){HVD_CHUNG.thongBao(error.message,true)}});
+  }catch(error){HVD_CHUNG.thongBao(error.message,true)}
+}
+tai();
+</script>
+</body>
+</html>

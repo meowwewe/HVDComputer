@@ -1,4 +1,68 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nhập hàng | HVDComputer</title><link rel="stylesheet" href="css/chung.css"></head><body><script src="js/cau-hinh.js"></script><script src="js/api.js"></script><script src="js/chung.js"></script><script>
-HVD_CHUNG.khung("Nhập hàng",`<section class="card"><form id="form" class="form-nhap"><label>Ngày<input name="ngay" type="date" required></label><label>Loại nhập<select name="loai"><option value="moi">Hàng mới</option><option value="cu">Thu mua cũ</option></select></label><label>Người bán / nhà cung cấp<input name="nguoi_ban"></label><label>Điện thoại<input name="dien_thoai"></label><label>Sản phẩm<select id="san_pham" required></select></label><label>Số lượng<input name="so_luong" type="number" min="1" value="1"></label><label>Đơn giá<input name="don_gia" type="number" min="0" value="0"></label><label>Chi phí phát sinh<input name="chi_phi_phat_sinh" type="number" min="0" value="0"></label><label>Thanh toán<select name="thanh_toan"><option value="tien_mat">Tiền mặt</option><option value="chuyen_khoan">Chuyển khoản</option></select></label><label>Ghi chú<textarea name="ghi_chu"></textarea></label><div><button class="nut">Xác nhận nhập hàng</button></div></form></section><section class="card"><h2>Phiếu nhập gần đây</h2><div class="bang-boc"><table><thead><tr><th>Mã</th><th>Ngày</th><th>Loại</th><th>Người bán</th><th>Tổng tiền</th><th>Trạng thái</th></tr></thead><tbody id="rows"></tbody></table></div></section>`);
-document.querySelector('[name="ngay"]').value=new Date().toISOString().slice(0,10);async function tai(){try{const [sp,pn]=await Promise.all([HVD_API.get("/api/san-pham"),HVD_API.get("/api/nhap-hang")]);document.querySelector("#san_pham").innerHTML=sp.du_lieu.map(x=>`<option value="${x.id}">${x.ma} - ${x.ten}</option>`).join("");document.querySelector("#rows").innerHTML=pn.map(x=>`<tr><td>${x.ma}</td><td>${HVD_CHUNG.ngay(x.ngay)}</td><td>${x.loai==="moi"?"Mới":"Cũ"}</td><td>${x.nguoi_ban||""}</td><td>${HVD_CHUNG.tien(x.tong_tien)}</td><td>${x.trang_thai}</td></tr>`).join("")||'<tr><td colspan="6">Chưa có phiếu nhập</td></tr>'}catch(e){HVD_CHUNG.thongBao(e.message,true)}}document.querySelector("#form").onsubmit=async e=>{e.preventDefault();const b=Object.fromEntries(new FormData(e.target));b.san_pham=[{san_pham_id:Number(b.san_pham),so_luong:Number(b.so_luong),don_gia:Number(b.don_gia)}];b.chi_phi_phat_sinh=Number(b.chi_phi_phat_sinh);try{await HVD_API.post("/api/nhap-hang",b);HVD_CHUNG.thongBao("Đã nhập hàng và tăng tồn kho");tai()}catch(x){HVD_CHUNG.thongBao(x.message,true)}};tai();
-</script></body></html>
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nhập hàng | HVDComputer</title><link rel="stylesheet" href="css/chung.css"></head>
+<body>
+<script src="js/cau-hinh.js"></script><script src="js/api.js"></script><script src="js/chung.js"></script>
+<script>
+let ds=[],gio=[];
+HVD_CHUNG.khung("Nhập hàng",`
+<section class="card"><form id="form" class="form-nhap">
+<label>Ngày nhập<input name="ngay" type="date" required></label>
+<label>Loại nhập<select name="loai"><option value="moi">Hàng mới</option><option value="cu">Thu mua hàng cũ</option></select></label>
+<label>Nguồn nhập<input name="nguon_nhap" placeholder="Nhà cung cấp / cá nhân"></label>
+<label>Người bán / nhà cung cấp<input name="nguoi_ban"></label><label>Điện thoại<input name="dien_thoai"></label>
+<label>Phương thức thanh toán<select name="thanh_toan"><option value="tien_mat">Tiền mặt</option><option value="chuyen_khoan">Chuyển khoản</option></select></label>
+<label>Chi phí phát sinh<input id="chiPhi" name="chi_phi_phat_sinh" type="number" min="0" value="0"></label>
+<label>Ghi chú<textarea name="ghi_chu"></textarea></label>
+<div><button id="submit" class="nut">Xác nhận phiếu nhập</button></div>
+</form></section>
+<section class="card"><div class="bo-loc"><select id="sanPham"></select><input id="soLuong" type="number" min="1" value="1" placeholder="Số lượng"><input id="donGia" type="number" min="0" value="0" placeholder="Đơn giá nhập"></div>
+<div class="bo-loc"><input id="maCaThe" placeholder="Mã cá thể (tùy chọn)"><input id="seri" placeholder="Sê-ri (tùy chọn)"><input id="ngoaiHinh" placeholder="Ngoại hình hàng cũ"><button id="them" type="button" class="nut phu">Thêm linh kiện</button></div>
+<p>Nhập nhiều mã cá thể/sê-ri: số lượng phải bằng số dòng nhập.</p>
+<div class="bang-boc"><table><thead><tr><th>Sản phẩm</th><th>Số lượng</th><th>Đơn giá</th><th>Mã cá thể / sê-ri</th><th>Thành tiền</th><th></th></tr></thead><tbody id="gioHang"></tbody></table></div><p id="tong"></p></section>
+<section class="card"><h2>Phiếu nhập gần đây</h2><div class="bo-loc"><input id="tim" placeholder="Tìm mã phiếu / người bán"></div><div class="bang-boc"><table><thead><tr><th>Mã</th><th>Ngày</th><th>Loại</th><th>Người bán</th><th>Tổng tiền</th><th>Trạng thái</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></section>`);
+
+document.querySelector('[name="ngay"]').value=HVD_CHUNG.homNay();
+document.querySelector("#form").dataset.idempotencyKey=crypto.randomUUID();
+function esc(value){return HVD_CHUNG.esc(value)}
+function veGio(){
+  document.querySelector("#gioHang").innerHTML=gio.map((x,i)=>`<tr><td>${esc(x.ten)}</td><td>${x.so_luong}</td><td>${HVD_CHUNG.tien(x.don_gia)}</td><td>${esc(x.ca_the.map(z=>z.so_seri||z.ma_ca_the||"").filter(Boolean).join(", ")||"Theo lô")}</td><td>${HVD_CHUNG.tien(x.so_luong*x.don_gia)}</td><td><button class="nut do" type="button" data-xoa="${i}">Bỏ</button></td></tr>`).join("")||'<tr><td colspan="6">Chưa thêm sản phẩm</td></tr>';
+  const total=gio.reduce((sum,x)=>sum+x.so_luong*x.don_gia,0)+Number(document.querySelector("#chiPhi").value||0);
+  document.querySelector("#tong").textContent="Tổng phiếu nhập: "+HVD_CHUNG.tien(total);
+  document.querySelectorAll("[data-xoa]").forEach(b=>b.onclick=()=>{gio.splice(Number(b.dataset.xoa),1);veGio()});
+}
+async function tai(){
+  try{
+    const [products,receipts]=await Promise.all([HVD_API.get("/api/san-pham"),HVD_API.get("/api/nhap-hang?q="+encodeURIComponent(document.querySelector("#tim").value))]);
+    ds=products.du_lieu;
+    document.querySelector("#sanPham").innerHTML=ds.map(x=>`<option value="${x.id}">${esc(x.ma)} - ${esc(x.ten)}</option>`).join("");
+    document.querySelector("#rows").innerHTML=receipts.map(x=>`<tr><td>${esc(x.ma)}</td><td>${HVD_CHUNG.ngay(x.ngay)}</td><td>${x.loai==="moi"?"Hàng mới":"Hàng cũ"}</td><td>${esc(x.nguoi_ban||"")}</td><td>${HVD_CHUNG.tien(x.tong_tien)}</td><td>${esc(x.trang_thai)}</td><td><button class="nut phu" data-detail="${x.id}" type="button">Chi tiết</button></td></tr>`).join("")||'<tr><td colspan="7">Chưa có phiếu nhập</td></tr>';
+    document.querySelectorAll("[data-detail]").forEach(b=>b.onclick=()=>chiTiet(b.dataset.detail));
+  }catch(e){HVD_CHUNG.thongBao(e.message,true)}
+}
+function them(){
+  const product=ds.find(x=>x.id===Number(document.querySelector("#sanPham").value));
+  if(!product){HVD_CHUNG.thongBao("Chọn sản phẩm cần nhập.",true);return}
+  const qty=Number(document.querySelector("#soLuong").value),cost=Number(document.querySelector("#donGia").value);
+  if(!Number.isInteger(qty)||qty<1||!Number.isSafeInteger(cost)||cost<0){HVD_CHUNG.thongBao("Số lượng hoặc đơn giá không hợp lệ.",true);return}
+  const serial=document.querySelector("#seri").value.trim(),asset=document.querySelector("#maCaThe").value.trim(),appearance=document.querySelector("#ngoaiHinh").value.trim();
+  const caThe=(serial||asset)?[{so_seri:serial||null,ma_ca_the:asset||undefined,ngoai_hinh:appearance||null}]:[];
+  if(caThe.length&&qty!==1){HVD_CHUNG.thongBao("Nhập sê-ri/mã cá thể theo từng chiếc; số lượng dòng này phải là 1.",true);return}
+  gio.push({san_pham_id:product.id,ten:product.ten,so_luong:qty,don_gia:cost,ca_the,ngoai_hinh:appearance||null});
+  document.querySelector("#seri").value="";document.querySelector("#maCaThe").value="";document.querySelector("#ngoaiHinh").value="";
+  veGio();
+}
+async function chiTiet(id){
+  try{const x=await HVD_API.get(`/api/nhap-hang/${id}`);const lines=x.chi_tiet.map(r=>`<tr><td>${esc(r.ma)} · ${esc(r.ten)}</td><td>${esc(r.ma_ca_the||"")}</td><td>${esc(r.so_seri||"")}</td><td>${r.so_luong}</td><td>${HVD_CHUNG.tien(r.don_gia)}</td></tr>`).join("");alert(`Phiếu ${x.ma}\nNgười bán: ${x.nguoi_ban||""}\nTổng: ${HVD_CHUNG.tien(x.tong_tien)}\n`+x.chi_tiet.map(r=>`${r.ten} · ${r.so_luong} × ${HVD_CHUNG.tien(r.don_gia)}`).join("\n"))}
+  catch(e){HVD_CHUNG.thongBao(e.message,true)}
+}
+document.querySelector("#them").onclick=them;document.querySelector("#chiPhi").oninput=veGio;document.querySelector("#tim").oninput=tai;
+document.querySelector("#form").onsubmit=async e=>{
+  e.preventDefault();if(!gio.length){HVD_CHUNG.thongBao("Thêm ít nhất một sản phẩm vào phiếu.",true);return}
+  const b=Object.fromEntries(new FormData(e.currentTarget));b.chi_phi_phat_sinh=Number(b.chi_phi_phat_sinh)||0;b.san_pham=gio;
+  const button=document.querySelector("#submit");button.disabled=true;
+  try{const result=await HVD_API.post("/api/nhap-hang",b,e.currentTarget.dataset.idempotencyKey);HVD_CHUNG.thongBao(`Đã nhập hàng: ${result.ma}`);e.currentTarget.reset();e.currentTarget.dataset.idempotencyKey=crypto.randomUUID();e.currentTarget.elements.ngay.value=HVD_CHUNG.homNay();gio=[];veGio();await tai()}
+  catch(error){HVD_CHUNG.thongBao(error.message,true)}finally{button.disabled=false}
+};
+tai();veGio();
+</script>
+</body></html>

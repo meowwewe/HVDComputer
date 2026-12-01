@@ -1,18 +1,37 @@
 (function(){
-  async function goi(phuongThuc, duongDan, duLieu){
+  async function goi(phuongThuc, duongDan, duLieu, khoaIdempotency){
+    const headers=duLieu instanceof FormData?{}:{"Content-Type":"application/json"};
+    if(khoaIdempotency)headers["Idempotency-Key"]=khoaIdempotency;
     const response=await fetch(window.HVD_CONFIG.apiBase+duongDan,{
       method:phuongThuc,
       credentials:"include",
-      headers:duLieu instanceof FormData?{}:{"Content-Type":"application/json"},
+      headers,
       body:duLieu instanceof FormData?duLieu:(duLieu?JSON.stringify(duLieu):undefined)
     });
     let payload={};
     try{payload=await response.json()}catch(e){}
     if(!response.ok){
+      if(response.status===401&&!location.pathname.endsWith("dang-nhap.html")){
+        location.href="dang-nhap.html";
+        throw new Error("Phiên đăng nhập đã hết hạn.");
+      }
       const thongBao=payload.thong_bao||payload.du_lieu||"Yêu cầu thất bại.";
       throw new Error(typeof thongBao==="string"?thongBao:"Yêu cầu thất bại.");
     }
     return payload.du_lieu===undefined?payload:payload.du_lieu;
   }
-  window.HVD_API={get:p=>goi("GET",p),post:(p,b)=>goi("POST",p,b),put:(p,b)=>goi("PUT",p,b),patch:(p,b)=>goi("PATCH",p,b),delete:p=>goi("DELETE",p)};
+  async function upload(duongDan,file){
+    const response=await fetch(window.HVD_CONFIG.apiBase+duongDan,{method:"POST",credentials:"include",headers:{"Content-Type":file.type},body:file});
+    let payload={};try{payload=await response.json()}catch(e){}
+    if(!response.ok){const message=payload.thong_bao||payload.du_lieu||"Tải ảnh thất bại.";throw new Error(typeof message==="string"?message:"Tải ảnh thất bại.")}
+    return payload.du_lieu===undefined?payload:payload.du_lieu;
+  }
+  window.HVD_API={
+    get:p=>goi("GET",p),
+    post:(p,b,k)=>goi("POST",p,b,k),
+    put:(p,b)=>goi("PUT",p,b),
+    patch:(p,b)=>goi("PATCH",p,b),
+    delete:p=>goi("DELETE",p),
+    upload
+  };
 })();
