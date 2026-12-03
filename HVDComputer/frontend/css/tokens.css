@@ -1,0 +1,53 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+
+:root {
+  color-scheme: light;
+  --mau-chu-dao: #2563eb;
+  --mau-chu-dao-hover: #1d4ed8;
+  --mau-menu: #0f172a;
+  --mau-chu-menu: #cbd5e1;
+  --mau-nen: #f1f5f9;
+  --mau-the: #ffffff;
+  --mau-chu: #0f172a;
+  --mau-chu-phu: #64748b;
+  --mau-vien: #e2e8f0;
+  --mau-thanh-cong: #16a34a;
+  --mau-canh-bao: #f59e0b;
+  --mau-loi: #dc2626;
+  --mau-thong-ke: #9333ea;
+  --rong-sidebar: 250px;
+  --rong-sidebar-thu-gon: 72px;
+  --cao-header: 64px;
+  --bo-goc: 10px;
+  --bo-goc-nut: 8px;
+  --khoang-cach: 16px;
+  --hieu-ung: 200ms ease;
+  --bong-nhe: 0 2px 8px rgba(15, 23, 42, .06);
+
+  /* Compatibility aliases used by existing page-level styles. */
+  --nen: var(--mau-nen);
+  --panel: var(--mau-the);
+  --chu: var(--mau-chu);
+  --muted: var(--mau-chu-phu);
+  --xanh: var(--mau-chu-dao);
+  --xanhdam: var(--mau-chu-dao-hover);
+  --vien: var(--mau-vien);
+  --do: var(--mau-loi);
+  --vang: #b45309;
+  --xanhla: var(--mau-thanh-cong);
+  --menu-active-bg: #eff6ff;
+  --menu-active: var(--mau-chu-dao);
+}
+
+body.toi {
+  color-scheme: dark;
+  --mau-nen: #0b1220;
+  --mau-the: #111c2e;
+  --mau-chu: #e2e8f0;
+  --mau-chu-phu: #94a3b8;
+  --mau-vien: #263449;
+  --menu-active-bg: #172554;
+  --menu-active: #bfdbfe;
+  --bong-nhe: 0 2px 10px rgba(0, 0, 0, .18);
+  --vang: #fbbf24;
+}

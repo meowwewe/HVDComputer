@@ -7,8 +7,10 @@
   <link rel="stylesheet" href="css/chung.css">
   <style>
     .build-list{display:grid;gap:10px}
-    .build-row{display:grid;grid-template-columns:150px minmax(0,1fr) 150px;gap:12px;align-items:center;border:1px solid var(--vien);border-radius:10px;padding:12px}
-    .build-row h3{margin:0}.build-row .nut{justify-self:end}
+    .build-row{display:grid;grid-template-columns:minmax(130px,1fr) minmax(0,1.3fr) auto;gap:12px;align-items:center;border:1px solid var(--vien);border-radius:10px;padding:14px;background:var(--panel)}
+    .build-row:nth-child(even){background:var(--nen)}
+    .build-row h3{display:flex;align-items:center;gap:9px;margin:0}.build-row .nut{justify-self:end}
+    .build-icon{display:grid;width:34px;height:34px;place-items:center;border-radius:9px;background:#dbeafe;color:#2563eb}.build-icon svg{width:20px;height:20px}
     .build-items{display:grid;gap:6px;grid-column:2/4;width:100%}
     .build-item{display:grid;grid-template-columns:52px minmax(120px,1fr) 92px 110px auto;gap:8px;align-items:center;padding:8px;border-top:1px solid var(--vien)}
     .build-item img{width:48px;height:48px;object-fit:cover;border-radius:6px}
@@ -24,10 +26,14 @@
     #quoteExport table{margin-top:14px}
     #quoteExport td,#quoteExport th{border:1px solid #d5dce5;color:#172033}
     #quoteExport .quote-total{text-align:right;font-size:18px;font-weight:700}
+    #quoteExport{font-family:Inter,system-ui,sans-serif}
+    #quoteExport table{break-inside:avoid}
+    #quoteExport tr{break-inside:avoid}
     dialog{width:min(780px,calc(100% - 24px));max-height:90vh;overflow:auto;border:1px solid var(--vien);border-radius:12px;background:var(--panel);color:var(--chu)}
     dialog::backdrop{background:#10182899}
     @media(max-width:720px){.build-row{grid-template-columns:1fr auto}.build-row h3{grid-column:1}.build-row>.nut{grid-column:2;grid-row:1}.build-items{grid-column:1/3}.build-item{grid-template-columns:42px minmax(0,1fr) 72px auto}.build-item img{width:40px;height:40px}.build-item .warranty{grid-column:2}}
     @media(max-width:480px){.build-row{grid-template-columns:1fr}.build-row>.nut{grid-column:1;grid-row:auto;justify-self:start}.build-items{grid-column:1}.product-option{grid-template-columns:44px minmax(0,1fr)}.product-option img,.product-option .anh-thieu{width:42px;height:42px}.product-option button{grid-column:2;justify-self:start}}
+    @media print{@page{size:A4;margin:16mm}body *{visibility:hidden!important}#quoteExport,#quoteExport *{visibility:visible!important}#quoteExport{position:absolute;inset:0 auto auto 0;width:100%;max-width:none;margin:0;padding:0;box-shadow:none}#quoteExport table{page-break-inside:avoid}#quoteExport h2,#quoteExport h3{break-after:avoid}}
   </style>
 </head>
 <body>
@@ -74,10 +80,10 @@ HVD_CHUNG.khung("Báo giá Build PC",`
 <section class="card">
   <h2>Bản xem trước báo giá</h2>
   <div id="quoteExport">
-    <h2>HVDComputer</h2><p id="exportDate"></p><p id="exportCustomer"></p>
+    <h2>HVDComputer</h2><p>BÁO GIÁ BUILD PC</p><p id="exportDate"></p><p id="exportCustomer"></p>
     <div id="exportRows"></div><p id="exportTotal" class="quote-total"></p><p id="exportNotes"></p>
   </div>
-  <div class="bo-loc"><button id="pngBaoGia" class="nut phu" type="button">Xuất PNG</button><button id="excelBaoGia" class="nut phu" type="button">Xuất Excel (.xlsx)</button></div>
+  <div class="bo-loc"><button id="pngBaoGia" class="nut phu" type="button">Xuất PNG</button><button id="excelBaoGia" class="nut phu" type="button">Xuất Excel (.xlsx)</button><button id="printQuote" class="nut phu" type="button">In / lưu PDF</button></div>
 </section>
 <section class="card">
   <h2>Báo giá đã lưu</h2>
@@ -86,6 +92,7 @@ HVD_CHUNG.khung("Báo giá Build PC",`
 <dialog id="chonLinhKien" class="card">
   <h2 id="modalTitle">Chọn linh kiện</h2>
   <label>Tìm trong danh mục<input id="timLinhKien" type="search" placeholder="Tên hoặc mã sản phẩm"></label>
+  <label>Tình trạng<select id="filterCondition"><option value="">Hàng mới và cũ</option><option value="moi">Hàng mới</option><option value="cu">Hàng cũ</option></select></label>
   <p id="productStatus" class="trang-thai-tai" role="status" aria-live="polite"></p>
   <div id="productResults" class="product-list"></div>
   <div class="phan-trang"><span id="productPageLabel"></span><div><button id="productPrev" class="nut phu" type="button">Trang trước</button> <button id="productNext" class="nut phu" type="button">Trang sau</button></div></div>
@@ -94,9 +101,18 @@ HVD_CHUNG.khung("Báo giá Build PC",`
 document.querySelector('[name="ngay"]').value=HVD_CHUNG.homNay();
 function esc(value){return HVD_CHUNG.esc(value)}
 function norm(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("vi").trim()}
-function categoryForName(name){const value=norm(name);return categoriesBuild.find(item=>item.aliases.some(alias=>norm(alias)===value))||null}
+function categoryForName(name){
+  const value=norm(name);
+  return categoryRows.find(row=>norm(row.tenThucTe)===value||row.category.aliases.some(alias=>norm(alias)===value))?.category||
+    categoriesBuild.find(item=>item.aliases.some(alias=>norm(alias)===value))||null;
+}
 function productCategory(product){return categoryRows.find(row=>Number(row.id)===Number(product.danh_muc_id))?.category||categoryForName(product.danh_muc)}
-function img(key,name){return key?`<img src="${esc(HVD_CONFIG.apiBase+"/api/hinh-anh/"+encodeURIComponent(key))}" alt="Ảnh ${esc(name)}" loading="lazy">`:'<span class="anh-thieu">Ảnh</span>'}
+function img(key,name){return key?`<img class="quote-product-image" data-product-image src="${esc(HVD_CONFIG.apiBase+"/api/hinh-anh/"+encodeURIComponent(key))}" alt="Ảnh ${esc(name)}" loading="lazy">`:'<span class="anh-thieu">Chưa có ảnh</span>'}
+function fallbackImages(root){
+  root.querySelectorAll("img[data-product-image]").forEach(image=>image.addEventListener("error",()=>{
+    const placeholder=document.createElement("span");placeholder.className="anh-thieu";placeholder.textContent="Không tải được ảnh";image.replaceWith(placeholder);
+  },{once:true}));
+}
 function inventoryState(item){return item.ton_kho>0?`Còn ${item.ton_kho} trong kho`:"Hết hàng — báo giá không giữ tồn"}
 function totals(){
   const subtotal=quoteItems.reduce((sum,item)=>sum+item.gia_ban*item.so_luong,0);
@@ -112,31 +128,32 @@ function totals(){
 }
 function veXuat(subtotal,fee,discount,valid){
   const form=document.querySelector("#form"),name=String(form.elements.ten_khach.value||"").trim(),phone=String(form.elements.dien_thoai.value||"").trim();
-  document.querySelector("#exportDate").textContent=`BÁO GIÁ BUILD PC · ${HVD_CHUNG.ngay(form.elements.ngay.value)}`;
+  document.querySelector("#exportDate").textContent=`Mã báo giá: ${editingQuote?.ma||"Chưa lưu"} · Ngày: ${HVD_CHUNG.ngay(form.elements.ngay.value)}`;
   document.querySelector("#exportCustomer").textContent=`Khách hàng: ${name||"Khách lẻ"}${phone?" · "+phone:""}`;
-  const lines=categoriesBuild.map(category=>{
+  const lines=categoryRows.map(row=>{
+    const category=row.category;
     const items=quoteItems.filter(item=>item.categoryKey===category.key);
     if(!items.length)return"";
-    return`<h3>${esc(category.label)}</h3><table><thead><tr><th>Linh kiện</th><th>Mã</th><th>Tình trạng</th><th>Số lượng</th><th>Bảo hành</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>${items.map(item=>`<tr><td>${esc(item.ten_hang)}</td><td>${esc(item.ma||"")}</td><td>${esc(item.tinh_trang||"")}</td><td>${item.so_luong}</td><td>${item.bao_hanh_thang} tháng</td><td>${HVD_CHUNG.tien(item.gia_ban)}</td><td>${HVD_CHUNG.tien(item.gia_ban*item.so_luong)}</td></tr>`).join("")}</tbody></table>`;
+    return`<h3>${esc(category.label)}</h3><table><thead><tr><th>Linh kiện</th><th>Tình trạng</th><th>Số lượng</th><th>Bảo hành</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>${items.map(item=>`<tr><td>${esc(item.ten_hang)}</td><td>${esc(HVD_CHUNG.nhanTrangThai(item.tinh_trang))}</td><td>${item.so_luong}</td><td>${item.bao_hanh_thang} tháng</td><td>${HVD_CHUNG.tien(item.gia_ban)}</td><td>${HVD_CHUNG.tien(item.gia_ban*item.so_luong)}</td></tr>`).join("")}</tbody></table>`;
   }).join("");
-  const legacy=quoteItems.filter(item=>!categoriesBuild.some(category=>category.key===item.categoryKey));
+  const legacy=quoteItems.filter(item=>!categoryRows.some(row=>row.category.key===item.categoryKey));
   document.querySelector("#exportRows").innerHTML=lines+(legacy.length?`<h3>Khác (báo giá đã lưu)</h3><table><tbody>${legacy.map(item=>`<tr><td>${esc(item.ten_hang)}</td><td>${item.so_luong}</td><td>${HVD_CHUNG.tien(item.gia_ban*item.so_luong)}</td></tr>`).join("")}</tbody></table>`:"");
   document.querySelector("#exportTotal").textContent=valid?`Tổng linh kiện: ${HVD_CHUNG.tien(subtotal)} · Phí: ${HVD_CHUNG.tien(fee)} · Giảm giá: ${HVD_CHUNG.tien(discount)} · Tổng thanh toán: ${HVD_CHUNG.tien(subtotal+fee-discount)}`:"";
   document.querySelector("#exportNotes").textContent=String(form.elements.ghi_chu.value||"");
 }
 function renderBuildRows(){
-  const rows=categoriesBuild.map(category=>{
-    const row=categoryRows.find(item=>item.category.key===category.key),items=quoteItems.filter(item=>item.categoryKey===category.key);
-    const disabled=!row?.id;
-    return`<section class="build-row"><h3>${esc(category.label)}</h3><span>${items.length?`${items.length} linh kiện đã chọn`:"Chưa chọn linh kiện"}</span><button class="nut" type="button" data-pick="${category.key}" ${disabled?"disabled":""}>+ Chọn ${esc(category.label)}</button>
+  const rows=categoryRows.map(row=>{
+    const category=row.category,items=quoteItems.filter(item=>item.categoryKey===category.key);
+    return`<section class="build-row"><h3><span class="build-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8m-8 3h8m-8 3h5"/></svg></span>${esc(category.label)}</h3><span>${items.length?`${items.length} linh kiện đã chọn`:"Chưa chọn linh kiện"}</span><button class="nut" type="button" data-pick="${esc(category.key)}">+ Chọn ${esc(category.label)}</button>
       <div class="build-items">${items.map(item=>`<div class="build-item">
         ${img(item.anh_dai_dien,item.ten_hang)}<div><strong>${esc(item.ten_hang)}</strong><small> · ${esc(item.ma||"")} · ${item.tinh_trang==="cu"?"Hàng cũ":"Hàng mới"} · ${inventoryState(item)}</small><br><span>${HVD_CHUNG.tien(item.gia_ban)} · ${item.bao_hanh_thang} tháng</span></div>
         <label>Số lượng<input data-qty="${item.uid}" type="number" min="1" step="1" value="${item.so_luong}"></label>
         <strong>${HVD_CHUNG.tien(item.gia_ban*item.so_luong)}</strong><button class="nut do" type="button" data-remove="${item.uid}">Bỏ</button>
       </div>`).join("")}</div></section>`;
   }).join("");
-  const legacy=quoteItems.filter(item=>item.categoryKey==="legacy");
-  document.querySelector("#buildList").innerHTML=rows+(legacy.length?`<section class="build-row"><h3>Dòng báo giá cũ</h3><span>Giữ nguyên dòng chưa ánh xạ danh mục</span><div class="build-items">${legacy.map(item=>`<div class="build-item"><span></span><div><strong>${esc(item.ten_hang)}</strong><small> · ${esc(item.danh_muc||"Không rõ danh mục")}</small></div><span>${item.so_luong} × ${HVD_CHUNG.tien(item.gia_ban)}</span><strong>${HVD_CHUNG.tien(item.so_luong*item.gia_ban)}</strong><button class="nut do" type="button" data-remove="${item.uid}">Bỏ</button></div>`).join("")}</div></section>`:"");
+  const legacy=quoteItems.filter(item=>item.categoryKey==="legacy"||!categoryRows.some(row=>row.category.key===item.categoryKey));
+  document.querySelector("#buildList").innerHTML=rows+(legacy.length?`<section class="build-row"><h3>Dòng báo giá cũ</h3><span>Giữ nguyên dòng chưa ánh xạ danh mục</span><div class="build-items">${legacy.map(item=>`<div class="build-item"><span></span><div><strong>${esc(item.ten_hang)}</strong><small> · ${esc(item.danh_muc||"Không rõ danh mục")}</small></div><span>${item.so_luong} × ${HVD_CHUNG.tien(item.gia_ban)}</span><strong>${HVD_CHUNG.tien(item.so_luong*item.gia_ban)}</strong><button class="nut do" type="button" data-remove="${item.uid}">Bỏ</button></div>`).join("")}</div></section>`:"")||'<div class="trang-thai-rong"><strong>Chưa có danh mục đang sử dụng</strong><span>Hãy kiểm tra dữ liệu danh mục để tạo báo giá.</span></div>';
+  fallbackImages(document.querySelector("#buildList"));
   document.querySelectorAll("[data-remove]").forEach(button=>button.onclick=()=>{quoteItems=quoteItems.filter(item=>item.uid!==button.dataset.remove);renderBuildRows();totals()});
   document.querySelectorAll("[data-qty]").forEach(input=>input.onchange=()=>{
     const item=quoteItems.find(row=>row.uid===input.dataset.qty),quantity=Number(input.value);
@@ -161,19 +178,22 @@ function appendProduct(product){
 function moDanhMuc(key){
   const row=categoryRows.find(item=>item.category.key===key);if(!row?.id){HVD_CHUNG.thongBao(`Chưa cấu hình danh mục ${key}.`,true);return}
   activeCategory=row;productPage=1;document.querySelector("#timLinhKien").value="";
+  document.querySelector("#filterCondition").value="";
   document.querySelector("#modalTitle").textContent=`Chọn ${row.category.label}`;
   document.querySelector("#chonLinhKien").showModal();taiDanhSachLinhKien();
 }
 async function taiDanhSachLinhKien(){
   if(!activeCategory)return;
   const current=++productRequest,params=new URLSearchParams({danh_muc_id:String(activeCategory.id),q:document.querySelector("#timLinhKien").value,trang:String(productPage),kich_thuoc:"20"});
+  const condition=document.querySelector("#filterCondition").value;if(condition)params.set("tinh_trang",condition);
   document.querySelector("#productStatus").textContent="Đang tải linh kiện…";
   try{
     const result=await HVD_API.get("/api/san-pham?"+params.toString());if(current!==productRequest)return;
     products=result.du_lieu||[];productTotal=result.tong||0;
     document.querySelector("#productResults").innerHTML=products.map(item=>`<article class="product-option">
-      ${img(item.anh_dai_dien,item.ten)}<div><strong>${esc(item.ten)}</strong><p>${esc(item.ma)} · ${item.tinh_trang==="cu"?"Hàng cũ":"Hàng mới"} · ${inventoryState(item)}</p><p>Bảo hành ${item.bao_hanh_thang} tháng · ${HVD_CHUNG.tien(item.gia_ban)}</p></div>
+      ${img(item.anh_dai_dien,item.ten)}<div><strong>${esc(item.ten)}</strong><p>${esc(item.ma)} · ${item.tinh_trang==="cu"?"Hàng cũ":"Hàng mới"} · ${inventoryState(item)}</p><p>${esc(item.thong_so||"")} · Bảo hành ${item.bao_hanh_thang} tháng · ${HVD_CHUNG.tien(item.gia_ban)}</p></div>
       <button class="nut" type="button" data-select="${item.id}" ${item.trang_thai!=="dang_ban"?"disabled":""}>Chọn</button></article>`).join("")||'<p class="trang-thai-tai">Danh mục chưa có sản phẩm phù hợp.</p>';
+    fallbackImages(document.querySelector("#productResults"));
     document.querySelector("#productPageLabel").textContent=productTotal?`Trang ${productPage} · ${productTotal} sản phẩm`:"Không có sản phẩm";
     document.querySelector("#productPrev").disabled=productPage<=1;document.querySelector("#productNext").disabled=productPage*20>=productTotal;
     document.querySelector("#productStatus").textContent="";
@@ -182,13 +202,13 @@ async function taiDanhSachLinhKien(){
 async function tai(){
   try{
     const [categories,bg]=await Promise.all([HVD_API.get("/api/danh-muc"),HVD_API.get("/api/bao-gia")]);
-    categoryRows=categoriesBuild.map(category=>{
-      const aliases=category.aliases.map(norm);
-      const match=categories.find(item=>item.trang_thai==="dang_su_dung"&&aliases.includes(norm(item.ten)));
-      return{category,id:match?.id||null,tenThucTe:match?.ten||null};
+    categoryRows=categories.filter(item=>item.trang_thai==="dang_su_dung").map(item=>{
+      const match=categoriesBuild.find(category=>category.aliases.some(alias=>norm(alias)===norm(item.ten)));
+      const category=match?{...match,label:item.ten}:{key:`category-${item.id}`,label:item.ten,aliases:[item.ten]};
+      return{category,id:item.id,tenThucTe:item.ten};
     });
     quoteList=bg||[];renderBuildRows();
-    document.querySelector("#rows").innerHTML=quoteList.map(item=>`<tr><td>${esc(item.ma)}</td><td>${HVD_CHUNG.ngay(item.ngay)}</td><td>${esc(item.ten_khach||"")}</td><td>${HVD_CHUNG.tien(item.tong_tien)}</td><td>${esc(HVD_CHUNG.nhanTrangThai(item.trang_thai))}</td><td><button class="nut phu" data-edit="${item.id}" type="button">Tải / sửa</button> <button class="nut phu" data-copy="${item.id}" type="button">Sao chép</button> <button class="nut" data-transfer="${item.id}" type="button" ${item.don_hang_id?"disabled":""}>Chuyển thành đơn</button></td></tr>`).join("")||'<tr><td colspan="6">Chưa có báo giá</td></tr>';
+    document.querySelector("#rows").innerHTML=quoteList.map(item=>`<tr><td>${esc(item.ma)}</td><td>${HVD_CHUNG.ngay(item.ngay)}</td><td>${esc(item.ten_khach||"")}</td><td>${HVD_CHUNG.tien(item.tong_tien)}</td><td><span class="nhan ${HVD_CHUNG.nhanTrangThaiClass(item.trang_thai)}">${esc(HVD_CHUNG.nhanTrangThai(item.trang_thai))}</span></td><td><button class="nut phu" data-edit="${item.id}" type="button">Tải / sửa</button> <button class="nut phu" data-copy="${item.id}" type="button">Sao chép</button> <button class="nut" data-transfer="${item.id}" type="button" ${item.don_hang_id?"disabled":""}>Chuyển thành đơn</button></td></tr>`).join("")||'<tr><td colspan="6">Chưa có báo giá</td></tr>';
   }catch(error){HVD_CHUNG.thongBao(error.message,true)}
 }
 async function taiBaoGia(id,copy){
@@ -217,7 +237,7 @@ document.querySelector("#form").onsubmit=async event=>{
   event.preventDefault();const result=totals();if(!result.valid||!quoteItems.length)return;
   const button=document.querySelector("#saveQuote"),form=Object.fromEntries(new FormData(event.currentTarget));
   form.phi_lap_rap=Number(form.phi_lap_rap)||0;form.phi_van_chuyen=Number(form.phi_van_chuyen)||0;form.giam_gia=Number(form.giam_gia)||0;
-  form.san_pham=quoteItems.map(({uid,categoryKey,anh_dai_dien,tinh_trang,...item})=>({...item,danh_muc:item.danh_muc||categoriesBuild.find(category=>category.key===categoryKey)?.label,ngoai_hinh:tinh_trang}));
+  form.san_pham=quoteItems.map(({uid,categoryKey,anh_dai_dien,tinh_trang,...item})=>({...item,danh_muc:item.danh_muc||categoryRows.find(row=>row.category.key===categoryKey)?.tenThucTe||categoriesBuild.find(category=>category.key===categoryKey)?.label,ngoai_hinh:tinh_trang}));
   button.disabled=true;
   try{
     if(editingQuote)await HVD_API.put(`/api/bao-gia/${editingQuote.id}`,form);else await HVD_API.post("/api/bao-gia",form);
@@ -226,6 +246,7 @@ document.querySelector("#form").onsubmit=async event=>{
   finally{button.disabled=!quoteItems.length||!totals().valid}
 };
 document.querySelector("#timLinhKien").oninput=()=>{clearTimeout(window.hvdQuoteSearchTimer);productPage=1;window.hvdQuoteSearchTimer=setTimeout(taiDanhSachLinhKien,250)};
+document.querySelector("#filterCondition").onchange=()=>{productPage=1;taiDanhSachLinhKien()};
 document.querySelector("#productPrev").onclick=()=>{if(productPage>1){productPage--;taiDanhSachLinhKien()}};
 document.querySelector("#productNext").onclick=()=>{if(productPage*20<productTotal){productPage++;taiDanhSachLinhKien()}};
 document.querySelector("#closePicker").onclick=()=>document.querySelector("#chonLinhKien").close();
@@ -235,9 +256,11 @@ document.querySelector("#form").elements.ten_khach.oninput=()=>totals();
 document.querySelector("#form").elements.dien_thoai.oninput=()=>totals();
 document.querySelector("#form").elements.ngay.onchange=()=>totals();
 document.querySelector("#pngBaoGia").onclick=()=>HVD_XUAT.png("HVDComputer-Bao-gia-Build-PC","#quoteExport").catch(error=>HVD_CHUNG.thongBao(error.message,true));
+document.querySelector("#printQuote").onclick=()=>HVD_XUAT.inTrang();
 document.querySelector("#excelBaoGia").onclick=()=>{
-  const rows=quoteItems.map(item=>({Danh_muc:categoriesBuild.find(category=>category.key===item.categoryKey)?.label||item.danh_muc||"Khác",Linh_kien:item.ten_hang,Ma:item.ma,Tinh_trang:item.tinh_trang==="cu"?"Hàng cũ":"Hàng mới",So_luong:Number(item.so_luong),Bao_hanh_thang:Number(item.bao_hanh_thang),Don_gia_VND:Number(item.gia_ban),Thanh_tien_VND:Number(item.gia_ban*item.so_luong)}));
-  const totalsValue=totals();rows.push({Danh_muc:"TỔNG",Linh_kien:"",Ma:"",Tinh_trang:"",So_luong:"",Bao_hanh_thang:"",Don_gia_VND:"",Thanh_tien_VND:totalsValue.total});
+  const form=document.querySelector("#form"),metadata={Ma_bao_gia:editingQuote?.ma||"Bản nháp",Ngay_bao_gia:HVD_CHUNG.ngay(form.elements.ngay.value),Khach_hang:String(form.elements.ten_khach.value||"").trim()||"Khách lẻ",Dien_thoai:String(form.elements.dien_thoai.value||"").trim()};
+  const rows=quoteItems.map(item=>({...metadata,Danh_muc:categoryRows.find(row=>row.category.key===item.categoryKey)?.tenThucTe||item.danh_muc||"Khác",Linh_kien:item.ten_hang,Tinh_trang:item.tinh_trang==="cu"?"Hàng cũ":"Hàng mới",So_luong:Number(item.so_luong),Bao_hanh_thang:Number(item.bao_hanh_thang),Don_gia_VND:Number(item.gia_ban),Thanh_tien_VND:Number(item.gia_ban*item.so_luong)}));
+  const totalsValue=totals();rows.push({...metadata,Danh_muc:"TỔNG",Linh_kien:"",Tinh_trang:"",So_luong:"",Bao_hanh_thang:"",Don_gia_VND:"",Thanh_tien_VND:totalsValue.total});
   HVD_XUAT.excel("HVDComputer-Bao-gia-Build-PC",rows).catch(error=>HVD_CHUNG.thongBao(error.message,true));
 };
 document.querySelector("#productResults").addEventListener("click",event=>{const target=event.target.closest("[data-select]");if(target)appendProduct(products.find(item=>item.id===Number(target.dataset.select)))});

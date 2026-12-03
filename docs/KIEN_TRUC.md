@@ -1,10 +1,5 @@
 # Kiến trúc
 
-Frontend là trang HTML tĩnh. Backend là Worker dùng D1 và R2. Các API kiểm tra phiên đăng nhập bằng cookie HttpOnly. Các thao tác nhập/bán/cập nhật tồn thực hiện thông qua truy vấn tham số hóa và batch D1.
+Frontend là trang HTML tĩnh dùng JavaScript thuần. Giao diện dùng chung nằm trong `frontend/css/` (tokens, layout, components, pages, responsive) và `frontend/js/` (API, cấu hình, điều hướng/theme, định dạng và xuất file). Backend là Cloudflare Worker dùng D1 và R2. Các API nghiệp vụ kiểm tra phiên đăng nhập bằng cookie HttpOnly. Các thao tác nhập/bán/cập nhật tồn thực hiện thông qua truy vấn tham số hóa và batch D1.
 
-Các lớp backend:
-- `src/api`: route REST
-- `src/dich-vu`: quy tắc nghiệp vụ
-- `src/co-so-du-lieu`: truy vấn D1
-- `src/bao-mat`: mật khẩu và phiên
-- `src/tien-ich`: phản hồi JSON
+Worker hiện định tuyến REST và điều phối nghiệp vụ trong `backend/src/index.js`; các tiện ích dùng chung, xác thực mật khẩu và xử lý ngày/điện thoại nằm trong `backend/src/tien-ich/` và `backend/src/bao-mat/`. Schema D1 được quản lý bằng các migration SQL trong `backend/migrations/`; không có migration mới cho nâng cấp UI.

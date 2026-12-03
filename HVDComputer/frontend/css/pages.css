@@ -1,0 +1,54 @@
+.dashboard-kpi .kpi-card {
+  min-height: 148px;
+}
+
+.dashboard-phu .card,
+.dashboard-lists .card {
+  min-width: 0;
+}
+
+.product-card__details:focus-visible,
+.category-card:focus-visible {
+  outline: 3px solid var(--mau-chu-dao);
+  outline-offset: 3px;
+}
+
+.products-grid[hidden],
+#productsGrid[hidden],
+#productsTable[hidden] {
+  display: none !important;
+}
+
+.pos-products,
+.pos-order {
+  min-width: 0;
+}
+
+.warranty-search__input input {
+  width: 100%;
+}
+
+.customer-stats .chi-so {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .sidebar,
+  .thanh-tren,
+  .drawer-overlay,
+  .nut,
+  button {
+    display: none !important;
+  }
+
+  .noi-dung {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .card,
+  .bang-boc {
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+}

@@ -1,8 +1,17 @@
 (function(){
+  async function ketNoi(url,options){
+    try{return await fetch(url,options)}
+    catch(error){
+      if(error&&error.name==="AbortError")throw error;
+      const wrapped=new Error("Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối và thử lại.");
+      wrapped.cause=error;
+      throw wrapped;
+    }
+  }
   async function goi(phuongThuc, duongDan, duLieu, khoaIdempotency){
     const headers=duLieu instanceof FormData?{}:{"Content-Type":"application/json"};
     if(khoaIdempotency)headers["Idempotency-Key"]=khoaIdempotency;
-    const response=await fetch(window.HVD_CONFIG.apiBase+duongDan,{
+    const response=await ketNoi(window.HVD_CONFIG.apiBase+duongDan,{
       method:phuongThuc,
       credentials:"include",
       headers,
@@ -29,7 +38,7 @@
     return payload.du_lieu===undefined?payload:payload.du_lieu;
   }
   async function upload(duongDan,file){
-    const response=await fetch(window.HVD_CONFIG.apiBase+duongDan,{method:"POST",credentials:"include",headers:{"Content-Type":file.type},body:file});
+    const response=await ketNoi(window.HVD_CONFIG.apiBase+duongDan,{method:"POST",credentials:"include",headers:{"Content-Type":file.type},body:file});
     let payload={};try{payload=await response.json()}catch(e){}
     if(!response.ok){const message=payload.thong_bao||payload.du_lieu||"Tải ảnh thất bại.";const error=new Error(typeof message==="string"?message:"Tải ảnh thất bại.");error.status=response.status;throw error}
     return payload.du_lieu===undefined?payload:payload.du_lieu;

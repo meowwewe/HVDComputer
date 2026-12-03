@@ -21,11 +21,17 @@
 let customers=[],page=1,total=0,requestNumber=0;
 const pageSize=20;
 HVD_CHUNG.khung("Khách hàng",`
+<section class="luoi customer-stats" aria-label="Thống kê khách hàng">
+  <article class="card"><span>Tổng khách hàng</span><strong id="statCustomers" class="chi-so">—</strong></article>
+  <article class="card"><span>Khách mua lại</span><strong id="statRepeat" class="chi-so">—</strong></article>
+  <article class="card"><span>Khách mới trong tháng</span><strong id="statNew" class="chi-so">—</strong></article>
+</section>
+<p id="statStatus" class="trang-thai-tai" role="status" aria-live="polite"></p>
 <section class="card">
   <h2>Khách hàng mua gần đây</h2>
   <div class="bo-loc"><label>Tìm mã KH, tên hoặc điện thoại<input id="tim" type="search" placeholder="Nhập mã, tên hoặc số điện thoại"></label><button id="xuat" class="nut phu" type="button">Xuất Excel</button></div>
   <p id="status" class="trang-thai-tai" role="status" aria-live="polite"></p>
-  <div class="bang-boc"><table><thead><tr><th>Mã KH</th><th>Tên khách hàng</th><th>Số điện thoại</th><th>Đã mua bao nhiêu lần</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="bang-boc"><table><thead><tr><th>Mã KH</th><th>Tên khách hàng</th><th>Số điện thoại</th><th>Địa chỉ</th><th>Số đơn hợp lệ</th><th>Tổng chi tiêu</th></tr></thead><tbody id="rows"></tbody></table></div>
   <div class="phan-trang"><span id="pageLabel"></span><div><button id="prev" class="nut phu" type="button">Trang trước</button> <button id="next" class="nut phu" type="button">Trang sau</button></div></div>
 </section>
 <dialog id="detail" class="card"><button id="close" class="nut phu" type="button">Đóng</button><div id="detailContent"></div></dialog>`);
@@ -36,7 +42,7 @@ async function tai(){
   try{
     const data=await HVD_API.get("/api/khach-hang?"+query.toString());if(current!==requestNumber)return;
     customers=data.du_lieu||[];total=data.tong||0;
-    document.querySelector("#rows").innerHTML=customers.map(item=>`<tr data-view="${item.id}" tabindex="0" aria-label="Xem lịch sử khách ${esc(item.ho_ten)}"><td>${esc(item.ma)}</td><td>${esc(item.ho_ten)}</td><td>${esc(item.dien_thoai)}</td><td>${Number(item.tong_don)}</td></tr>`).join("")||'<tr><td colspan="4">Chưa có khách hàng mua hàng phù hợp.</td></tr>';
+    document.querySelector("#rows").innerHTML=customers.map(item=>`<tr data-view="${item.id}" tabindex="0" aria-label="Xem lịch sử khách ${esc(item.ho_ten)}"><td>${esc(item.ma)}</td><td>${esc(item.ho_ten)}</td><td>${esc(item.dien_thoai)}</td><td>${esc(item.dia_chi||"—")}</td><td>${Number(item.tong_don)}</td><td>${HVD_CHUNG.tien(item.tong_chi_tieu)}</td></tr>`).join("")||'<tr><td colspan="6">Chưa có khách hàng mua hàng phù hợp.</td></tr>';
     document.querySelector("#pageLabel").textContent=total?`Trang ${page} · ${total} khách hàng`:"Không có khách hàng";
     document.querySelector("#prev").disabled=page<=1;document.querySelector("#next").disabled=page*pageSize>=total;
     document.querySelector("#status").textContent="";
@@ -46,11 +52,22 @@ async function tai(){
     });
   }catch(error){if(current===requestNumber)document.querySelector("#status").textContent="Không tải được khách hàng: "+error.message}
 }
+async function taiThongKe(){
+  const status=document.querySelector("#statStatus");
+  status.textContent="Đang tải thống kê khách hàng…";
+  try{
+    const stats=await HVD_API.get("/api/khach-hang/thong-ke");
+    document.querySelector("#statCustomers").textContent=new Intl.NumberFormat("vi-VN").format(stats.tong||0);
+    document.querySelector("#statRepeat").textContent=new Intl.NumberFormat("vi-VN").format(stats.khach_mua_lai||0);
+    document.querySelector("#statNew").textContent=new Intl.NumberFormat("vi-VN").format(stats.khach_moi_thang||0);
+    status.textContent="";
+  }catch(error){status.textContent="Không tải được thống kê: "+error.message}
+}
 async function chiTiet(id){
   try{
     const item=await HVD_API.get(`/api/khach-hang/${id}`);
     document.querySelector("#detailContent").innerHTML=`<h2>${esc(item.ma)} · ${esc(item.ho_ten)}</h2><p>${esc(item.dien_thoai)} · ${esc(item.dia_chi||"")}</p>
-      <h3>Lịch sử mua hàng</h3><div class="bang-boc"><table><thead><tr><th>Mã đơn</th><th>Ngày</th><th>Tổng thanh toán</th><th>Trạng thái</th></tr></thead><tbody>${item.don_hang.map(order=>`<tr><td>${esc(order.ma)}</td><td>${HVD_CHUNG.ngay(order.ngay)}</td><td>${HVD_CHUNG.tien(order.tong_thanh_toan)}</td><td>${esc(HVD_CHUNG.nhanTrangThai(order.trang_thai))}</td></tr>`).join("")||"<tr><td colspan='4'>Chưa có đơn hàng</td></tr>"}</tbody></table></div>
+      <h3>Lịch sử mua hàng</h3><div class="bang-boc"><table><thead><tr><th>Mã đơn</th><th>Ngày</th><th>Tổng thanh toán</th><th>Trạng thái</th></tr></thead><tbody>${item.don_hang.map(order=>`<tr><td>${esc(order.ma)}</td><td>${HVD_CHUNG.ngay(order.ngay)}</td><td>${HVD_CHUNG.tien(order.tong_thanh_toan)}</td><td><span class="nhan ${HVD_CHUNG.nhanTrangThaiClass(order.trang_thai)}">${esc(HVD_CHUNG.nhanTrangThai(order.trang_thai))}</span></td></tr>`).join("")||"<tr><td colspan='4'>Chưa có đơn hàng</td></tr>"}</tbody></table></div>
       <h3>Báo giá</h3><div class="bang-boc"><table><tbody>${item.bao_gia.map(quote=>`<tr><td>${esc(quote.ma)}</td><td>${HVD_CHUNG.ngay(quote.ngay)}</td><td>${HVD_CHUNG.tien(quote.tong_tien)}</td></tr>`).join("")||"<tr><td>Chưa có báo giá</td></tr>"}</tbody></table></div>
       <h3>Bảo hành</h3><div class="bang-boc"><table><tbody>${item.bao_hanh.map(warranty=>`<tr><td>${esc(warranty.ma)}</td><td>${HVD_CHUNG.ngay(warranty.ngay_het_han)}</td><td>${esc(HVD_CHUNG.nhanTrangThai(warranty.trang_thai))}</td></tr>`).join("")||"<tr><td>Chưa có phiếu bảo hành</td></tr>"}</tbody></table></div>`;
     document.querySelector("#detail").showModal();
@@ -68,10 +85,10 @@ document.querySelector("#xuat").onclick=async()=>{
     for(let pageNumber=2;all.length<first.tong;pageNumber++){
       query.set("trang",String(pageNumber));const next=await HVD_API.get("/api/khach-hang?"+query.toString());all.push(...(next.du_lieu||[]));if(!next.du_lieu?.length)break;
     }
-    await HVD_XUAT.excel("Danh-sach-khach-hang-mua-gan-day",all.map(item=>({Ma_KH:item.ma,Ten_khach_hang:item.ho_ten,So_dien_thoai:item.dien_thoai,So_lan_mua:Number(item.tong_don)})));
+    await HVD_XUAT.excel("Danh-sach-khach-hang-mua-gan-day",all.map(item=>({Ma_KH:item.ma,Ten_khach_hang:item.ho_ten,So_dien_thoai:item.dien_thoai,Dia_chi:item.dia_chi||"",So_don:Number(item.tong_don),Tong_chi_tieu_VND:Number(item.tong_chi_tieu)})));
   }catch(error){HVD_CHUNG.thongBao(error.message,true)}finally{button.disabled=false}
 };
-tai();
+Promise.all([tai(),taiThongKe()]);
 </script>
 </body>
 </html>

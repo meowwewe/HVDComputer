@@ -11,15 +11,16 @@
   ];
   const cleanPath=path=>path.replace(/\.html$/i,"").replace(/\/+$/,"")||"/";
   const nhanTrangThai={
-    hoan_thanh:"Hoàn thành",hoan_tien_mot_phan:"Hoàn tiền một phần",cho_xu_ly:"Chờ xử lý",dang_xu_ly:"Đang xử lý",da_huy:"Đã hủy",
+    hoan_thanh:"Hoàn thành",hoan_tien:"Hoàn tiền",hoan_tien_mot_phan:"Hoàn tiền một phần",cho_xu_ly:"Chờ xử lý",dang_xu_ly:"Đang xử lý",dang_kiem_tra:"Đang kiểm tra",da_huy:"Đã hủy",
     dang_ban:"Đang bán",ngung_ban:"Ngừng bán",san_sang:"Trong kho",da_ban:"Đã bán",
     con_hang:"Còn hàng",het_hang:"Hết hàng",con_han:"Còn hạn",het_han:"Hết hạn",
     tien_mat:"Tiền mặt",chuyen_khoan:"Chuyển khoản",luu:"Đã lưu",da_chuyen:"Đã chuyển thành đơn",
     dang_su_dung:"Đang sử dụng",ngung_su_dung:"Ngừng sử dụng",moi:"Hàng mới",cu:"Hàng cũ",hon_hop:"Hỗn hợp",
     nhap:"Nhập hàng",ban:"Bán hàng",doi_tra:"Đổi trả",dieu_chinh:"Điều chỉnh tồn",
-    "Cho tiep nhan":"Chờ tiếp nhận","Chờ tiếp nhận":"Chờ tiếp nhận","Đã tiếp nhận":"Đã tiếp nhận",
+    "Cho tiep nhan":"Chờ tiếp nhận","cho_tiep_nhan":"Chờ tiếp nhận","Chờ tiếp nhận":"Chờ tiếp nhận","Đã tiếp nhận":"Đã tiếp nhận",
     "Đang kiểm tra":"Đang kiểm tra","Đang xử lý":"Đang xử lý","Đã sửa chữa":"Đã sửa chữa",
-    "Đã đổi linh kiện":"Đã đổi linh kiện","Hoàn thành":"Hoàn thành","Từ chối bảo hành":"Từ chối bảo hành"
+    "Đã đổi linh kiện":"Đã đổi linh kiện","Hoàn thành":"Hoàn thành","Từ chối bảo hành":"Từ chối bảo hành",
+    tu_choi_bao_hanh:"Từ chối bảo hành",da_sua_chua:"Đã sửa chữa",da_doi_linh_kien:"Đã đổi linh kiện"
   };
   const giaTriChuaNhan = new Set();
   window.HVD_CHUNG={
@@ -31,7 +32,23 @@
       if(!giaTriChuaNhan.has(value)){giaTriChuaNhan.add(value);console.error("Chưa ánh xạ nhãn hiển thị:",value)}
       return "Chưa xác định";
     },
-    thongBao(text,loi=false){const e=document.createElement("div");e.className="thong-bao"+(loi?" loi":"");e.textContent=text;document.body.appendChild(e);setTimeout(()=>e.remove(),3500)},
+    nhanTrangThaiClass(value){
+      const state=String(value??"").toLowerCase();
+      if(["hoan_thanh","da_chuyen","dang_ban","con_han","san_sang","con_hang"].includes(state)||state==="đã tiếp nhận"||state==="đã sửa chữa"||state==="đã đổi linh kiện")return"nhan-hoan-thanh";
+      if(["hoan_tien","hoan_tien_mot_phan","cho_xu_ly","dang_xu_ly","dang_kiem_tra","cho_tiep_nhan","ton_thap","ton_duoi_muc","ngung_su_dung"].includes(state)||state==="đang kiểm tra")return"nhan-cho-xu-ly";
+      if(["da_huy","ngung_ban","het_han","het_hang","tu_choi_bao_hanh"].includes(state)||state==="từ chối bảo hành")return"nhan-loi";
+      if(state==="moi")return"nhan-moi";
+      if(state==="cu")return"nhan-cu";
+      return"";
+    },
+    thongBao(text,loi=false){
+      const e=document.createElement("div");
+      e.className="thong-bao"+(loi?" loi":"");
+      e.setAttribute("role",loi?"alert":"status");
+      e.textContent=text;
+      document.body.appendChild(e);
+      setTimeout(()=>e.remove(),3500);
+    },
     tien(n){return new Intl.NumberFormat("vi-VN",{maximumFractionDigits:0}).format(Number(n||0))+" đ"},
     ngay(s){if(!s)return "";const d=new Date(s);return isNaN(d)?String(s):d.toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})},
     homNay(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Ho_Chi_Minh"}).format(new Date())},
@@ -39,13 +56,89 @@
       const currentPath=cleanPath(new URL(location.href).pathname);
       const productDetail=currentPath.endsWith("/chi-tiet-san-pham");
       const activePath=productDetail?cleanPath(new URL("san-pham.html",location.href).pathname):currentPath;
-      document.body.innerHTML=`<div class="bo-cuc" id="boCuc"><aside class="sidebar"><div class="logo">HVDComputer</div><ul class="menu">${menu.map(([href,label,icon])=>{const active=cleanPath(new URL(href,location.href).pathname)===activePath;return`<li><a class="${active?"active":""}" href="${href}" title="${label}"${active?' aria-current="page"':""}><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icon}"/></svg><span class="menu-label">${label}</span></a></li>`}).join("")}</ul></aside><main class="noi-dung"><header class="thanh-tren"><div><button id="thuGon" class="nut phu" aria-label="Thu gọn menu">☰</button><h1>${tieuDe}</h1></div><div class="tai-khoan"><button id="taiKhoan">Tài khoản ▾</button><div class="thao-tac-kho" id="menuTaiKhoan" hidden><div id="taiKhoanInfo"></div><button id="thongTinCuaHang">Thông tin cửa hàng</button><button id="doiMatKhau">Đổi mật khẩu</button><button id="doiTheme">Sáng/tối</button><button id="dangXuat">Đăng xuất</button></div></div></header>${noiDung}</main></div>`;
-      document.querySelector("#taiKhoan").onclick=()=>{document.querySelector("#menuTaiKhoan").hidden=!document.querySelector("#menuTaiKhoan").hidden};
-      document.querySelector("#thuGon").onclick=()=>document.querySelector("#boCuc").classList.toggle("thu-gon");
-      document.querySelector("#doiTheme").onclick=()=>document.body.classList.toggle("toi");
-      document.querySelector("#dangXuat").onclick=async()=>{try{await HVD_API.post("/api/dang-xuat")}catch(e){HVD_CHUNG.thongBao(e.message,true)}location.href="dang-nhap.html"};
-      HVD_API.get("/api/tai-khoan").then(x=>{document.querySelector("#taiKhoanInfo").textContent=`${x.ho_ten} · ${x.email}`}).catch(e=>HVD_CHUNG.thongBao(e.message,true));
-      document.querySelector("#doiMatKhau").onclick=()=>{const cu=prompt("Mật khẩu hiện tại");const moi=prompt("Mật khẩu mới (ít nhất 12 ký tự)");if(cu&&moi)HVD_API.post("/api/tai-khoan/doi-mat-khau",{mat_khau_cu:cu,mat_khau_moi:moi}).then(()=>HVD_CHUNG.thongBao("Đổi mật khẩu thành công")).catch(e=>HVD_CHUNG.thongBao(e.message,true))}
+      const safeTitle=window.HVD_CHUNG.esc(tieuDe);
+      const readPreference=(key,fallback)=>{
+        try{return localStorage.getItem(key)??fallback}
+        catch(error){console.warn("Không đọc được tùy chọn giao diện.",error);return fallback}
+      };
+      const writePreference=(key,value)=>{
+        try{localStorage.setItem(key,value)}
+        catch(error){console.warn("Không lưu được tùy chọn giao diện.",error)}
+      };
+      const shell=document.createElement("div");
+      shell.className="bo-cuc";
+      shell.id="boCuc";
+      if(readPreference("hvd-sidebar","") === "thu-gon")shell.classList.add("thu-gon");
+      document.body.classList.toggle("toi",readPreference("hvd-theme","sang")==="toi");
+      shell.innerHTML=`<aside class="sidebar" id="sidebar" aria-label="Điều hướng chính">
+        <div class="logo"><svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/><path d="M8 1v3m4-3v3m4-3v3M8 20v3m4-3v3m4-3v3M1 8h2m-2 4h2m-2 4h2m18-8h2m-2 4h2m-2 4h2"/></svg><span class="logo-text">HVDComputer</span></div>
+        <ul class="menu">${menu.map(([href,label,icon])=>{const active=cleanPath(new URL(href,location.href).pathname)===activePath;return`<li><a class="${active?"active":""}" href="${href}" title="${label}"${active?' aria-current="page"':""}><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icon}"/></svg><span class="menu-label">${label}</span></a></li>`}).join("")}</ul>
+      </aside>
+      <button class="drawer-overlay" id="drawerOverlay" type="button" aria-label="Đóng menu điều hướng" hidden></button>
+      <main class="noi-dung"><header class="thanh-tren">
+        <div class="tieu-de-trang"><button id="thuGon" class="nut phu icon-button" type="button" aria-label="Thu gọn menu" title="Thu gọn menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="duong-dan-trang"><nav aria-label="Đường dẫn">HVDComputer <span aria-hidden="true">/</span> ${safeTitle}</nav><h1>${safeTitle}</h1></div></div>
+        <div class="tien-ich-header"><button id="doiTheme" class="nut phu icon-button" type="button" aria-label="Chuyển sang giao diện tối" title="Chuyển sáng/tối"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg></button><div class="tai-khoan"><button id="taiKhoan" type="button" aria-expanded="false" aria-controls="menuTaiKhoan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg><span>Tài khoản</span><span aria-hidden="true">▾</span></button><div class="thao-tac-kho" id="menuTaiKhoan" hidden><div id="taiKhoanInfo" class="tai-khoan-info">Đang tải tài khoản…</div><button id="thongTinCuaHang" type="button">Thông tin cửa hàng</button><button id="doiMatKhau" type="button">Đổi mật khẩu</button><button id="dangXuat" type="button">Đăng xuất</button></div></div></div>
+      </header>${noiDung}</main>`;
+      document.body.replaceChildren(shell);
+      const layout=document.querySelector("#boCuc");
+      const sidebar=document.querySelector("#sidebar");
+      const overlay=document.querySelector("#drawerOverlay");
+      const accountButton=document.querySelector("#taiKhoan");
+      const accountMenu=document.querySelector("#menuTaiKhoan");
+      const isMobile=()=>window.matchMedia("(max-width: 767px)").matches;
+      const closeDrawer=()=>{
+        layout.classList.remove("drawer-mo");
+        overlay.hidden=true;
+        document.body.classList.remove("drawer-mo");
+      };
+      document.querySelector("#taiKhoan").onclick=()=>{
+        accountMenu.hidden=!accountMenu.hidden;
+        accountButton.setAttribute("aria-expanded",String(!accountMenu.hidden));
+      };
+      document.querySelector("#thuGon").onclick=()=>{
+        if(isMobile()){
+          layout.classList.toggle("drawer-mo");
+          overlay.hidden=!layout.classList.contains("drawer-mo");
+          document.body.classList.toggle("drawer-mo",!overlay.hidden);
+          return;
+        }
+        layout.classList.toggle("thu-gon");
+        writePreference("hvd-sidebar",layout.classList.contains("thu-gon")?"thu-gon":"mo-rong");
+      };
+      overlay.onclick=closeDrawer;
+      sidebar.querySelectorAll(".menu a").forEach(link=>link.addEventListener("click",closeDrawer));
+      document.addEventListener("keydown",event=>{
+        if(event.key==="Escape"){
+          closeDrawer();
+          accountMenu.hidden=true;
+          accountButton.setAttribute("aria-expanded","false");
+        }
+      });
+      document.addEventListener("click",event=>{
+        if(!event.target.closest(".tai-khoan")){
+          accountMenu.hidden=true;
+          accountButton.setAttribute("aria-expanded","false");
+        }
+      });
+      document.querySelector("#doiTheme").onclick=event=>{
+        const dark=document.body.classList.toggle("toi");
+        writePreference("hvd-theme",dark?"toi":"sang");
+        event.currentTarget.setAttribute("aria-label",dark?"Chuyển sang giao diện sáng":"Chuyển sang giao diện tối");
+        window.dispatchEvent(new Event("hvd:themechange"));
+      };
+      document.querySelector("#dangXuat").onclick=async()=>{
+        try{await HVD_API.post("/api/dang-xuat")}
+        catch(error){HVD_CHUNG.thongBao(error.message,true)}
+        location.href="dang-nhap.html";
+      };
+      HVD_API.get("/api/tai-khoan").then(account=>{
+        document.querySelector("#taiKhoanInfo").textContent=`${account.ho_ten} · ${account.email}`;
+      }).catch(error=>HVD_CHUNG.thongBao(error.message,true));
+      document.querySelector("#doiMatKhau").onclick=()=>{
+        const cu=prompt("Mật khẩu hiện tại");
+        const moi=prompt("Mật khẩu mới (ít nhất 12 ký tự)");
+        if(cu&&moi)HVD_API.post("/api/tai-khoan/doi-mat-khau",{mat_khau_cu:cu,mat_khau_moi:moi}).then(()=>HVD_CHUNG.thongBao("Đổi mật khẩu thành công")).catch(error=>HVD_CHUNG.thongBao(error.message,true));
+      };
       document.querySelector("#thongTinCuaHang").onclick=async()=>{
         try{
           const settings=await HVD_API.get("/api/cai-dat");
@@ -56,7 +149,7 @@
             await HVD_API.put("/api/cai-dat",{khoa:key,gia_tri:value});
           }
           HVD_CHUNG.thongBao("Đã lưu thông tin cửa hàng");
-        }catch(e){HVD_CHUNG.thongBao(e.message,true)}
+        }catch(error){HVD_CHUNG.thongBao(error.message,true)}
       };
     }
   };

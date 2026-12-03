@@ -1,0 +1,193 @@
+.bo-cuc.thu-gon .sidebar {
+  width: var(--rong-sidebar-thu-gon);
+}
+
+.bo-cuc.thu-gon .noi-dung {
+  margin-left: var(--rong-sidebar-thu-gon);
+}
+
+.bo-cuc.thu-gon .logo {
+  justify-content: center;
+  padding: 0;
+}
+
+.bo-cuc.thu-gon .logo-text,
+.bo-cuc.thu-gon .menu-label {
+  display: none;
+}
+
+.bo-cuc.thu-gon .menu a {
+  justify-content: center;
+  padding-inline: 8px;
+}
+
+@media (max-width: 1024px) {
+  .noi-dung {
+    padding-inline: 18px;
+  }
+
+  .thanh-tren {
+    margin-inline: -18px;
+    padding-inline: 18px;
+  }
+
+  .luoi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-charts {
+    grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr);
+  }
+
+  .product-grid,
+  .category-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pos-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pos-order {
+    position: static;
+  }
+}
+
+@media (max-width: 767px) {
+  .sidebar,
+  .bo-cuc.thu-gon .sidebar {
+    width: min(290px, calc(100vw - 56px));
+    transform: translateX(-105%);
+  }
+
+  .bo-cuc.drawer-mo .sidebar {
+    transform: translateX(0);
+  }
+
+  .bo-cuc.thu-gon .logo {
+    justify-content: flex-start;
+    padding-inline: 12px;
+  }
+
+  .bo-cuc.thu-gon .logo-text,
+  .bo-cuc.thu-gon .menu-label {
+    display: inline;
+  }
+
+  .bo-cuc.thu-gon .menu a {
+    justify-content: flex-start;
+    padding-inline: 12px;
+  }
+
+  .noi-dung,
+  .bo-cuc.thu-gon .noi-dung {
+    margin-left: 0;
+    padding: 0 14px 24px;
+  }
+
+  .thanh-tren {
+    min-height: 60px;
+    margin: 0 -14px 16px;
+    padding: 7px 14px;
+  }
+
+  .duong-dan-trang nav {
+    display: none;
+  }
+
+  .duong-dan-trang h1 {
+    font-size: 18px;
+  }
+
+  .drawer-overlay {
+    position: fixed;
+    z-index: 35;
+    inset: 0;
+    display: block;
+    background: rgba(15, 23, 42, .5);
+  }
+
+  .drawer-overlay[hidden] {
+    display: none;
+  }
+
+  .form-nhap {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .product-grid,
+  .category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .noi-dung,
+  .bo-cuc.thu-gon .noi-dung {
+    padding-inline: 12px;
+  }
+
+  .thanh-tren {
+    gap: 8px;
+    margin-inline: -12px;
+    padding-inline: 12px;
+  }
+
+  .tieu-de-trang {
+    gap: 8px;
+  }
+
+  .luoi,
+  .form-nhap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-charts,
+  .dashboard-lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .product-grid,
+  .category-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bieu-do-wrap {
+    height: 260px;
+  }
+
+  .card,
+  .the-thong-ke {
+    padding: 14px;
+  }
+
+  .phan-trang {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .tai-khoan > button {
+    max-width: 42px;
+    overflow: hidden;
+    font-size: 0;
+  }
+
+  .bo-loc > label {
+    flex: 1 1 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

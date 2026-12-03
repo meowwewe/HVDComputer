@@ -506,6 +506,23 @@ async function handle(request, env) {
     }
   }
 
+  if (path === "/api/khach-hang/thong-ke" && method === "GET") {
+    const today = ngayVietNam();
+    const [year, month] = today.split("-").map(Number);
+    const monthStart = `${year}-${String(month).padStart(2,"0")}-01`;
+    const nextMonth = new Date(Date.UTC(year,month,1)).toISOString().slice(0,10);
+    const stats = await env.DB.prepare(`SELECT COUNT(*) AS tong,
+      SUM(CASE WHEN (SELECT COUNT(*) FROM don_hang d
+        WHERE d.khach_hang_id=k.id AND d.trang_thai IN ('hoan_thanh','hoan_tien_mot_phan'))>=2 THEN 1 ELSE 0 END) AS khach_mua_lai,
+      SUM(CASE WHEN date(k.ngay_tao,'+7 hours')>=? AND date(k.ngay_tao,'+7 hours')<? THEN 1 ELSE 0 END) AS khach_moi_thang
+      FROM khach_hang k`).bind(monthStart,nextMonth).first();
+    return json({
+      tong:stats?.tong||0,
+      khach_mua_lai:stats?.khach_mua_lai||0,
+      khach_moi_thang:stats?.khach_moi_thang||0
+    },200,headers);
+  }
+
   if (path === "/api/khach-hang") {
     if (method === "GET") {
       const q = url.searchParams.get("q") || "";

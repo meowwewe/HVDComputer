@@ -5,6 +5,8 @@
 <script>
 let dangSua=null, danhSach=[];
 HVD_CHUNG.khung("Danh mục",`
+<section class="page-intro"><h2>Danh mục linh kiện</h2><p>Chọn danh mục để xem nhanh các sản phẩm đang được quản lý.</p></section>
+<section id="categoryGrid" class="category-grid" aria-label="Danh mục hiện có"></section>
 <section class="card"><form id="form" class="form-nhap">
 <label>Tên danh mục<input name="ten" required></label>
 <label>Thứ tự<input name="thu_tu" type="number" min="0" value="0"></label>
@@ -19,6 +21,27 @@ function esc(value){return HVD_CHUNG.esc(value)}
 async function tai(){
   try{
     danhSach=await HVD_API.get("/api/danh-muc?q="+encodeURIComponent(document.querySelector("#tim").value));
+    const categoryIcons={
+      cpu:'<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 9h6v6H9zM9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/>',
+      board:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h3v3H8zM14 7h2M8 14h8m-8 3h4"/>',
+      memory:'<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7V4m5 3V4m5 3V4m-10 13v3m5-3v3m5-3v3"/>',
+      display:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/>',
+      storage:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>',
+      generic:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8m-8 3h8m-8 3h5"/>'
+    };
+    const iconFor=name=>{
+      const value=String(name||"").toLocaleLowerCase("vi-VN");
+      if(value.includes("cpu")||value.includes("ram"))return categoryIcons.cpu;
+      if(value.includes("mainboard")||value.includes("main"))return categoryIcons.board;
+      if(value.includes("màn hình"))return categoryIcons.display;
+      if(value.includes("ssd")||value.includes("hdd"))return categoryIcons.storage;
+      if(value.includes("vga"))return categoryIcons.memory;
+      return categoryIcons.generic;
+    };
+    document.querySelector("#categoryGrid").innerHTML=danhSach.map(item=>`<a class="category-card" href="san-pham.html?danh_muc_id=${encodeURIComponent(item.id)}" aria-label="Xem ${esc(item.so_san_pham)} sản phẩm thuộc danh mục ${esc(item.ten)}">
+      <span class="category-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${iconFor(item.ten)}</svg></span>
+      <span class="category-card__content"><strong>${esc(item.ten)}</strong><small>${esc(item.so_san_pham)} sản phẩm</small></span><svg class="category-card__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+    </a>`).join("")||'<div class="trang-thai-rong"><strong>Chưa có danh mục</strong><span>Thêm danh mục bằng biểu mẫu bên dưới.</span></div>';
     document.querySelector("#rows").innerHTML=danhSach.map(x=>`<tr>
       <td>${esc(x.ten)}</td><td>${x.thu_tu}</td><td>${x.trang_thai==="dang_su_dung"?"Đang sử dụng":"Ngừng sử dụng"}</td>
       <td>${esc((()=>{try{return JSON.parse(x.thuoc_tinh||"[]").join(", ")}catch{return ""}})())}</td>

@@ -1,11 +1,13 @@
 # Cơ sở dữ liệu
 
-Database: `hvdcomputer-db`. Các migration nằm tại `backend/migrations/`; migration mới nhất là `0008_loai_tong_hop_phieu_nhap.sql`.
+Database: `hvdcomputer-db`. Các migration nằm tại `backend/migrations/`; migration mới nhất là `0009_serial_snapshot_warranty_search.sql`.
 
 Bảng chính: tai_khoan, phien_dang_nhap, danh_muc, san_pham, linh_kien, ton_kho_lo, bo_dem_ma, hinh_anh, khach_hang, phieu_nhap, chi_tiet_phieu_nhap, don_hang, chi_tiet_don_hang, bao_gia, chi_tiet_bao_gia, bao_hanh, lich_su_bao_hanh, lich_su_ton, doi_tra, cai_dat.
 
 Migration 0007 bổ sung bảo hành theo dòng nhập/cá thể, liên kết dòng bán với lô, snapshot tên/điện thoại khách trên đơn và bộ đếm cấp mã sản phẩm. Bảng `ton_kho_lo` theo dõi số lượng còn lại, giá vốn, bảo hành, tình trạng và phiếu nhập nguồn. Tồn không sê-ri hiện có được backfill thành lô mở đầu; tồn cá thể sẵn sàng được trừ khỏi số lượng lô để tránh đếm hai lần. Bảo hành lịch sử được khởi tạo từ thời hạn bảo hành sản phẩm hiện có. Migration không xóa dữ liệu giao dịch.
 
 Migration 0008 thêm `phieu_nhap.loai_tong_hop` (`moi`, `cu`, `hon_hop`) và backfill từ tình trạng của từng lô/dòng nhập, dùng tình trạng sản phẩm cho dòng không gắn lô. Cột `phieu_nhap.loai` cũ cùng dữ liệu lịch sử được giữ nguyên để tương thích.
+
+Migration 0009 lưu snapshot sê-ri trên từng dòng bán để hóa đơn và tra cứu lịch sử không đổi khi thông tin cá thể được sửa; lưu thời hạn bảo hành tại thời điểm bán, thêm chỉ mục tra cứu và FTS5 tìm tên khách hàng không dấu. Migration backfill dữ liệu lịch sử và không thay đổi tồn kho.
 
 Các ràng buộc chính: tồn kho và tồn lô không âm, giá không âm, số lượng dương, duy nhất mã sản phẩm/khách hàng/sê-ri, mã dòng nhập và mã cá thể, khóa ngoại đối với giao dịch. Nhập/bán cập nhật sản phẩm, lô/cá thể, lịch sử và giao dịch trong D1 batch; không cập nhật tồn trực tiếp nếu không đồng thời điều chỉnh bản ghi tồn tương ứng.

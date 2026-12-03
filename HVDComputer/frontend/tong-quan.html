@@ -4,17 +4,42 @@
 <script src="js/cau-hinh.js"></script><script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script src="js/api.js"></script><script src="js/chung.js"></script>
 <script>
 HVD_CHUNG.khung("Tổng quan",`
-<section class="card"><div class="bo-loc"><label>Khoảng thời gian <select id="khoang"><option value="ngay">Hôm nay</option><option value="tuan">Tuần này</option><option value="thang" selected>Tháng này</option><option value="nam">Năm nay</option><option value="tuy_chon">Tùy chọn</option></select></label><label>Từ ngày <input id="tuNgay" type="date"></label><label>Đến ngày <input id="denNgay" type="date"></label><button id="loc" class="nut">Áp dụng</button></div><p id="khoangHienTai" class="trang-thai-tai" aria-live="polite"></p><p id="trangThaiTai" class="trang-thai-tai" role="status" aria-live="polite"></p></section>
-<section class="luoi"><article class="card"><div>Doanh thu thuần</div><div class="chi-so" id="doanhThu">—</div></article><article class="card"><div>Lợi nhuận gộp</div><div class="chi-so" id="loiNhuan">—</div></article><article class="card"><div>Giá vốn tồn kho hiện tại</div><div class="chi-so" id="giaVon">—</div></article><article class="card"><div>Số đơn hàng hoàn thành</div><div class="chi-so" id="soDon">—</div></article></section>
-<section class="luoi"><article class="card"><div>Số linh kiện tồn hiện tại</div><div class="chi-so" id="tonKho">—</div></article><article class="card"><div>Khách hàng</div><div class="chi-so" id="khach">—</div></article><article class="card"><div>Sản phẩm hết / sắp hết hiện tại</div><div class="chi-so" id="canhBao">—</div></article><article class="card"><div>Linh kiện cũ / mới trong kho hiện tại</div><div class="chi-so" id="cuMoi">—</div></article></section>
-<section class="card"><h2>Doanh thu, lợi nhuận và tiền nhập</h2><canvas id="bieuDo"></canvas></section>
-<section class="card"><h2>Tỷ lệ linh kiện cũ / mới trong kho hiện tại</h2><canvas id="tyLeCuMoi"></canvas></section>
+<section class="card bo-loc-tong-quan"><div class="bo-loc"><label>Khoảng thời gian <select id="khoang"><option value="ngay">Hôm nay</option><option value="tuan">Tuần này</option><option value="thang" selected>Tháng này</option><option value="nam">Năm nay</option><option value="tuy_chon">Tùy chọn</option></select></label><label>Từ ngày <input id="tuNgay" type="date"></label><label>Đến ngày <input id="denNgay" type="date"></label><button id="loc" class="nut" type="button">Áp dụng</button></div><p id="khoangHienTai" class="trang-thai-tai" aria-live="polite"></p><p id="trangThaiTai" class="trang-thai-tai" role="status" aria-live="polite"></p></section>
+<section class="luoi dashboard-kpi" aria-label="Chỉ số kinh doanh">
+  <article class="card kpi-card kpi-doanh-thu"><div class="kpi-top"><span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2v20m5-16H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><span>Doanh thu thuần</span></div><div class="chi-so" id="doanhThu">—</div><small>Theo khoảng thời gian đã chọn</small></article>
+  <article class="card kpi-card kpi-loi-nhuan"><div class="kpi-top"><span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-9M15 6h6v6"/></svg></span><span>Lợi nhuận gộp</span></div><div class="chi-so" id="loiNhuan">—</div><small>Giá vốn theo giao dịch lịch sử</small></article>
+  <article class="card kpi-card kpi-ton-kho"><div class="kpi-top"><span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></span><span>Linh kiện tồn kho</span></div><div class="chi-so" id="tonKho">—</div><small>Ảnh chụp tồn kho hiện tại</small></article>
+  <article class="card kpi-card kpi-don-hang"><div class="kpi-top"><span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 3h8l4 4v14H4V3zM8 3v5h8V3M8 13h8m-8 4h8"/></svg></span><span>Đơn hàng</span></div><div class="chi-so" id="soDon">—</div><small>Đơn hoàn thành trong kỳ</small></article>
+</section>
+<section class="luoi dashboard-phu" aria-label="Chỉ số kho hiện tại">
+  <article class="card"><div>Giá vốn tồn kho hiện tại</div><div class="chi-so" id="giaVon">—</div></article>
+  <article class="card"><div>Khách hàng</div><div class="chi-so" id="khach">—</div></article>
+  <article class="card"><div>Sản phẩm hết / sắp hết</div><div class="chi-so" id="canhBao">—</div></article>
+  <article class="card"><div>Linh kiện cũ / mới</div><div class="chi-so" id="cuMoi">—</div></article>
+</section>
+<section class="dashboard-charts">
+  <article class="card"><h2>Doanh thu và lợi nhuận theo ngày</h2><div class="bieu-do-wrap"><canvas id="bieuDo" aria-label="Biểu đồ doanh thu và lợi nhuận" role="img"></canvas></div></article>
+  <article class="card"><h2>Tỷ lệ linh kiện cũ / mới</h2><div class="bieu-do-wrap bieu-do-tron"><canvas id="tyLeCuMoi" aria-label="Tỷ lệ linh kiện cũ và mới trong kho hiện tại" role="img"></canvas></div><p class="trang-thai-tai">Ảnh chụp tồn kho hiện tại</p></article>
+</section>
 <section class="card"><h2>Sản phẩm bán chạy</h2><div class="bang-boc"><table><thead><tr><th>Sản phẩm</th><th>Số lượng</th></tr></thead><tbody id="banChay"></tbody></table></div></section>
 <section class="luoi"><article class="card"><h2>Đơn hàng gần đây</h2><div class="bang-boc"><table><thead><tr><th>Mã</th><th>Ngày</th><th>Khách hàng</th><th>Doanh thu</th></tr></thead><tbody id="donGan"></tbody></table></div></article>
 <article class="card"><h2>Phiếu nhập gần đây</h2><div class="bang-boc"><table><thead><tr><th>Mã</th><th>Ngày</th><th>Người bán</th><th>Tổng</th></tr></thead><tbody id="nhapGan"></tbody></table></div></article></section>
-<section class="card"><h2>Tồn lâu</h2><div class="bang-boc"><table><thead><tr><th>Mã</th><th>Sản phẩm</th><th>Tồn</th><th>Cập nhật</th></tr></thead><tbody id="tonLau"></tbody></table></div></section>`);
+<section class="luoi dashboard-lists">
+  <article class="card"><h2>Cảnh báo tồn thấp</h2><div class="bang-boc"><table><thead><tr><th>Sản phẩm</th><th>Tồn</th><th>Mức tối thiểu</th></tr></thead><tbody id="tonThap"></tbody></table></div></article>
+  <article class="card"><h2>Tồn kho lâu</h2><div class="bang-boc"><table><thead><tr><th>Mã</th><th>Sản phẩm</th><th>Tồn</th><th>Cập nhật</th></tr></thead><tbody id="tonLau"></tbody></table></div></article>
+</section>`);
 
 let chart=null,stockChart=null,requestNumber=0;
+window.addEventListener("hvd:themechange",()=>{
+  const text=document.body.classList.contains("toi")?"#cbd5e1":"#64748b",grid=document.body.classList.contains("toi")?"#263449":"#e2e8f0";
+  if(chart){
+    chart.options.plugins.legend.labels.color=text;
+    chart.options.scales.x.ticks.color=text;chart.options.scales.x.grid.color=grid;
+    chart.options.scales.y.ticks.color=text;chart.options.scales.y.grid.color=grid;
+    chart.update();
+  }
+  if(stockChart){stockChart.options.plugins.legend.labels.color=text;stockChart.update()}
+});
 function esc(value){return HVD_CHUNG.esc(value)}
 function isoDate(year,month,day){return`${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`}
 function dateRange(range){
@@ -53,10 +78,18 @@ async function tai(){
     document.querySelector("#donGan").innerHTML=d.don_gan.map(x=>`<tr><td>${esc(x.ma)}</td><td>${HVD_CHUNG.ngay(x.ngay)}</td><td>${esc(x.ten_khach||"Khách lẻ")}</td><td>${HVD_CHUNG.tien(x.tong_thanh_toan)}</td></tr>`).join("")||'<tr><td colspan="4">Không có đơn hoàn thành trong khoảng này</td></tr>';
     document.querySelector("#nhapGan").innerHTML=d.nhap_gan.map(x=>`<tr><td>${esc(x.ma)}</td><td>${HVD_CHUNG.ngay(x.ngay)}</td><td>${esc(x.nguoi_ban||"")}</td><td>${HVD_CHUNG.tien(x.tong_tien)}</td></tr>`).join("")||'<tr><td colspan="4">Không có phiếu nhập trong khoảng này</td></tr>';
     document.querySelector("#tonLau").innerHTML=d.ton_lau.map(x=>`<tr><td>${esc(x.ma)}</td><td>${esc(x.ten)}</td><td>${x.ton_kho}</td><td>${HVD_CHUNG.ngay(x.ngay_cap_nhat)}</td></tr>`).join("")||'<tr><td colspan="4">Không có sản phẩm tồn</td></tr>';
+    try{
+      const lowStock=await HVD_API.get("/api/san-pham?ton=thap&trang=1&kich_thuoc=5");
+      if(current!==requestNumber)return;
+      document.querySelector("#tonThap").innerHTML=(lowStock.du_lieu||[]).map(item=>`<tr><td><a href="chi-tiet-san-pham.html?id=${encodeURIComponent(item.id)}">${esc(item.ten)}</a></td><td>${Number(item.ton_kho)||0}</td><td>${Number(item.ton_toi_thieu)||0}</td></tr>`).join("")||'<tr><td colspan="3">Không có sản phẩm dưới mức tồn tối thiểu.</td></tr>';
+    }catch(error){
+      document.querySelector("#tonThap").innerHTML=`<tr><td colspan="3">Không tải được cảnh báo: ${esc(error.message)}</td></tr>`;
+    }
     if(chart)chart.destroy();if(stockChart)stockChart.destroy();
     if(window.Chart){
-      chart=new Chart(document.querySelector("#bieuDo"),{type:"line",data:{labels:d.bieu_do.map(x=>HVD_CHUNG.ngay(x.ngay)),datasets:[{label:"Doanh thu",data:d.bieu_do.map(x=>x.doanh_thu),borderColor:"#1769aa"},{label:"Lợi nhuận",data:d.bieu_do.map(x=>x.loi_nhuan),borderColor:"#067647"},{label:"Tiền nhập",data:d.bieu_do.map(x=>x.tien_nhap),borderColor:"#b54708"}]},options:{responsive:true}});
-      stockChart=new Chart(document.querySelector("#tyLeCuMoi"),{type:"doughnut",data:{labels:["Hàng cũ","Hàng mới"],datasets:[{data:[d.linh_kien_cu,d.linh_kien_moi],backgroundColor:["#b54708","#1769aa"]}]},options:{responsive:true}});
+      const chartText=document.body.classList.contains("toi")?"#cbd5e1":"#64748b",chartGrid=document.body.classList.contains("toi")?"#263449":"#e2e8f0";
+      chart=new Chart(document.querySelector("#bieuDo"),{type:"bar",data:{labels:d.bieu_do.map(x=>HVD_CHUNG.ngay(x.ngay)),datasets:[{label:"Doanh thu",data:d.bieu_do.map(x=>x.doanh_thu),backgroundColor:"#2563eb",borderRadius:5},{label:"Lợi nhuận",data:d.bieu_do.map(x=>x.loi_nhuan),backgroundColor:"#16a34a",borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{tooltip:{callbacks:{label:context=>`${context.dataset.label}: ${HVD_CHUNG.tien(context.parsed.y)}`}},legend:{position:"bottom",labels:{color:chartText}}},scales:{x:{ticks:{color:chartText},grid:{color:chartGrid}},y:{beginAtZero:true,ticks:{color:chartText,callback:value=>new Intl.NumberFormat("vi-VN",{notation:"compact"}).format(value)},grid:{color:chartGrid}}}}});
+      stockChart=new Chart(document.querySelector("#tyLeCuMoi"),{type:"doughnut",data:{labels:["Hàng cũ","Hàng mới"],datasets:[{data:[d.linh_kien_cu,d.linh_kien_moi],backgroundColor:["#9333ea","#2563eb"],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:"70%",plugins:{legend:{position:"bottom",labels:{color:chartText}},tooltip:{callbacks:{label:context=>`${context.label}: ${new Intl.NumberFormat("vi-VN").format(context.parsed)} linh kiện`}}}}});
     }
     status.textContent=d.bieu_do.length?"":"Không có giao dịch trong khoảng ngày đã chọn.";
   }catch(e){if(current===requestNumber){status.textContent="Không tải được dữ liệu: "+e.message;status.className="trang-thai-tai loi"}}

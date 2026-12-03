@@ -29,6 +29,7 @@ Request khởi tạo quản trị:
 - `GET /san-pham/thuong-hieu` — danh sách thương hiệu cho bộ lọc.
 - `GET /san-pham/ma-moi` — xem trước mã sản phẩm kế tiếp; mã thực tế được cấp nguyên tử khi nhập hàng.
 - `GET/POST /khach-hang`; `GET/PUT/PATCH /khach-hang/{id}`
+- `GET /khach-hang/thong-ke` — tổng khách hàng, khách có từ hai đơn hợp lệ và khách mới trong tháng theo múi giờ Việt Nam.
 - `GET/POST /nhap-hang`; `GET /nhap-hang/{id}`
 - `GET/POST /ban-hang`; `GET /ban-hang/{id}`
 - `GET/POST /doi-tra`
