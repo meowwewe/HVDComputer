@@ -40,4 +40,4 @@ Chưa có tài nguyên production nào được tạo hoặc deploy. Cần đăn
 6. Deploy Pages từ thư mục frontend: `npx wrangler pages deploy . --project-name hvdcomputer`.
 7. Gọi endpoint khởi tạo quản trị một lần với secret vừa đặt và mật khẩu mạnh. Không đưa secret hay mật khẩu vào Git.
 
-Giá trị D1 ID và Worker URL hiện là placeholder; không deploy với các giá trị này. Domain Pages mặc định được phép trong CORS là `https://hvdcomputer.pages.dev`.
+Giá trị D1 ID và Worker URL hiện là placeholder; không deploy với các giá trị này. Pages project được đặt tên `hdvcomputer` để tạo URL `https://hdvcomputer.pages.dev`, URL này được cho phép trong CORS.
