@@ -3,6 +3,7 @@ import { bamMatKhau, taoMuoi } from "./bao-mat/mat-khau.js";
 import { ngayVietNam, laNgayISO, khoangNgayTongQuan } from "./tien-ich/ngay-thang.js";
 import { chuanHoaDienThoai, trungTenKhach } from "./tien-ich/dien-thoai.js";
 import { loiSoLuongAnhSanPham } from "./tien-ich/anh-san-pham.js";
+import { loaiTongHopNhap } from "./tien-ich/loai-nhap.js";
 
 function corsHeaders(request, env) {
   const origin = request.headers.get("Origin");
@@ -348,7 +349,7 @@ async function handle(request, env) {
       ).bind(id).all();
       const lichSu = await env.DB.prepare("SELECT * FROM lich_su_ton WHERE san_pham_id=? ORDER BY id DESC LIMIT 30").bind(id).all();
       const lichSuNhap = await env.DB.prepare(
-        `        SELECT p.id AS phieu_nhap_id,p.ma,p.ngay,p.loai,p.nguon_nhap,p.nguoi_ban,p.dien_thoai,p.thanh_toan,
+        `        SELECT p.id AS phieu_nhap_id,p.ma,p.ngay,p.loai_tong_hop AS loai,p.nguon_nhap,p.nguoi_ban,p.dien_thoai,p.thanh_toan,
         c.bao_hanh_thang,GROUP_CONCAT(DISTINCT l.so_seri) AS so_seri,
         SUM(c.so_luong) AS so_luong,SUM(c.thanh_tien) AS tong_tien,
           ROUND(SUM(c.thanh_tien)*1.0/SUM(c.so_luong)) AS don_gia
@@ -507,7 +508,6 @@ async function handle(request, env) {
         const daCo = await env.DB.prepare("SELECT ma FROM phieu_nhap WHERE khoa_yeu_cau=?").bind(khoa).first();
         if (daCo) return json({ da_tao: true, da_ton_tai: true, ma: daCo.ma });
       }
-      if (!["moi", "cu"].includes(b.loai || "moi")) return loi("Loại nhập không hợp lệ.", 400);
       const ma = b.ma || taoMa("PN");
       if (await env.DB.prepare("SELECT id FROM phieu_nhap WHERE ma=?").bind(ma).first()) return loi("Phiếu nhập trùng yêu cầu.", 409);
       const ngayNhap = b.ngay || ngayVietNam();
@@ -535,7 +535,6 @@ async function handle(request, env) {
           const giaBan = Number(duLieuMoi.gia_ban);
           const baoHanh = Number(duLieuMoi.bao_hanh_thang || 0);
           if (!ten || !["moi","cu"].includes(tinhTrang)) return loi("Tên và tình trạng sản phẩm mới không hợp lệ.", 400);
-          if (tinhTrang !== (b.loai || "moi")) return loi("Tình trạng sản phẩm mới phải khớp với loại phiếu nhập.", 400);
           if (!Number.isSafeInteger(giaBan) || giaBan < 0 || !Number.isSafeInteger(baoHanh) || baoHanh < 0) {
             return loi("Giá bán hoặc thời gian bảo hành sản phẩm mới không hợp lệ.", 400);
           }
@@ -547,9 +546,11 @@ async function handle(request, env) {
           if (!sanPhamMoi.has(khoaSanPham)) {
             const trungTen = await env.DB.prepare(
               `SELECT ma FROM san_pham WHERE lower(trim(ten))=lower(?) AND danh_muc_id=?
-               AND lower(trim(COALESCE(thuong_hieu,'')))=lower(trim(?)) AND tinh_trang=? LIMIT 1`
-            ).bind(ten,danhMucId,String(duLieuMoi.thuong_hieu || ""),tinhTrang).first();
-            if (trungTen) return loi(`Sản phẩm tương tự đã tồn tại (${trungTen.ma}); hãy chọn sản phẩm đó để nhập thêm.`, 409);
+               AND lower(trim(COALESCE(thuong_hieu,'')))=lower(trim(?)) LIMIT 1`
+            ).bind(ten,danhMucId,String(duLieuMoi.thuong_hieu || "")).first();
+            if (trungTen && duLieuMoi.xac_nhan_trung !== true) {
+              return loi(`Sản phẩm tương tự đã tồn tại (${trungTen.ma}); hãy chọn sản phẩm đó hoặc xác nhận tạo riêng.`, 409);
+            }
             sp = {
               id:null,ma:null,ten,danh_muc_id:danhMucId,
               thuong_hieu:String(duLieuMoi.thuong_hieu || "").trim() || null,
@@ -557,7 +558,7 @@ async function handle(request, env) {
               ton_toi_thieu:laySo(duLieuMoi.ton_toi_thieu),
               bao_hanh_thang:baoHanh,
               thong_so:String(duLieuMoi.thong_so || "").trim() || null,
-              ngoai_hinh:String(duLieuMoi.ngoai_hinh || "").trim() || null,
+              ngoai_hinh:null,
               ghi_chu:String(duLieuMoi.ghi_chu || "").trim() || null
             };
             const anhKeys = duLieuMoi.anh_object_keys;
@@ -582,18 +583,23 @@ async function handle(request, env) {
         } else {
           sp = await env.DB.prepare("SELECT * FROM san_pham WHERE id=?").bind(Number(x.san_pham_id)).first();
           if (!sp) return loi("Sản phẩm trong phiếu nhập không tồn tại.", 400);
-          if (sp.tinh_trang !== (b.loai || "moi")) return loi("Tình trạng sản phẩm phải khớp với loại phiếu nhập.", 400);
           khoaSanPham = `id:${sp.id}`;
         }
         const baoHanh = Number(x.bao_hanh_thang ?? (laSanPhamMoi ? sp.bao_hanh_thang : sp.bao_hanh_thang));
         if (!Number.isSafeInteger(baoHanh) || baoHanh < 0) return loi("Thời gian bảo hành phải là số tháng không âm.", 400);
-        const caThe = Array.isArray(x.ca_the) ? x.ca_the : (x.so_seri || x.ma_ca_the ? [{ so_seri: x.so_seri, ma_ca_the: x.ma_ca_the, ngoai_hinh: x.ngoai_hinh }] : []);
+        const caThe = Array.isArray(x.ca_the) ? x.ca_the : (x.so_seri ? [{ so_seri: x.so_seri }] : []);
         if (caThe.length && caThe.length !== soLuong) return loi("Số mã cá thể/sê-ri phải bằng số lượng nhập.", 400);
+        if (caThe.some(item => !item || typeof item !== "object" || Array.isArray(item) ||
+            (item.so_seri != null && (typeof item.so_seri !== "string" || item.so_seri.length > 100)))) {
+          return loi("Số sê-ri không hợp lệ.", 400);
+        }
         if (!sanPhamDaDoc.has(khoaSanPham)) sanPhamDaDoc.set(khoaSanPham,{...sp,la_san_pham_moi:laSanPhamMoi});
         keHoach.push({x,sp:sanPhamDaDoc.get(khoaSanPham),khoaSanPham,soLuong,donGia,caThe,laSanPhamMoi,baoHanh,itemIndex});
         tongHang += soLuong * donGia;
       }
       const tong = tongHang + chiPhi;
+      const loaiTongHop = loaiTongHopNhap(keHoach.map(({sp}) => sp.tinh_trang));
+      if (!loaiTongHop) return loi("Tình trạng sản phẩm trong phiếu nhập không hợp lệ.", 400);
       const statements = [];
       const newProducts = [...sanPhamMoi.entries()];
       const newProductIndex = new Map(newProducts.map(([key], index) => [key, index + 1]));
@@ -626,8 +632,8 @@ async function handle(request, env) {
         }
       }
       statements.push(env.DB.prepare(
-        "INSERT INTO phieu_nhap(ma,ngay,loai,nguon_nhap,nguoi_ban,dien_thoai,chi_phi_phat_sinh,tong_tien,thanh_toan,ghi_chu,trang_thai,khoa_yeu_cau) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)"
-      ).bind(ma,ngayNhap,b.loai||"moi",b.nguon_nhap||null,b.nguoi_ban||null,b.dien_thoai||null,chiPhi,tong,b.thanh_toan||"tien_mat",b.ghi_chu||null,"hoan_thanh",khoa));
+        "INSERT INTO phieu_nhap(ma,ngay,loai,loai_tong_hop,nguon_nhap,nguoi_ban,dien_thoai,chi_phi_phat_sinh,tong_tien,thanh_toan,ghi_chu,trang_thai,khoa_yeu_cau) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)"
+      ).bind(ma,ngayNhap,loaiTongHop==="cu"?"cu":"moi",loaiTongHop,null,b.nguoi_ban||null,b.dien_thoai||null,chiPhi,tong,b.thanh_toan||"tien_mat",b.ghi_chu||null,"hoan_thanh",khoa));
       const soLuongTheoSp = new Map();
       const giaVonTheoSp = new Map();
       for (const [khoaSanPham,sp] of sanPhamDaDoc) {
@@ -647,10 +653,10 @@ async function handle(request, env) {
         const giaVonDonVi = donGia + Math.round(phiPhanBo / soLuong);
         if (caThe.length) {
           for (const [serialIndex,item] of caThe.entries()) {
-            const maCaThe = item.ma_ca_the || `LK-${crypto.randomUUID().slice(0, 12).toUpperCase()}`;
+            const maCaThe = `LK-${crypto.randomUUID().toUpperCase()}`;
             statements.push(env.DB.prepare(
               `INSERT INTO linh_kien(san_pham_id,ma_ca_the,so_seri,ngoai_hinh,gia_von,bao_hanh_thang) VALUES(${sanPhamRef},?,?,?,?,?)`
-            ).bind(...sanPhamValues,maCaThe,item.so_seri||null,item.ngoai_hinh||x.ngoai_hinh||null,giaVonDonVi,baoHanh));
+            ).bind(...sanPhamValues,maCaThe,item.so_seri?.trim()||null,null,giaVonDonVi,baoHanh));
             const lineKey = `${ma}:${itemIndex}:${serialIndex}`;
             statements.push(env.DB.prepare(
               `INSERT INTO chi_tiet_phieu_nhap(phieu_nhap_id,san_pham_id,linh_kien_id,so_luong,don_gia,thanh_tien,bao_hanh_thang,khoa_dong)
@@ -702,7 +708,7 @@ async function handle(request, env) {
     const receipt = await env.DB.prepare("SELECT * FROM phieu_nhap WHERE id=?").bind(id).first();
     if (!receipt) return loi("Không tìm thấy phiếu nhập.", 404);
     const lines = await env.DB.prepare(
-      `SELECT c.*,s.ma,s.ten,d.ten AS danh_muc,l.ma_ca_the,l.so_seri,
+      `SELECT c.*,s.ma,s.ten,s.tinh_trang,d.ten AS danh_muc,l.ma_ca_the,l.so_seri,
         COALESCE(l.bao_hanh_thang,c.bao_hanh_thang) AS bao_hanh_thang,
         (SELECT h.object_key FROM hinh_anh h WHERE h.san_pham_id=s.id ORDER BY h.id LIMIT 1) AS anh_dai_dien
        FROM chi_tiet_phieu_nhap c JOIN san_pham s ON s.id=c.san_pham_id

@@ -61,3 +61,11 @@
 - Chưa upload/đọc ảnh thử trên R2 production để tránh lưu dữ liệu kiểm thử; bucket và binding đã xác minh khi deploy.
 - Chưa kiểm thử đầy đủ các nghiệp vụ CRUD/giao dịch trên production, xuất/nhập Excel, in PDF/PNG trên các trình duyệt, kiểm thử tải hoặc đánh giá bảo mật toàn diện.
 - Chưa xác nhận trực quan giao diện responsive trên thiết bị thật; menu được kiểm tra bằng mô phỏng JavaScript dùng chung cho tám trang và trang chi tiết.
+
+## Sửa lỗi tình trạng và đơn giản hóa nhập hàng (kiểm thử local 2026-12-03)
+
+- `npm test`: đạt 12/12; migration 0001–0008 chạy trên D1 local cô lập, kiểm tra backfill phiếu Mới/Cũ/Hỗn hợp và giữ nguyên dữ liệu lịch sử.
+- Worker/D1/R2 local cô lập: nhập sản phẩm Mới, Cũ và phiếu hỗn hợp; xác nhận tình trạng lô, tự sinh mã cá thể, lưu người bán, từ chối sản phẩm mới thiếu ảnh và chống cộng tồn trùng khi retry.
+- Trình duyệt local: xác nhận sáu trường nhập liệu không còn; gợi ý chọn đúng sản phẩm có sẵn; có thể thêm sản phẩm Mới và Cũ trong cùng phiếu. Tạo sản phẩm mới với 0 ảnh bị chặn đúng thông báo; chọn 1 ảnh hiện xem trước, bỏ ảnh và chọn lại được; chọn 6 ảnh bị từ chối. Một sản phẩm mới hàng Cũ với 1 ảnh được thêm đúng vào danh sách phiếu.
+- Trong kiểm thử giao diện, phát hiện và sửa lỗi JavaScript khiến thao tác thêm dòng tham chiếu nhầm tên biến tình trạng; kiểm tra lại thao tác thêm các dòng hàng Mới/Cũ và sản phẩm mới sau khi sửa.
+- Không tạo hoặc sửa dữ liệu trên D1/R2 production; chưa commit, push, migrate production hoặc deploy bản cập nhật.

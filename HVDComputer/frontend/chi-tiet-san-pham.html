@@ -65,7 +65,7 @@ function render(product){
     </div>`:'<div class="anh-rong">Sản phẩm chưa có hình ảnh</div>';
   const serialRows=(product.ca_the||[]).map(item=>`<tr>
     <td>${esc(item.ma_ca_the)}</td><td>${esc(item.so_seri||"—")}</td><td>${esc(item.ngoai_hinh||"—")}</td>
-    <td>${HVD_CHUNG.ngay(item.ngay_nhap)}</td><td>${esc(item.nguon_nhap||item.nguoi_ban||"—")}</td>
+    <td>${HVD_CHUNG.ngay(item.ngay_nhap)}</td><td>${esc(item.nguoi_ban||item.nguon_nhap||"—")}</td>
     <td>${HVD_CHUNG.tien(item.gia_von)}</td><td>${HVD_CHUNG.tien(product.gia_ban)}</td>
     <td>${Number(product.bao_hanh_thang||0)} tháng</td><td>1</td><td>${badgeTrangThai(item.trang_thai)}</td>
   </tr>`).join("");
@@ -101,8 +101,8 @@ function render(product){
         <button type="button" role="tab" aria-selected="false" aria-controls="tab-ban" data-tab="tab-ban">Lịch sử bán hàng</button>
       </div>
       <div id="tab-thong-tin" role="tabpanel"><p>Mã sản phẩm <strong>${esc(product.ma)}</strong> · Tồn kho <strong>${Number(product.ton_kho)}</strong> · Giá bán <strong>${HVD_CHUNG.tien(product.gia_ban)}</strong></p><p>Ngày tạo: ${HVD_CHUNG.ngay(product.ngay_tao)} · Cập nhật: ${HVD_CHUNG.ngay(product.ngay_cap_nhat)}</p><h3>Lịch sử biến động tồn kho gần đây</h3><div class="khung-bang-chi-tiet"><table><thead><tr><th>Ngày</th><th>Loại</th><th>Số lượng</th><th>Tồn sau giao dịch</th><th>Chứng từ</th><th>Ghi chú</th></tr></thead><tbody>${(product.lich_su||[]).map(row=>`<tr><td>${HVD_CHUNG.ngay(row.ngay)}</td><td>${esc(row.loai)}</td><td>${Number(row.so_luong)}</td><td>${Number(row.ton_sau)}</td><td>${esc(row.ma_chung_tu||"—")}</td><td>${esc(row.ghi_chu||"")}</td></tr>`).join("")||'<tr><td colspan="6">Chưa có lịch sử tồn kho.</td></tr>'}</tbody></table></div></div>
-      <div id="tab-linh-kien" role="tabpanel" hidden><div class="khung-bang-chi-tiet"><table><thead><tr><th>Mã cá thể</th><th>Sê-ri</th><th>Ngoại hình</th><th>Ngày nhập</th><th>Nguồn nhập</th><th>Giá nhập thực tế</th><th>Giá bán hiện tại</th><th>Bảo hành</th><th>Số lượng</th><th>Trạng thái</th></tr></thead><tbody>${stockRows}</tbody></table></div><p class="trang-thai-tai">Hàng không có sê-ri được quản lý theo tồn kho chung và giá vốn bình quân.</p></div>
-      <div id="tab-nhap" role="tabpanel" hidden><div class="khung-bang-chi-tiet"><table><thead><tr><th>Mã phiếu nhập</th><th>Ngày nhập</th><th>Nguồn nhập</th><th>Số lượng</th><th>Đơn giá nhập</th><th>Thành tiền hàng</th></tr></thead><tbody>${hienThiLichSuNhap(product.lich_su_nhap||[])}</tbody></table></div></div>
+      <div id="tab-linh-kien" role="tabpanel" hidden><div class="khung-bang-chi-tiet"><table><thead><tr><th>Mã nội bộ</th><th>Sê-ri</th><th>Ngoại hình</th><th>Ngày nhập</th><th>Người bán / nhà cung cấp</th><th>Giá nhập thực tế</th><th>Giá bán hiện tại</th><th>Bảo hành</th><th>Số lượng</th><th>Trạng thái</th></tr></thead><tbody>${stockRows}</tbody></table></div><p class="trang-thai-tai">Hàng không có sê-ri được quản lý theo tồn kho chung và giá vốn bình quân.</p></div>
+      <div id="tab-nhap" role="tabpanel" hidden><div class="khung-bang-chi-tiet"><table><thead><tr><th>Mã phiếu nhập</th><th>Ngày nhập</th><th>Người bán / nhà cung cấp</th><th>Số lượng</th><th>Đơn giá nhập</th><th>Thành tiền hàng</th></tr></thead><tbody>${hienThiLichSuNhap(product.lich_su_nhap||[])}</tbody></table></div></div>
       <div id="tab-ban" role="tabpanel" hidden><div class="khung-bang-chi-tiet"><table><thead><tr><th>Mã đơn hàng</th><th>Ngày bán</th><th>Khách hàng</th><th>Số lượng</th><th>Giá bán tại thời điểm bán</th><th>Thành tiền</th></tr></thead><tbody>${hienThiLichSuBan(product.lich_su_ban||[])}</tbody></table></div></div>
     </section>`;
   document.querySelectorAll("[data-anh]").forEach(thumb=>thumb.onclick=()=>{
