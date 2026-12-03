@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chi tiết sản phẩm | HVDComputer</title><link rel="stylesheet" href="css/chung.css"><style>
+.duong-dan{display:flex;gap:8px;align-items:center;color:var(--muted);margin:0 0 14px}
+.duong-dan a{color:var(--xanh);text-decoration:none}.tieu-de-chi-tiet{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.thong-tin-san-pham{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:22px}
+.anh-chinh{width:100%;aspect-ratio:1/1;object-fit:contain;background:var(--nen);border:1px solid var(--vien);border-radius:12px}
+.bo-suu-tap{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.anh-nho{width:64px;height:64px;object-fit:cover;border:2px solid transparent;border-radius:8px;cursor:pointer}
+.anh-nho.dang-chon{border-color:var(--xanh)}.thong-tin-grid{display:grid;grid-template-columns:repeat(2,minmax(160px,1fr));gap:10px}
+.thong-tin-grid>div{padding:10px;border:1px solid var(--vien);border-radius:8px}.thong-tin-grid small{display:block;color:var(--muted);margin-bottom:5px}
+.tabs-san-pham{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--vien);margin-bottom:14px}
+.tabs-san-pham button{background:transparent;color:var(--muted);border:0;border-bottom:3px solid transparent;padding:10px 12px;white-space:nowrap;cursor:pointer}
+.tabs-san-pham button.active{color:var(--xanhdam);border-bottom-color:var(--xanh);font-weight:700}
+.khung-bang-chi-tiet{overflow:auto}.anh-rong{min-height:180px;display:grid;place-items:center;color:var(--muted);background:var(--nen);border-radius:12px}
+@media(max-width:720px){.thong-tin-san-pham{grid-template-columns:1fr}.anh-chinh{max-height:340px}.thong-tin-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:400px){.thong-tin-grid{grid-template-columns:1fr}}
+</style></head>
+<body>
+<script src="js/cau-hinh.js"></script><script src="js/api.js"></script><script src="js/chung.js"></script>
+<script>
+const query=new URLSearchParams(location.search);
+const productId=Number(query.get("id"));
+let product=null;
+function esc(value){return HVD_CHUNG.esc(value)}
+function linkQuayLai(){
+  const fallback=new URL("san-pham.html",location.href);
+  const requested=query.get("quay_lai");
+  if(!requested)return fallback.pathname+fallback.search;
+  try{
+    const target=new URL(requested,location.href);
+    if(target.origin!==location.origin||!target.pathname.endsWith("/san-pham.html"))return fallback.pathname+fallback.search;
+    return target.pathname+target.search;
+  }catch{return fallback.pathname+fallback.search}
+}
+const returnHref=linkQuayLai();
+HVD_CHUNG.khung("Chi tiết sản phẩm",`
+<section class="card">
+  <nav class="duong-dan" aria-label="Đường dẫn"><a href="san-pham.html">Sản phẩm</a><span>/</span><span>Chi tiết sản phẩm</span></nav>
+  <div class="tieu-de-chi-tiet"><div><h2 id="tenSanPham">Đang tải sản phẩm…</h2><p id="maSanPham" class="trang-thai-tai"></p></div><a class="nut phu" href="${esc(returnHref)}">Quay lại danh sách sản phẩm</a></div>
+</section>
+<div id="noiDungSanPham" aria-live="polite"></div>`);
+
+function badgeTinhTrang(value){return`<span class="nhan ${value==="moi"?"nhan-moi":"nhan-cu"}">${value==="moi"?"Hàng mới":"Hàng cũ"}</span>`}
+function badgeTrangThai(value){
+  const statuses={san_sang:["nhan-ton-du","Trong kho"],da_ban:["nhan-ton-het","Đã bán"]};
+  const [className,label]=statuses[value]||["nhan-ton-thap",value||"Không rõ"];
+  return`<span class="nhan ${className}">${esc(label)}</span>`;
+}
+function hienThiLichSuNhap(rows){
+  return rows.length?rows.map(row=>`<tr><td>${esc(row.ma)}</td><td>${HVD_CHUNG.ngay(row.ngay)}</td><td>${esc(row.nguon_nhap||row.nguoi_ban||"—")}</td><td>${Number(row.so_luong)}</td><td>${HVD_CHUNG.tien(row.don_gia)}</td><td>${HVD_CHUNG.tien(row.tong_tien)}</td></tr>`).join(""):'<tr><td colspan="6" class="trang-thai-tai">Chưa có lịch sử nhập hàng.</td></tr>';
+}
+function hienThiLichSuBan(rows){
+  return rows.length?rows.map(row=>`<tr><td>${esc(row.ma)}</td><td>${HVD_CHUNG.ngay(row.ngay)}</td><td>${esc(row.ten_khach||"Khách lẻ")}</td><td>${Number(row.so_luong)}</td><td>${HVD_CHUNG.tien(row.gia_ban_luc_ban)}</td><td>${HVD_CHUNG.tien(row.thanh_tien)}</td></tr>`).join(""):'<tr><td colspan="6" class="trang-thai-tai">Chưa có lịch sử bán hàng.</td></tr>';
+}
+function render(product){
+  document.querySelector("#tenSanPham").textContent=product.ten;
+  document.querySelector("#maSanPham").textContent=product.ma;
+  document.title=product.ten+" | HVDComputer";
+  const images=product.hinh_anh||[];
+  const firstImage=images[0];
+  const imageUrl=image=>HVD_CONFIG.apiBase+"/api/hinh-anh/"+encodeURIComponent(image.object_key);
+  const imagePanel=firstImage?`
+    <div><img id="anhChinh" class="anh-chinh" src="${esc(imageUrl(firstImage))}" alt="Ảnh ${esc(product.ten)}">
+      <div class="bo-suu-tap" aria-label="Bộ sưu tập ảnh">${images.map((image,index)=>`<img class="anh-nho ${index===0?"dang-chon":""}" src="${esc(imageUrl(image))}" alt="Ảnh ${index+1} của ${esc(product.ten)}" data-anh="${index}" loading="lazy">`).join("")}</div>
+    </div>`:'<div class="anh-rong">Sản phẩm chưa có hình ảnh</div>';
+  const serialRows=(product.ca_the||[]).map(item=>`<tr>
+    <td>${esc(item.ma_ca_the)}</td><td>${esc(item.so_seri||"—")}</td><td>${esc(item.ngoai_hinh||"—")}</td>
+    <td>${HVD_CHUNG.ngay(item.ngay_nhap)}</td><td>${esc(item.nguon_nhap||item.nguoi_ban||"—")}</td>
+    <td>${HVD_CHUNG.tien(item.gia_von)}</td><td>${HVD_CHUNG.tien(product.gia_ban)}</td>
+    <td>${Number(product.bao_hanh_thang||0)} tháng</td><td>1</td><td>${badgeTrangThai(item.trang_thai)}</td>
+  </tr>`).join("");
+  const batchRows=Number(product.ton_theo_lo)>0?`<tr>
+    <td>Lô không sê-ri</td><td>—</td><td>—</td><td>—</td><td>Nhiều đợt nhập</td>
+    <td>${HVD_CHUNG.tien(product.gia_nhap)} <small>(giá vốn bình quân)</small></td>
+    <td>${HVD_CHUNG.tien(product.gia_ban)}</td><td>${Number(product.bao_hanh_thang||0)} tháng</td>
+    <td>${Number(product.ton_theo_lo)}</td><td>${badgeTrangThai("san_sang")}</td>
+  </tr>`:"";
+  const stockRows=batchRows+serialRows||'<tr><td colspan="10" class="trang-thai-tai">Hiện không có linh kiện trong kho.</td></tr>';
+  document.querySelector("#noiDungSanPham").innerHTML=`
+    <section class="card"><div class="thong-tin-san-pham">${imagePanel}<div>
+      <div class="thong-tin-grid">
+        <div><small>Mã sản phẩm</small><strong>${esc(product.ma)}</strong></div>
+        <div><small>Danh mục</small><strong>${esc(product.danh_muc||"—")}</strong></div>
+        <div><small>Thương hiệu</small><strong>${esc(product.thuong_hieu||"—")}</strong></div>
+        <div><small>Tình trạng</small>${badgeTinhTrang(product.tinh_trang)}</div>
+        <div><small>Giá bán</small><strong>${HVD_CHUNG.tien(product.gia_ban)}</strong></div>
+        <div><small>Giá vốn hiện tại</small><strong>${HVD_CHUNG.tien(product.gia_nhap)}</strong></div>
+        <div><small>Lợi nhuận dự kiến / sản phẩm</small><strong>${HVD_CHUNG.tien(Number(product.gia_ban)-Number(product.gia_nhap))}</strong></div>
+        <div><small>Số lượng tồn kho</small><strong>${Number(product.ton_kho)}</strong></div>
+        <div><small>Bảo hành</small><strong>${Number(product.bao_hanh_thang||0)} tháng</strong></div>
+        <div><small>Trạng thái</small>${product.trang_thai==="dang_ban"?'<span class="nhan nhan-dang-ban">Đang bán</span>':'<span class="nhan nhan-ngung-ban">Ngừng bán</span>'}</div>
+      </div>
+      <h3>Thông số kỹ thuật</h3><p>${esc(product.thong_so||"Chưa cập nhật")}</p>
+      <h3>Ghi chú</h3><p>${esc(product.ghi_chu||"Không có ghi chú")}</p>
+    </div></div></section>
+    <section class="card">
+      <div class="tabs-san-pham" role="tablist" aria-label="Nội dung chi tiết sản phẩm">
+        <button type="button" class="active" role="tab" aria-selected="true" aria-controls="tab-thong-tin" data-tab="tab-thong-tin">Thông tin sản phẩm</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="tab-linh-kien" data-tab="tab-linh-kien">Linh kiện trong kho</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="tab-nhap" data-tab="tab-nhap">Lịch sử nhập hàng</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="tab-ban" data-tab="tab-ban">Lịch sử bán hàng</button>
+      </div>
+      <div id="tab-thong-tin" role="tabpanel"><p>Mã sản phẩm <strong>${esc(product.ma)}</strong> · Tồn kho <strong>${Number(product.ton_kho)}</strong> · Giá bán <strong>${HVD_CHUNG.tien(product.gia_ban)}</strong></p><p>Ngày tạo: ${HVD_CHUNG.ngay(product.ngay_tao)} · Cập nhật: ${HVD_CHUNG.ngay(product.ngay_cap_nhat)}</p><h3>Lịch sử biến động tồn kho gần đây</h3><div class="khung-bang-chi-tiet"><table><thead><tr><th>Ngày</th><th>Loại</th><th>Số lượng</th><th>Tồn sau giao dịch</th><th>Chứng từ</th><th>Ghi chú</th></tr></thead><tbody>${(product.lich_su||[]).map(row=>`<tr><td>${HVD_CHUNG.ngay(row.ngay)}</td><td>${esc(row.loai)}</td><td>${Number(row.so_luong)}</td><td>${Number(row.ton_sau)}</td><td>${esc(row.ma_chung_tu||"—")}</td><td>${esc(row.ghi_chu||"")}</td></tr>`).join("")||'<tr><td colspan="6">Chưa có lịch sử tồn kho.</td></tr>'}</tbody></table></div></div>
+      <div id="tab-linh-kien" role="tabpanel" hidden><div class="khung-bang-chi-tiet"><table><thead><tr><th>Mã cá thể</th><th>Sê-ri</th><th>Ngoại hình</th><th>Ngày nhập</th><th>Nguồn nhập</th><th>Giá nhập thực tế</th><th>Giá bán hiện tại</th><th>Bảo hành</th><th>Số lượng</th><th>Trạng thái</th></tr></thead><tbody>${stockRows}</tbody></table></div><p class="trang-thai-tai">Hàng không có sê-ri được quản lý theo tồn kho chung và giá vốn bình quân.</p></div>
+      <div id="tab-nhap" role="tabpanel" hidden><div class="khung-bang-chi-tiet"><table><thead><tr><th>Mã phiếu nhập</th><th>Ngày nhập</th><th>Nguồn nhập</th><th>Số lượng</th><th>Đơn giá nhập</th><th>Thành tiền hàng</th></tr></thead><tbody>${hienThiLichSuNhap(product.lich_su_nhap||[])}</tbody></table></div></div>
+      <div id="tab-ban" role="tabpanel" hidden><div class="khung-bang-chi-tiet"><table><thead><tr><th>Mã đơn hàng</th><th>Ngày bán</th><th>Khách hàng</th><th>Số lượng</th><th>Giá bán tại thời điểm bán</th><th>Thành tiền</th></tr></thead><tbody>${hienThiLichSuBan(product.lich_su_ban||[])}</tbody></table></div></div>
+    </section>`;
+  document.querySelectorAll("[data-anh]").forEach(thumb=>thumb.onclick=()=>{
+    document.querySelector("#anhChinh").src=imageUrl(images[Number(thumb.dataset.anh)]);
+    document.querySelectorAll(".anh-nho").forEach(image=>image.classList.toggle("dang-chon",image===thumb));
+  });
+  document.querySelectorAll("[data-tab]").forEach(button=>button.onclick=()=>{
+    document.querySelectorAll("[data-tab]").forEach(tab=>{const selected=tab===button;tab.classList.toggle("active",selected);tab.setAttribute("aria-selected",String(selected));document.getElementById(tab.dataset.tab).hidden=!selected});
+  });
+}
+async function tai(){
+  if(!Number.isSafeInteger(productId)||productId<1){document.querySelector("#tenSanPham").textContent="Không tìm thấy sản phẩm";document.querySelector("#noiDungSanPham").innerHTML='<section class="card">Liên kết sản phẩm không hợp lệ.</section>';return}
+  try{product=await HVD_API.get(`/api/san-pham/${productId}`);render(product)}
+  catch(error){document.querySelector("#tenSanPham").textContent="Không tải được sản phẩm";document.querySelector("#noiDungSanPham").innerHTML=`<section class="card thong-bao loi">${esc(error.message)}</section>`}
+}
+tai();
+</script>
+</body></html>

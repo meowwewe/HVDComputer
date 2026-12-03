@@ -44,3 +44,16 @@ Production đã deploy và kiểm tra:
 - API: https://hvdcomputer-api.havandungismeo.workers.dev
 
 Tài khoản quản trị đã khởi tạo và xác minh đăng nhập. Đặc tả trong repository chứa mật khẩu mặc định dạng rõ; mật khẩu đó không được dùng cho production. Mật khẩu production được cấp riêng khi bàn giao, không lưu trong Git. Secret `SETUP_SECRET` đã xóa sau khi khởi tạo.
+
+### Cập nhật tra cứu sản phẩm
+
+Bản cập nhật giao diện sản phẩm không yêu cầu migration D1 mới. Sau khi commit/push, triển khai Worker trước khi Pages:
+
+```powershell
+cd HVDComputer\backend
+npm run deploy
+cd ..\frontend
+npx wrangler pages deploy . --project-name hdvcomputer
+```
+
+Sau deploy, kiểm tra `/api/health` trên Worker và Pages, tải trang Sản phẩm/Chi tiết sản phẩm, rồi kiểm tra đăng nhập và tra cứu. Không dùng phiếu nhập thử trên D1 production.

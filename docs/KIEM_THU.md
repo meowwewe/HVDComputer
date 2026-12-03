@@ -4,11 +4,20 @@
 
 - `npm test`: đạt, 1/1 kiểm thử băm mật khẩu.
 - `npm audit --omit=dev`: không phát hiện lỗ hổng phụ thuộc production.
-- `node --check` cho Worker và Pages Function: đạt; cú pháp inline JavaScript của 10 trang HTML: đạt.
+- `node --check` cho Worker và Pages Function: đạt; cú pháp inline JavaScript của 11 trang HTML: đạt.
 - `npm run db:migrate:local`: thành công, không còn migration chưa áp dụng (đã có 0001–0006).
 - Worker `/api/health`: trả 200; CORS cho `https://hdvcomputer.pages.dev`: cho phép; origin ngoài allowlist: trả 403.
 - Đã kiểm thử trước đó luồng nhập/bán, idempotency, bán sê-ri trùng, đổi trả, báo giá và chuyển báo giá thành đơn trên D1/Worker local.
 - Đã mở trang đăng nhập trong trình duyệt và xác nhận form hiển thị; `git diff --check`: đạt.
+
+## Kiểm thử bổ sung cho tra cứu và nhập sản phẩm
+
+- Áp dụng migrations 0001–0006 trên một D1 local cô lập; không dùng dữ liệu production.
+- `npm test`: đạt, 1/1; `node --check backend/src/index.js`, cú pháp inline JavaScript 11 trang HTML, `git diff --check` và `wrangler deploy --dry-run`: đạt.
+- Worker/D1/R2 local: tạo sản phẩm mới qua phiếu nhập, upload ảnh thử và liên kết ảnh, tăng tồn lô, kiểm tra thống kê/chi tiết/lịch sử; tạo sản phẩm hàng cũ có sê-ri và phân bổ chi phí phát sinh vào giá vốn cá thể.
+- Nhập thêm cá thể sê-ri vào sản phẩm có sẵn; xác nhận tồn cá thể/lô và giá vốn bình quân; gửi lại cùng `Idempotency-Key` không tăng tồn lần hai.
+- Phiếu nhập có sê-ri trùng trả 409 và D1 batch rollback sản phẩm mới; bộ lọc còn hàng/sắp hết/hết hàng trả đúng nhóm dữ liệu.
+- Không tạo hoặc sửa dữ liệu kiểm thử trên D1/R2 production.
 
 ## Đã xác minh production
 
@@ -22,3 +31,4 @@
 
 - Chưa upload/đọc ảnh thử trên R2 production để tránh lưu dữ liệu kiểm thử; bucket và binding đã xác minh khi deploy.
 - Chưa kiểm thử đầy đủ các nghiệp vụ CRUD/giao dịch trên production, xuất/nhập Excel, in PDF/PNG trên các trình duyệt, kiểm thử tải hoặc đánh giá bảo mật toàn diện.
+- Chưa xác nhận trực quan giao diện responsive trên thiết bị thật; menu được kiểm tra bằng mô phỏng JavaScript dùng chung cho tám trang và trang chi tiết.

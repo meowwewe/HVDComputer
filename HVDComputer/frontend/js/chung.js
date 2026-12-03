@@ -1,5 +1,14 @@
 (function(){
-  const menu=[["tong-quan.html","Tổng quan"],["san-pham.html","Sản phẩm"],["danh-muc.html","Danh mục"],["nhap-hang.html","Nhập hàng"],["ban-hang.html","Bán hàng"],["bao-gia.html","Báo giá Build Case"],["bao-hanh.html","Kiểm tra bảo hành"],["khach-hang.html","Khách hàng"]];
+  const menu=[
+    ["tong-quan.html","Tổng quan","M3 10.5 12 3l9 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5z M9 21v-9h6v9"],
+    ["san-pham.html","Sản phẩm","M6 3.75h12a2.25 2.25 0 0 1 2.25 2.25v12A2.25 2.25 0 0 1 18 20.25H6A2.25 2.25 0 0 1 3.75 18V6A2.25 2.25 0 0 1 6 3.75z M8 8h8 M8 12h8 M8 16h5"],
+    ["danh-muc.html","Danh mục","M4 5.5h16 M4 12h16 M4 18.5h16 M7 5.5h.01 M7 12h.01 M7 18.5h.01"],
+    ["nhap-hang.html","Nhập hàng","M12 3v12 M7 10l5 5 5-5 M4 20h16"],
+    ["ban-hang.html","Bán hàng","M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 8H6 M10 21h.01 M18 21h.01"],
+    ["bao-gia.html","Báo giá Build Case","M6 3.75h12A2.25 2.25 0 0 1 20.25 6v12A2.25 2.25 0 0 1 18 20.25H6A2.25 2.25 0 0 1 3.75 18V6A2.25 2.25 0 0 1 6 3.75z M8 8h8 M8 12h5 M8 16h8"],
+    ["bao-hanh.html","Kiểm tra bảo hành","M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z M9 12l2 2 4-4"],
+    ["khach-hang.html","Khách hàng","M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M20 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75"]
+  ];
   window.HVD_CHUNG={
     menu,
     esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))},
@@ -8,8 +17,10 @@
     ngay(s){if(!s)return "";const d=new Date(s);return isNaN(d)?String(s):d.toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})},
     homNay(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Ho_Chi_Minh"}).format(new Date())},
     khung(tieuDe,noiDung){
-      const file=location.pathname.split("/").pop();
-      document.body.innerHTML=`<div class="bo-cuc" id="boCuc"><aside class="sidebar"><div class="logo">HVDComputer</div><ul class="menu">${menu.map(x=>`<li><a class="${file===x[0]?"active":""}" href="${x[0]}">${x[1]}</a></li>`).join("")}</ul></aside><main class="noi-dung"><header class="thanh-tren"><div><button id="thuGon" class="nut phu" aria-label="Thu gọn menu">☰</button><h1>${tieuDe}</h1></div><div class="tai-khoan"><button id="taiKhoan">Tài khoản ▾</button><div class="thao-tac-kho" id="menuTaiKhoan" hidden><div id="taiKhoanInfo"></div><button id="thongTinCuaHang">Thông tin cửa hàng</button><button id="doiMatKhau">Đổi mật khẩu</button><button id="doiTheme">Sáng/tối</button><button id="dangXuat">Đăng xuất</button></div></div></header>${noiDung}</main></div>`;
+      const currentPath=new URL(location.href).pathname;
+      const productDetail=currentPath.endsWith("/chi-tiet-san-pham.html");
+      const activePath=productDetail?new URL("san-pham.html",location.href).pathname:currentPath;
+      document.body.innerHTML=`<div class="bo-cuc" id="boCuc"><aside class="sidebar"><div class="logo">HVDComputer</div><ul class="menu">${menu.map(([href,label,icon])=>{const active=new URL(href,location.href).pathname===activePath;return`<li><a class="${active?"active":""}" href="${href}" title="${label}"${active?' aria-current="page"':""}><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icon}"/></svg><span class="menu-label">${label}</span></a></li>`}).join("")}</ul></aside><main class="noi-dung"><header class="thanh-tren"><div><button id="thuGon" class="nut phu" aria-label="Thu gọn menu">☰</button><h1>${tieuDe}</h1></div><div class="tai-khoan"><button id="taiKhoan">Tài khoản ▾</button><div class="thao-tac-kho" id="menuTaiKhoan" hidden><div id="taiKhoanInfo"></div><button id="thongTinCuaHang">Thông tin cửa hàng</button><button id="doiMatKhau">Đổi mật khẩu</button><button id="doiTheme">Sáng/tối</button><button id="dangXuat">Đăng xuất</button></div></div></header>${noiDung}</main></div>`;
       document.querySelector("#taiKhoan").onclick=()=>{document.querySelector("#menuTaiKhoan").hidden=!document.querySelector("#menuTaiKhoan").hidden};
       document.querySelector("#thuGon").onclick=()=>document.querySelector("#boCuc").classList.toggle("thu-gon");
       document.querySelector("#doiTheme").onclick=()=>document.body.classList.toggle("toi");

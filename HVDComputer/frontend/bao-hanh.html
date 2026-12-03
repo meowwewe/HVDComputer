@@ -32,10 +32,11 @@ async function chiTiet(id){
       <label>Trạng thái xử lý<select id="status">${statuses.map(v=>`<option ${v===x.trang_thai?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
       <label>Lỗi khách mô tả<textarea id="loi">${esc(x.loi||"")}</textarea></label>
       <label>Kết quả kiểm tra / xử lý<textarea id="ketQua">${esc(x.ket_qua||"")}</textarea></label>
-      <label>Ảnh hiện trạng<input id="anh" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+      <div class="chon-tep"><input id="anh" type="file" accept="image/jpeg,image/png,image/webp" multiple><label for="anh" class="nut phu">Chọn ảnh hiện trạng</label><span id="tenAnh" class="ten-tep">Chưa chọn tệp</span></div>
       <button id="save" class="nut">Lưu cập nhật</button> <button id="print" class="nut phu">In phiếu</button>
       <h3>Ảnh</h3>${photos}<h3>Lịch sử</h3><table><tbody>${histories||"<tr><td>Chưa có lịch sử</td></tr>"}</tbody></table>`;
     document.querySelector("#detail").showModal();
+    document.querySelector("#anh").onchange=event=>{document.querySelector("#tenAnh").textContent=Array.from(event.target.files||[]).map(file=>file.name).join(", ")||"Chưa chọn tệp"};
     document.querySelector("#save").onclick=async()=>{
       const button=document.querySelector("#save");button.disabled=true;
       try{

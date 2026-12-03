@@ -16,14 +16,16 @@
         throw new Error("Phiên đăng nhập đã hết hạn.");
       }
       const thongBao=payload.thong_bao||payload.du_lieu||"Yêu cầu thất bại.";
-      throw new Error(typeof thongBao==="string"?thongBao:"Yêu cầu thất bại.");
+      const error=new Error(typeof thongBao==="string"?thongBao:"Yêu cầu thất bại.");
+      error.status=response.status;
+      throw error;
     }
     return payload.du_lieu===undefined?payload:payload.du_lieu;
   }
   async function upload(duongDan,file){
     const response=await fetch(window.HVD_CONFIG.apiBase+duongDan,{method:"POST",credentials:"include",headers:{"Content-Type":file.type},body:file});
     let payload={};try{payload=await response.json()}catch(e){}
-    if(!response.ok){const message=payload.thong_bao||payload.du_lieu||"Tải ảnh thất bại.";throw new Error(typeof message==="string"?message:"Tải ảnh thất bại.")}
+    if(!response.ok){const message=payload.thong_bao||payload.du_lieu||"Tải ảnh thất bại.";const error=new Error(typeof message==="string"?message:"Tải ảnh thất bại.");error.status=response.status;throw error}
     return payload.du_lieu===undefined?payload:payload.du_lieu;
   }
   window.HVD_API={
