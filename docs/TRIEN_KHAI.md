@@ -30,14 +30,12 @@ Trên localhost, frontend gọi Worker tại cổng 8787. Khi chạy qua Pages, 
 
 ## Cloudflare
 
-Chưa có tài nguyên production nào được tạo hoặc deploy. Cần đăng nhập Wrangler, xác nhận quyền và xem chi phí Cloudflare trước khi tạo tài nguyên:
+Tài nguyên HVDComputer được tạo trong tài khoản Cloudflare đã xác thực:
 
-1. Đăng nhập bằng `npx wrangler login`.
-2. Tạo D1 `hvdcomputer-db`, cập nhật `database_id` trong `backend/wrangler.toml`, rồi chạy `npm run db:migrate`.
-3. Tạo bucket R2 `hvdcomputer-images`.
-4. Đặt secret `SETUP_SECRET` bằng `npx wrangler secret put SETUP_SECRET` trong thư mục backend và deploy Worker bằng `npm run deploy`.
-5. Cập nhật `API_BASE_URL` trong `frontend/wrangler.toml` thành URL HTTPS của Worker.
-6. Deploy Pages từ thư mục frontend: `npx wrangler pages deploy . --project-name hvdcomputer`.
-7. Gọi endpoint khởi tạo quản trị một lần với secret vừa đặt và mật khẩu mạnh. Không đưa secret hay mật khẩu vào Git.
+1. D1 `hvdcomputer-db` (ID cấu hình trong `backend/wrangler.toml`), migrations: `npm run db:migrate` (lệnh này dùng `--remote`).
+2. R2 bucket `hvdcomputer-images`.
+3. Worker `hvdcomputer-api`: `npm run deploy` từ `HVDComputer/backend`.
+4. Pages `hdvcomputer`: `npx wrangler pages deploy . --project-name hdvcomputer` từ `HVDComputer/frontend`.
+5. API proxy Pages trỏ tới URL HTTPS Worker trong `frontend/wrangler.toml`.
 
-Giá trị D1 ID và Worker URL hiện là placeholder; không deploy với các giá trị này. Pages project được đặt tên `hdvcomputer` để tạo URL `https://hdvcomputer.pages.dev`, URL này được cho phép trong CORS.
+Khởi tạo quản trị bằng endpoint một lần sau khi đặt `SETUP_SECRET` bằng `npx wrangler secret put SETUP_SECRET` trong thư mục backend. Dùng mật khẩu mạnh, riêng tư; không sử dụng mật khẩu ghi trong đặc tả đã công khai trong repository. Có thể xóa secret khởi tạo sau khi tạo tài khoản. URL Pages dự kiến là `https://hdvcomputer.pages.dev`.

@@ -7,7 +7,7 @@
     "deploy": "wrangler deploy",
     "test": "node --test tests/*.test.js",
     "db:migrate:local": "wrangler d1 migrations apply hvdcomputer-db --local",
-    "db:migrate": "wrangler d1 migrations apply hvdcomputer-db"
+    "db:migrate": "wrangler d1 migrations apply hvdcomputer-db --remote"
   },
   "devDependencies": {
     "wrangler": "^4.152.0"
