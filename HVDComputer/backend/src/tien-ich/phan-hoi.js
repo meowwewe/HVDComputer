@@ -10,6 +10,7 @@ export function loi(message, status = 400) {
 }
 
 export function laySo(value, macDinh = 0) {
+  if (value == null || value === "") return macDinh;
   const n = Number(value);
   return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : macDinh;
 }

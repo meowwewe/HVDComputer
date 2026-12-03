@@ -47,7 +47,7 @@ HVD_CHUNG.khung("Bán hàng",`
 </section>
 <section class="card">
   <h2>2. Sản phẩm đã chọn</h2>
-  <div class="bang-boc"><table><thead><tr><th>Sản phẩm</th><th>Mã cá thể / sê-ri</th><th>Số lượng</th><th>Bảo hành</th><th>Đơn giá bán</th><th>Thành tiền</th><th></th></tr></thead><tbody id="gioHang"></tbody></table></div>
+  <div class="bang-boc"><table><thead><tr><th>Sản phẩm</th><th>Sê-ri</th><th>Số lượng</th><th>Bảo hành</th><th>Đơn giá bán</th><th>Thành tiền</th><th></th></tr></thead><tbody id="gioHang"></tbody></table></div>
   <div class="tong-don"><span>Tổng trước giảm: <strong id="tongTruocGiam">0 đ</strong></span></div>
 </section>
 <section class="card">
@@ -100,7 +100,7 @@ function veGio(){
   const rows=document.querySelector("#gioHang");
   rows.innerHTML=cart.map((item,index)=>`<tr>
     <td>${item.anh?`<img src="${esc(anhUrl(item.anh))}" alt="" width="42" height="42" style="object-fit:cover;vertical-align:middle;border-radius:6px"> `:""}<strong>${esc(item.ten)}</strong><br><small>${esc(item.ma)}</small></td>
-    <td>${esc(item.ma_ca_the||item.so_seri||"Theo lô")}</td>
+    <td>${esc(item.so_seri||"Không có sê-ri")}</td>
     <td>${item.linh_kien_id?1:`<input data-qty="${index}" type="number" min="1" max="${item.ton_theo_lo}" value="${item.so_luong}" aria-label="Số lượng ${esc(item.ten)}" style="width:82px">`}</td>
     <td>${esc(item.bao_hanh_hien_thi||"Theo lô")}</td><td>${HVD_CHUNG.tien(item.gia_ban_luc_ban)}</td><td>${HVD_CHUNG.tien(item.so_luong*item.gia_ban_luc_ban)}</td>
     <td><button class="nut do" type="button" data-remove="${index}" aria-label="Bỏ ${esc(item.ten)}">Bỏ</button></td></tr>`).join("")||'<tr><td colspan="7">Chưa chọn sản phẩm</td></tr>';
@@ -156,7 +156,7 @@ function moChonTon(detail){
   const availableSerials=(detail.ca_the||[]).filter(item=>item.trang_thai==="san_sang");
   const select=document.querySelector("#loaiTon");
   select.innerHTML=(detail.ton_theo_lo>0?`<option value="lo">Hàng theo lô · còn ${detail.ton_theo_lo}</option>`:"")+
-    availableSerials.map(item=>`<option value="${item.id}">${esc(item.ma_ca_the)}${item.so_seri?" · "+esc(item.so_seri):""} · ${HVD_CHUNG.tien(item.gia_von)}</option>`).join("");
+    availableSerials.map(item=>`<option value="${item.id}">${esc(item.so_seri||"Không có sê-ri")} · ${HVD_CHUNG.tien(item.gia_von)}</option>`).join("");
   document.querySelector("#tenSanPhamDialog").textContent=detail.ten;
   document.querySelector("#tonDialog").textContent=`${detail.ma} · Giá bán ${HVD_CHUNG.tien(detail.gia_ban)} · Tồn tổng ${detail.ton_kho}`;
   document.querySelector("#soLuongDialog").value="1";
@@ -190,7 +190,7 @@ document.querySelector("#themSanPhamDialog").onclick=()=>{
   const serial=(selectedDetail.ca_the||[]).find(item=>String(item.id)===type&&item.trang_thai==="san_sang");
   if(!serial){HVD_CHUNG.thongBao("Cá thể đã không còn khả dụng.",true);return}
   if(cart.some(item=>item.linh_kien_id===serial.id)){HVD_CHUNG.thongBao("Cá thể này đã có trong đơn.",true);return}
-  cart.push({san_pham_id:selectedDetail.id,ten:selectedDetail.ten,ma:selectedDetail.ma,anh:selectedDetail.hinh_anh?.[0]?.object_key||null,so_luong:1,ton_theo_lo:0,gia_ban_luc_ban:selectedDetail.gia_ban,bao_hanh_hien_thi:`${serial.bao_hanh_thang} tháng`,linh_kien_id:serial.id,ma_ca_the:serial.ma_ca_the,so_seri:serial.so_seri});
+  cart.push({san_pham_id:selectedDetail.id,ten:selectedDetail.ten,ma:selectedDetail.ma,anh:selectedDetail.hinh_anh?.[0]?.object_key||null,so_luong:1,ton_theo_lo:0,gia_ban_luc_ban:selectedDetail.gia_ban,bao_hanh_hien_thi:`${serial.bao_hanh_thang} tháng`,linh_kien_id:serial.id,so_seri:serial.so_seri});
   veGio();document.querySelector("#chonSanPham").close();
 };
 async function napDonHang(){
@@ -199,15 +199,15 @@ async function napDonHang(){
     const rows=await HVD_API.get("/api/ban-hang");if(current!==orderRequest)return;
     const q=document.querySelector("#timDon").value.toLocaleLowerCase("vi"),from=document.querySelector("#tuNgay").value,to=document.querySelector("#denNgay").value;
     const filtered=rows.filter(item=>(!q||item.ma.toLocaleLowerCase("vi").includes(q)||(item.ten_khach||"").toLocaleLowerCase("vi").includes(q))&&(!from||item.ngay>=from)&&(!to||item.ngay<=to));
-    document.querySelector("#rows").innerHTML=filtered.map(item=>`<tr><td>${esc(item.ma)}</td><td>${HVD_CHUNG.ngay(item.ngay)}</td><td>${esc(item.ten_khach||"Khách lẻ")}</td><td>${HVD_CHUNG.tien(item.tong_thanh_toan)}</td><td>${esc(item.trang_thai)}</td><td><button class="nut phu" data-order="${item.id}" type="button">Chi tiết / hóa đơn</button> <button class="nut do" data-return="${item.id}" type="button" ${item.trang_thai==="hoan_thanh"||item.trang_thai==="hoan_tien_mot_phan"?"":"disabled"}>Đổi trả</button></td></tr>`).join("")||'<tr><td colspan="6">Không có đơn hàng phù hợp.</td></tr>';
+    document.querySelector("#rows").innerHTML=filtered.map(item=>`<tr><td>${esc(item.ma)}</td><td>${HVD_CHUNG.ngay(item.ngay)}</td><td>${esc(item.ten_khach||"Khách lẻ")}</td><td>${HVD_CHUNG.tien(item.tong_thanh_toan)}</td><td>${esc(HVD_CHUNG.nhanTrangThai(item.trang_thai))}</td><td><button class="nut phu" data-order="${item.id}" type="button">Chi tiết / hóa đơn</button> <button class="nut do" data-return="${item.id}" type="button" ${item.trang_thai==="hoan_thanh"||item.trang_thai==="hoan_tien_mot_phan"?"":"disabled"}>Đổi trả</button></td></tr>`).join("")||'<tr><td colspan="6">Không có đơn hàng phù hợp.</td></tr>';
     document.querySelectorAll("[data-order]").forEach(button=>button.onclick=()=>hoaDon(button.dataset.order));
     document.querySelectorAll("[data-return]").forEach(button=>button.onclick=()=>doiTra(button.dataset.return));
   }catch(error){if(current===orderRequest)HVD_CHUNG.thongBao(error.message,true)}
 }
 function moIn(html,title){const w=window.open("","_blank");if(!w){HVD_CHUNG.thongBao("Cho phép cửa sổ bật lên để in hóa đơn.",true);return}w.document.write(`<!doctype html><html lang="vi"><meta charset="utf-8"><title>${esc(title)}</title><style>body{font:14px Arial,sans-serif;padding:24px;color:#172033}table{width:100%;border-collapse:collapse}td,th{padding:8px;border:1px solid #ccd;text-align:left}.total{text-align:right;font-size:18px;font-weight:bold}</style>${html}<button onclick="window.print()">In / lưu PDF</button></html>`);w.document.close()}
 async function hoaDon(id){
-  try{const item=await HVD_API.get(`/api/ban-hang/${id}`);const rows=item.chi_tiet.map(line=>`<tr><td>${esc(line.ten)}</td><td>${esc(line.ma_ca_the||line.so_seri||"")}</td><td>${line.so_luong}</td><td>${HVD_CHUNG.tien(line.gia_ban_luc_ban)}</td><td>${HVD_CHUNG.tien(line.thanh_tien)}</td><td>${line.bao_hanh_thang} tháng</td></tr>`).join("");
-  moIn(`<h1>HVDComputer</h1><h2>HÓA ĐƠN BÁN HÀNG</h2><p>Mã: ${esc(item.ma)} · Ngày: ${HVD_CHUNG.ngay(item.ngay)}</p><p>Khách: ${esc(item.ten_khach||"Khách lẻ")} · ${esc(item.dien_thoai||"")}</p><table><thead><tr><th>Sản phẩm</th><th>Mã cá thể / sê-ri</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th><th>Bảo hành</th></tr></thead><tbody>${rows}</tbody></table><p class="total">Tổng thanh toán: ${HVD_CHUNG.tien(item.tong_thanh_toan)}</p><p>Phương thức: ${esc(item.phuong_thuc)}</p><p>${esc(item.ghi_chu||"")}</p>`,"Hoa don "+item.ma)}
+  try{const item=await HVD_API.get(`/api/ban-hang/${id}`);const rows=item.chi_tiet.map(line=>`<tr><td>${esc(line.ten)}</td><td>${esc(line.so_seri_hien_thi||"Không có sê-ri")}</td><td>${line.so_luong}</td><td>${HVD_CHUNG.tien(line.gia_ban_luc_ban)}</td><td>${HVD_CHUNG.tien(line.thanh_tien)}</td><td>${line.bao_hanh_thang} tháng</td></tr>`).join("");
+  moIn(`<h1>HVDComputer</h1><h2>HÓA ĐƠN BÁN HÀNG</h2><p>Mã: ${esc(item.ma)} · Ngày: ${HVD_CHUNG.ngay(item.ngay)}</p><p>Khách: ${esc(item.ten_khach||"Khách lẻ")} · ${esc(item.dien_thoai||"")}</p><table><thead><tr><th>Sản phẩm</th><th>Sê-ri</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th><th>Bảo hành</th></tr></thead><tbody>${rows}</tbody></table><p class="total">Tổng thanh toán: ${HVD_CHUNG.tien(item.tong_thanh_toan)}</p><p>Phương thức: ${esc(HVD_CHUNG.nhanTrangThai(item.phuong_thuc))}</p><p>${esc(item.ghi_chu||"")}</p>`,"Hoa don "+item.ma)}
   catch(error){HVD_CHUNG.thongBao(error.message,true)}
 }
 async function doiTra(id){

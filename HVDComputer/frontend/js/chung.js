@@ -10,9 +10,27 @@
     ["khach-hang.html","Khách hàng","M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M20 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75"]
   ];
   const cleanPath=path=>path.replace(/\.html$/i,"").replace(/\/+$/,"")||"/";
+  const nhanTrangThai={
+    hoan_thanh:"Hoàn thành",hoan_tien_mot_phan:"Hoàn tiền một phần",cho_xu_ly:"Chờ xử lý",dang_xu_ly:"Đang xử lý",da_huy:"Đã hủy",
+    dang_ban:"Đang bán",ngung_ban:"Ngừng bán",san_sang:"Trong kho",da_ban:"Đã bán",
+    con_hang:"Còn hàng",het_hang:"Hết hàng",con_han:"Còn hạn",het_han:"Hết hạn",
+    tien_mat:"Tiền mặt",chuyen_khoan:"Chuyển khoản",luu:"Đã lưu",da_chuyen:"Đã chuyển thành đơn",
+    dang_su_dung:"Đang sử dụng",ngung_su_dung:"Ngừng sử dụng",moi:"Hàng mới",cu:"Hàng cũ",hon_hop:"Hỗn hợp",
+    nhap:"Nhập hàng",ban:"Bán hàng",doi_tra:"Đổi trả",dieu_chinh:"Điều chỉnh tồn",
+    "Cho tiep nhan":"Chờ tiếp nhận","Chờ tiếp nhận":"Chờ tiếp nhận","Đã tiếp nhận":"Đã tiếp nhận",
+    "Đang kiểm tra":"Đang kiểm tra","Đang xử lý":"Đang xử lý","Đã sửa chữa":"Đã sửa chữa",
+    "Đã đổi linh kiện":"Đã đổi linh kiện","Hoàn thành":"Hoàn thành","Từ chối bảo hành":"Từ chối bảo hành"
+  };
+  const giaTriChuaNhan = new Set();
   window.HVD_CHUNG={
     menu,
     esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))},
+    nhanTrangThai(value){
+      if(value==null||value==="")return "Chưa xác định";
+      if(Object.hasOwn(nhanTrangThai,value))return nhanTrangThai[value];
+      if(!giaTriChuaNhan.has(value)){giaTriChuaNhan.add(value);console.error("Chưa ánh xạ nhãn hiển thị:",value)}
+      return "Chưa xác định";
+    },
     thongBao(text,loi=false){const e=document.createElement("div");e.className="thong-bao"+(loi?" loi":"");e.textContent=text;document.body.appendChild(e);setTimeout(()=>e.remove(),3500)},
     tien(n){return new Intl.NumberFormat("vi-VN",{maximumFractionDigits:0}).format(Number(n||0))+" đ"},
     ngay(s){if(!s)return "";const d=new Date(s);return isNaN(d)?String(s):d.toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})},

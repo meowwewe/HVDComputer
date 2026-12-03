@@ -3,32 +3,52 @@
 <body>
 <script src="js/cau-hinh.js"></script><script src="js/api.js"></script><script src="js/chung.js"></script>
 <script>
-let records=[];
+let records=[],page=1,total=0,requestNumber=0;
+const pageSize=20;
 const statuses=["Chờ tiếp nhận","Đã tiếp nhận","Đang kiểm tra","Đang xử lý","Đã sửa chữa","Đã đổi linh kiện","Hoàn thành","Từ chối bảo hành"];
 HVD_CHUNG.khung("Kiểm tra bảo hành",`
-<section class="card"><div class="bo-loc"><input id="tim" placeholder="Sê-ri, mã cá thể, mã đơn, điện thoại, khách hàng"></div></section>
-<section class="card"><div class="bang-boc"><table><thead><tr><th>Mã bảo hành</th><th>Sản phẩm</th><th>Sê-ri / mã cá thể</th><th>Khách hàng</th><th>Mua ngày</th><th>Hết hạn</th><th>Còn lại</th><th>Thời hạn</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section class="card"><div class="bo-loc">
+  <label>Tra cứu theo<select id="criteria"><option value="tat_ca">Tất cả</option><option value="dien_thoai">SĐT</option><option value="so_seri">Sê-ri</option><option value="ten_khach">Tên khách hàng</option><option value="ma_bao_hanh">Mã bảo hành</option></select></label>
+  <label>Thông tin tra cứu<input id="tim" type="search" placeholder="Nhập SĐT, sê-ri, tên hoặc mã bảo hành"></label>
+  <button id="search" class="nut" type="button">Tra cứu</button><button id="clear" class="nut phu" type="button">Xóa bộ lọc</button>
+</div><p id="searchStatus" class="trang-thai-tai" role="status" aria-live="polite"></p></section>
+<section class="card"><div class="bang-boc"><table><thead><tr><th>Mã bảo hành</th><th>Khách hàng</th><th>SĐT</th><th>Sản phẩm</th><th>Sê-ri</th><th>Mã đơn</th><th>Ngày mua</th><th>Thời hạn</th><th>Hết hạn</th><th>Còn lại</th><th>Trạng thái</th><th></th></tr></thead><tbody id="rows"></tbody></table></div><div class="phan-trang"><span id="pageLabel"></span><button id="prev" class="nut phu" type="button">Trang trước</button><button id="next" class="nut phu" type="button">Trang sau</button></div></section>
 <dialog id="detail" class="card"><button id="close" class="nut phu" type="button">Đóng</button><div id="body"></div></dialog>`);
 function esc(value){return HVD_CHUNG.esc(value)}
 function warranty(row){
   if(!row.ngay_het_han)return {name:"Không bảo hành",remaining:"—"};
-  const end=new Date(row.ngay_het_han+"T23:59:59+07:00"),today=new Date();
+  const end=Date.parse(row.ngay_het_han+"T00:00:00Z"),today=Date.parse(HVD_CHUNG.homNay()+"T00:00:00Z");
   const remain=Math.ceil((end-today)/86400000);
   return remain>=0?{name:"Còn hạn",remaining:`${remain} ngày`}:{name:"Hết hạn",remaining:"0 ngày"};
 }
+function thoiHan(row){
+  if(Number(row.bao_hanh_thang_luc_ban)>0)return `${row.bao_hanh_thang_luc_ban} tháng`;
+  if(!row.ngay_het_han)return "Không bảo hành";
+  return "Không xác định";
+}
 async function tai(){
+  const current=++requestNumber,status=document.querySelector("#searchStatus"),query=new URLSearchParams({
+    tieu_chi:document.querySelector("#criteria").value,
+    q:document.querySelector("#tim").value.trim(),
+    trang:String(page),kich_thuoc:String(pageSize)
+  });
+  status.textContent="Đang tra cứu bảo hành…";
   try{
-    records=await HVD_API.get("/api/bao-hanh?q="+encodeURIComponent(document.querySelector("#tim").value));
-    document.querySelector("#rows").innerHTML=records.map(x=>{const state=warranty(x);return`<tr><td>${esc(x.ma)}</td><td>${esc(x.ten_san_pham||"")}</td><td>${esc(x.so_seri||x.ma_ca_the||"")}</td><td>${esc(x.ten_khach||"")}<br>${esc(x.dien_thoai||"")}</td><td>${HVD_CHUNG.ngay(x.ngay_bat_dau)}</td><td>${HVD_CHUNG.ngay(x.ngay_het_han)}</td><td>${state.remaining}</td><td>${state.name}</td><td><button class="nut phu" type="button" data-detail="${x.id}">Tiếp nhận / cập nhật</button></td></tr>`}).join("")||'<tr><td colspan="9">Chưa có phiếu bảo hành</td></tr>';
+    const data=await HVD_API.get("/api/bao-hanh?"+query.toString());if(current!==requestNumber)return;
+    records=data.du_lieu||[];total=data.tong||0;
+    document.querySelector("#rows").innerHTML=records.map(x=>{const state=warranty(x);return`<tr><td>${esc(x.ma)}</td><td>${esc(x.ten_khach||"Khách lẻ")}</td><td>${esc(x.dien_thoai||"—")}</td><td>${esc(x.ten_san_pham||"")}</td><td>${esc(x.so_seri||"Không có sê-ri")}</td><td>${esc(x.ma_don||"—")}</td><td>${HVD_CHUNG.ngay(x.ngay_mua||x.ngay_bat_dau)}</td><td>${thoiHan(x)}</td><td>${HVD_CHUNG.ngay(x.ngay_het_han)||"—"}</td><td>${state.remaining}</td><td>${state.name}</td><td><button class="nut phu" type="button" data-detail="${x.id}">Tiếp nhận / cập nhật</button></td></tr>`}).join("")||'<tr><td colspan="12">Không tìm thấy phiếu bảo hành phù hợp.</td></tr>';
+    document.querySelector("#pageLabel").textContent=total?`Trang ${page} · ${total} phiếu bảo hành`:"Không có phiếu bảo hành";
+    document.querySelector("#prev").disabled=page<=1;document.querySelector("#next").disabled=page*pageSize>=total;
+    status.textContent=records.length?"":(document.querySelector("#tim").value.trim()?"Không tìm thấy phiếu bảo hành phù hợp.":"Chưa có phiếu bảo hành.");
     document.querySelectorAll("[data-detail]").forEach(b=>b.onclick=()=>chiTiet(b.dataset.detail));
-  }catch(e){HVD_CHUNG.thongBao(e.message,true)}
+  }catch(e){if(current===requestNumber){status.textContent="Không thể tra cứu bảo hành: "+e.message;document.querySelector("#rows").innerHTML='<tr><td colspan="12">Không tải được dữ liệu.</td></tr>'}}
 }
 async function chiTiet(id){
   try{
     const x=await HVD_API.get(`/api/bao-hanh/${id}`), state=warranty(x);
-    const histories=x.lich_su.map(h=>`<tr><td>${HVD_CHUNG.ngay(h.ngay)}</td><td>${esc(h.trang_thai)}</td><td>${esc(h.ghi_chu||"")}</td></tr>`).join("");
+    const histories=x.lich_su.map(h=>`<tr><td>${HVD_CHUNG.ngay(h.ngay)}</td><td>${esc(HVD_CHUNG.nhanTrangThai(h.trang_thai))}</td><td>${esc(h.ghi_chu||"")}</td></tr>`).join("");
     const photos=x.hinh_anh.map(p=>`<div><img width="130" alt="Ảnh tình trạng linh kiện" src="${HVD_CONFIG.apiBase}/api/hinh-anh/${encodeURIComponent(p.object_key)}"></div>`).join("");
-    document.querySelector("#body").innerHTML=`<h2>Phiếu bảo hành ${esc(x.ma)}</h2><p>Trạng thái thời hạn: ${state.name} · Còn lại: ${state.remaining}</p>
+    document.querySelector("#body").innerHTML=`<h2>Phiếu bảo hành ${esc(x.ma)}</h2><p>Khách hàng: ${esc(x.ten_khach||"Khách lẻ")} · ${esc(x.dien_thoai||"—")}</p><p>Sản phẩm: ${esc(x.ten_san_pham||"")} · Sê-ri: ${esc(x.so_seri||"Không có sê-ri")}</p><p>Đơn hàng: ${esc(x.ma_don||"—")} · Ngày mua: ${HVD_CHUNG.ngay(x.ngay_mua||x.ngay_bat_dau)} · Thời hạn: ${thoiHan(x)}</p><p>Trạng thái thời hạn: ${state.name} · Còn lại: ${state.remaining}</p>
       <label>Trạng thái xử lý<select id="status">${statuses.map(v=>`<option ${v===x.trang_thai?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
       <label>Lỗi khách mô tả<textarea id="loi">${esc(x.loi||"")}</textarea></label>
       <label>Kết quả kiểm tra / xử lý<textarea id="ketQua">${esc(x.ket_qua||"")}</textarea></label>
@@ -45,9 +65,15 @@ async function chiTiet(id){
         HVD_CHUNG.thongBao("Đã cập nhật phiếu bảo hành");document.querySelector("#detail").close();tai();
       }catch(error){HVD_CHUNG.thongBao(error.message,true)}finally{button.disabled=false}
     };
-    document.querySelector("#print").onclick=()=>{const w=window.open("","_blank");if(!w){HVD_CHUNG.thongBao("Cho phép cửa sổ bật lên để in phiếu.",true);return}w.document.write(`<!doctype html><html lang="vi"><meta charset="utf-8"><h1>HVDComputer</h1><h2>PHIẾU BẢO HÀNH ${esc(x.ma)}</h2><p>Sản phẩm: ${esc(x.ten_san_pham||"")}</p><p>Mã cá thể / sê-ri: ${esc(x.ma_ca_the||x.so_seri||"")}</p><p>Ngày mua: ${HVD_CHUNG.ngay(x.ngay_bat_dau)} · Hạn đến: ${HVD_CHUNG.ngay(x.ngay_het_han)} · ${state.name}</p><p>Lỗi: ${esc(x.loi||"")}</p><p>Kết quả: ${esc(x.ket_qua||"")}</p><button onclick="window.print()">In / lưu PDF</button></html>`);w.document.close()};
+    document.querySelector("#print").onclick=()=>{const w=window.open("","_blank");if(!w){HVD_CHUNG.thongBao("Cho phép cửa sổ bật lên để in phiếu.",true);return}w.document.write(`<!doctype html><html lang="vi"><meta charset="utf-8"><h1>HVDComputer</h1><h2>PHIẾU BẢO HÀNH ${esc(x.ma)}</h2><p>Sản phẩm: ${esc(x.ten_san_pham||"")}</p><p>Sê-ri: ${esc(x.so_seri||"Không có sê-ri")}</p><p>Khách hàng: ${esc(x.ten_khach||"Khách lẻ")} · ${esc(x.dien_thoai||"—")}</p><p>Mã đơn: ${esc(x.ma_don||"—")} · Ngày mua: ${HVD_CHUNG.ngay(x.ngay_mua||x.ngay_bat_dau)}</p><p>Thời hạn: ${thoiHan(x)} · Hạn đến: ${HVD_CHUNG.ngay(x.ngay_het_han)||"—"} · ${state.name}</p><p>Lỗi: ${esc(x.loi||"")}</p><p>Kết quả: ${esc(x.ket_qua||"")}</p><button onclick="window.print()">In / lưu PDF</button></html>`);w.document.close()};
   }catch(e){HVD_CHUNG.thongBao(e.message,true)}
 }
-document.querySelector("#tim").oninput=tai;document.querySelector("#close").onclick=()=>document.querySelector("#detail").close();tai();
+document.querySelector("#search").onclick=()=>{page=1;tai()};
+document.querySelector("#tim").onkeydown=event=>{if(event.key==="Enter"){event.preventDefault();page=1;tai()}};
+document.querySelector("#criteria").onchange=()=>{page=1;tai()};
+document.querySelector("#clear").onclick=()=>{document.querySelector("#tim").value="";document.querySelector("#criteria").value="tat_ca";page=1;tai()};
+document.querySelector("#prev").onclick=()=>{if(page>1){page--;tai()}};
+document.querySelector("#next").onclick=()=>{if(page*pageSize<total){page++;tai()}};
+document.querySelector("#close").onclick=()=>document.querySelector("#detail").close();tai();
 </script>
 </body></html>

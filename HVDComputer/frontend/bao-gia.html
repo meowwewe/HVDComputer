@@ -188,7 +188,7 @@ async function tai(){
       return{category,id:match?.id||null,tenThucTe:match?.ten||null};
     });
     quoteList=bg||[];renderBuildRows();
-    document.querySelector("#rows").innerHTML=quoteList.map(item=>`<tr><td>${esc(item.ma)}</td><td>${HVD_CHUNG.ngay(item.ngay)}</td><td>${esc(item.ten_khach||"")}</td><td>${HVD_CHUNG.tien(item.tong_tien)}</td><td>${esc(item.trang_thai)}</td><td><button class="nut phu" data-edit="${item.id}" type="button">Tải / sửa</button> <button class="nut phu" data-copy="${item.id}" type="button">Sao chép</button> <button class="nut" data-transfer="${item.id}" type="button" ${item.don_hang_id?"disabled":""}>Chuyển thành đơn</button></td></tr>`).join("")||'<tr><td colspan="6">Chưa có báo giá</td></tr>';
+    document.querySelector("#rows").innerHTML=quoteList.map(item=>`<tr><td>${esc(item.ma)}</td><td>${HVD_CHUNG.ngay(item.ngay)}</td><td>${esc(item.ten_khach||"")}</td><td>${HVD_CHUNG.tien(item.tong_tien)}</td><td>${esc(HVD_CHUNG.nhanTrangThai(item.trang_thai))}</td><td><button class="nut phu" data-edit="${item.id}" type="button">Tải / sửa</button> <button class="nut phu" data-copy="${item.id}" type="button">Sao chép</button> <button class="nut" data-transfer="${item.id}" type="button" ${item.don_hang_id?"disabled":""}>Chuyển thành đơn</button></td></tr>`).join("")||'<tr><td colspan="6">Chưa có báo giá</td></tr>';
   }catch(error){HVD_CHUNG.thongBao(error.message,true)}
 }
 async function taiBaoGia(id,copy){

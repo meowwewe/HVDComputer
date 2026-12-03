@@ -5,6 +5,15 @@ export function chuanHoaDienThoai(value) {
   return "";
 }
 
+export function chuanHoaTenTimKiem(value) {
+  return String(value || "").normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/[đĐ]/g, "d")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLocaleLowerCase("vi");
+}
+
 export function trungTenKhach(first, second) {
   const normalize = value => String(value || "").normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase("vi");
   return normalize(first) === normalize(second);

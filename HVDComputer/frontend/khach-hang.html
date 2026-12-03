@@ -50,9 +50,9 @@ async function chiTiet(id){
   try{
     const item=await HVD_API.get(`/api/khach-hang/${id}`);
     document.querySelector("#detailContent").innerHTML=`<h2>${esc(item.ma)} · ${esc(item.ho_ten)}</h2><p>${esc(item.dien_thoai)} · ${esc(item.dia_chi||"")}</p>
-      <h3>Lịch sử mua hàng</h3><div class="bang-boc"><table><thead><tr><th>Mã đơn</th><th>Ngày</th><th>Tổng thanh toán</th><th>Trạng thái</th></tr></thead><tbody>${item.don_hang.map(order=>`<tr><td>${esc(order.ma)}</td><td>${HVD_CHUNG.ngay(order.ngay)}</td><td>${HVD_CHUNG.tien(order.tong_thanh_toan)}</td><td>${esc(order.trang_thai)}</td></tr>`).join("")||"<tr><td colspan='4'>Chưa có đơn hàng</td></tr>"}</tbody></table></div>
+      <h3>Lịch sử mua hàng</h3><div class="bang-boc"><table><thead><tr><th>Mã đơn</th><th>Ngày</th><th>Tổng thanh toán</th><th>Trạng thái</th></tr></thead><tbody>${item.don_hang.map(order=>`<tr><td>${esc(order.ma)}</td><td>${HVD_CHUNG.ngay(order.ngay)}</td><td>${HVD_CHUNG.tien(order.tong_thanh_toan)}</td><td>${esc(HVD_CHUNG.nhanTrangThai(order.trang_thai))}</td></tr>`).join("")||"<tr><td colspan='4'>Chưa có đơn hàng</td></tr>"}</tbody></table></div>
       <h3>Báo giá</h3><div class="bang-boc"><table><tbody>${item.bao_gia.map(quote=>`<tr><td>${esc(quote.ma)}</td><td>${HVD_CHUNG.ngay(quote.ngay)}</td><td>${HVD_CHUNG.tien(quote.tong_tien)}</td></tr>`).join("")||"<tr><td>Chưa có báo giá</td></tr>"}</tbody></table></div>
-      <h3>Bảo hành</h3><div class="bang-boc"><table><tbody>${item.bao_hanh.map(warranty=>`<tr><td>${esc(warranty.ma)}</td><td>${HVD_CHUNG.ngay(warranty.ngay_het_han)}</td><td>${esc(warranty.trang_thai)}</td></tr>`).join("")||"<tr><td>Chưa có phiếu bảo hành</td></tr>"}</tbody></table></div>`;
+      <h3>Bảo hành</h3><div class="bang-boc"><table><tbody>${item.bao_hanh.map(warranty=>`<tr><td>${esc(warranty.ma)}</td><td>${HVD_CHUNG.ngay(warranty.ngay_het_han)}</td><td>${esc(HVD_CHUNG.nhanTrangThai(warranty.trang_thai))}</td></tr>`).join("")||"<tr><td>Chưa có phiếu bảo hành</td></tr>"}</tbody></table></div>`;
     document.querySelector("#detail").showModal();
   }catch(error){HVD_CHUNG.thongBao(error.message,true)}
 }

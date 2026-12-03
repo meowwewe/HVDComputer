@@ -1,7 +1,7 @@
 import { json, loi, laySo } from "./tien-ich/phan-hoi.js";
 import { bamMatKhau, taoMuoi } from "./bao-mat/mat-khau.js";
 import { ngayVietNam, laNgayISO, khoangNgayTongQuan } from "./tien-ich/ngay-thang.js";
-import { chuanHoaDienThoai, trungTenKhach } from "./tien-ich/dien-thoai.js";
+import { chuanHoaDienThoai, chuanHoaTenTimKiem, trungTenKhach } from "./tien-ich/dien-thoai.js";
 import { loiSoLuongAnhSanPham } from "./tien-ich/anh-san-pham.js";
 import { loaiTongHopNhap } from "./tien-ich/loai-nhap.js";
 
@@ -50,7 +50,9 @@ function requireAuth(request, env) {
 }
 
 function paged(url, rows, total) {
-  return { du_lieu: rows, trang: laySo(url.searchParams.get("trang"), 1), kich_thuoc: laySo(url.searchParams.get("kich_thuoc"), 20), tong: total };
+  const page = Math.max(1, laySo(url.searchParams.get("trang"), 1));
+  const size = Math.min(100, Math.max(1, laySo(url.searchParams.get("kich_thuoc"), 20)));
+  return { du_lieu: rows, trang: page, kich_thuoc: size, tong: total };
 }
 
 async function countDB(db, sql, values) {
@@ -278,6 +280,7 @@ async function handle(request, env) {
     if (method === "GET") {
       const q = url.searchParams.get("q") || "";
       const tinhTrang = url.searchParams.get("tinh_trang");
+      const trangThai = url.searchParams.get("trang_thai");
       const danhMuc = url.searchParams.get("danh_muc_id");
       const thuongHieu = url.searchParams.get("thuong_hieu");
       const ton = url.searchParams.get("ton");
@@ -285,8 +288,14 @@ async function handle(request, env) {
       const giaDen = url.searchParams.get("gia_den");
       const page = Math.max(1, laySo(url.searchParams.get("trang"), 1));
       const size = Math.min(100, Math.max(1, laySo(url.searchParams.get("kich_thuoc"), 20)));
-      const conditions = ["(s.ten LIKE ? OR s.ma LIKE ? OR EXISTS(SELECT 1 FROM linh_kien l WHERE l.san_pham_id=s.id AND (l.so_seri LIKE ? OR l.ma_ca_the LIKE ?)))"];
-      const filters = [`%${q}%`,`%${q}%`,`%${q}%`,`%${q}%`];
+      const conditions = ["(s.ten LIKE ? OR s.ma LIKE ? OR EXISTS(SELECT 1 FROM linh_kien l WHERE l.san_pham_id=s.id AND l.so_seri LIKE ?))"];
+      const filters = [`%${q}%`,`%${q}%`,`%${q}%`];
+      if (trangThai === "dang_ban" || trangThai === "ngung_ban") {
+        conditions.push("s.trang_thai=?");
+        filters.push(trangThai);
+      } else if (trangThai !== "tat_ca") {
+        conditions.push("s.trang_thai='dang_ban'");
+      }
       if (tinhTrang) { conditions.push("s.tinh_trang=?"); filters.push(tinhTrang); }
       if (danhMuc) { conditions.push("s.danh_muc_id=?"); filters.push(Number(danhMuc)); }
       if (thuongHieu) { conditions.push("s.thuong_hieu LIKE ?"); filters.push(`%${thuongHieu}%`); }
@@ -340,7 +349,8 @@ async function handle(request, env) {
       if (!row) return loi("Không tìm thấy sản phẩm.", 404);
       const anh = await env.DB.prepare("SELECT * FROM hinh_anh WHERE san_pham_id=? ORDER BY id").bind(id).all();
       const caThe = await env.DB.prepare(
-        `SELECT l.*,p.ngay AS ngay_nhap,p.nguon_nhap,p.nguoi_ban,p.dien_thoai,p.thanh_toan,
+        `SELECT l.id,l.san_pham_id,l.so_seri,l.ngoai_hinh,l.gia_von,l.trang_thai,l.bao_hanh_thang,
+          p.ngay AS ngay_nhap,p.nguon_nhap,p.nguoi_ban,p.dien_thoai,p.thanh_toan,
           c.don_gia AS gia_nhap_thuc_te
          FROM linh_kien l
          LEFT JOIN chi_tiet_phieu_nhap c ON c.linh_kien_id=l.id
@@ -387,18 +397,112 @@ async function handle(request, env) {
     }
     if (["PUT","PATCH"].includes(method) && parts.length === 3) {
       const b = await request.json();
-      if (method === "PATCH" && b.trang_thai && ["dang_ban","ngung_ban"].includes(b.trang_thai)) {
+      if (method === "PATCH" && b.trang_thai) {
+        if (!["dang_ban","ngung_ban"].includes(b.trang_thai)) return loi("Trạng thái sản phẩm không hợp lệ.", 400);
         await env.DB.prepare("UPDATE san_pham SET trang_thai=?,ngay_cap_nhat=datetime('now') WHERE id=?").bind(b.trang_thai,id).run();
         return json({ da_cap_nhat: true });
       }
       if (!String(b.ten || "").trim() || !["moi","cu"].includes(b.tinh_trang)) return loi("Dữ liệu sản phẩm không hợp lệ.", 400);
+      const giaBan = Number(b.gia_ban), baoHanh = Number(b.bao_hanh_thang);
+      if (!Number.isSafeInteger(giaBan) || giaBan < 0 || !Number.isSafeInteger(baoHanh) || baoHanh < 0 || baoHanh > 1200) {
+        return loi("Giá bán hoặc thời hạn bảo hành không hợp lệ.", 400);
+      }
+      if (b.trang_thai && !["dang_ban","ngung_ban"].includes(b.trang_thai)) return loi("Trạng thái sản phẩm không hợp lệ.", 400);
+      const ten = String(b.ten).trim();
+      if (ten.length > 200) return loi("Tên sản phẩm không được vượt quá 200 ký tự.", 400);
+      for (const [field,maxLength] of [["thuong_hieu",120],["thong_so",4000],["ngoai_hinh",2000],["ghi_chu",2000]]) {
+        if (b[field] != null && (typeof b[field] !== "string" || b[field].length > maxLength)) {
+          return loi("Thông tin sản phẩm vượt quá giới hạn cho phép.", 400);
+        }
+      }
+      if (b.danh_muc_id != null && b.danh_muc_id !== "") {
+        const category = await env.DB.prepare("SELECT id FROM danh_muc WHERE id=?").bind(Number(b.danh_muc_id)).first();
+        if (!category) return loi("Danh mục sản phẩm không tồn tại.", 400);
+      }
+      const existing = await env.DB.prepare("SELECT id,trang_thai FROM san_pham WHERE id=?").bind(id).first();
+      if (!existing) return loi("Không tìm thấy sản phẩm.", 404);
       await env.DB.prepare(
-        `UPDATE san_pham SET ten=?,danh_muc_id=?,thuong_hieu=?,tinh_trang=?,ton_toi_thieu=?,gia_ban=?,
+        `UPDATE san_pham SET ten=?,danh_muc_id=?,thuong_hieu=?,tinh_trang=?,gia_ban=?,
          bao_hanh_thang=?,thong_so=?,ngoai_hinh=?,ghi_chu=?,trang_thai=?,ngay_cap_nhat=datetime('now') WHERE id=?`
-      ).bind(b.ten.trim(), b.danh_muc_id || null, b.thuong_hieu || null, b.tinh_trang, laySo(b.ton_toi_thieu),
-        laySo(b.gia_ban), laySo(b.bao_hanh_thang), b.thong_so || null,
-        b.ngoai_hinh || null, b.ghi_chu || null, b.trang_thai || "dang_ban", id).run();
+      ).bind(ten, b.danh_muc_id || null, b.thuong_hieu || null, b.tinh_trang, giaBan, baoHanh, b.thong_so || null,
+        b.ngoai_hinh || null, b.ghi_chu || null, b.trang_thai || existing.trang_thai, id).run();
       return json({ da_cap_nhat: true });
+    }
+    if (parts.length === 5 && parts[3] === "ca-the" && method === "PUT") {
+      const b = await request.json();
+      if (b.so_seri != null && (typeof b.so_seri !== "string" || b.so_seri.trim().length > 100)) {
+        return loi("Sê-ri không hợp lệ.", 400);
+      }
+      const serial = String(b.so_seri || "").trim() || null;
+      const unitId = Number(parts[4]);
+      const unit = await env.DB.prepare("SELECT id FROM linh_kien WHERE id=? AND san_pham_id=?").bind(unitId,id).first();
+      if (!unit) return loi("Không tìm thấy linh kiện của sản phẩm.", 404);
+      if (serial) {
+        const duplicate = await env.DB.prepare("SELECT id FROM linh_kien WHERE so_seri=? AND id<>?").bind(serial,unitId).first();
+        if (duplicate) return loi("Sê-ri đã được sử dụng cho linh kiện khác.", 409);
+      }
+      try {
+        await env.DB.prepare("UPDATE linh_kien SET so_seri=? WHERE id=? AND san_pham_id=?").bind(serial,unitId,id).run();
+      } catch (error) {
+        if (String(error.message).includes("UNIQUE constraint failed")) return loi("Sê-ri đã được sử dụng cho linh kiện khác.", 409);
+        throw error;
+      }
+      return json({ da_cap_nhat: true });
+    }
+    if (parts.length === 3 && method === "DELETE") {
+      const product = await env.DB.prepare("SELECT id,ton_kho FROM san_pham WHERE id=?").bind(id).first();
+      if (!product) return loi("Không tìm thấy sản phẩm.", 404);
+      if (Number(product.ton_kho) > 0) return loi("Không thể xóa sản phẩm còn tồn kho. Hãy xử lý tồn kho trước.", 409);
+
+      const references = await env.DB.prepare(
+        `SELECT
+          (SELECT COUNT(*) FROM chi_tiet_phieu_nhap WHERE san_pham_id=?) +
+          (SELECT COUNT(*) FROM chi_tiet_don_hang WHERE san_pham_id=?) +
+          (SELECT COUNT(*) FROM bao_hanh WHERE san_pham_id=?) +
+          (SELECT COUNT(*) FROM chi_tiet_bao_gia WHERE san_pham_id=?) +
+          (SELECT COUNT(*) FROM lich_su_ton WHERE san_pham_id=?) +
+          (SELECT COUNT(*) FROM linh_kien WHERE san_pham_id=?) +
+          (SELECT COUNT(*) FROM ton_kho_lo WHERE san_pham_id=?) AS tong`
+      ).bind(id,id,id,id,id,id,id).first();
+      if (Number(references?.tong) > 0) {
+        await env.DB.prepare("UPDATE san_pham SET trang_thai='ngung_ban',ngay_cap_nhat=datetime('now') WHERE id=?").bind(id).run();
+        return json({ da_xoa: false, xoa_mem: true });
+      }
+
+      const eligible = `id=? AND ton_kho=0
+        AND NOT EXISTS(SELECT 1 FROM chi_tiet_phieu_nhap WHERE san_pham_id=?)
+        AND NOT EXISTS(SELECT 1 FROM chi_tiet_don_hang WHERE san_pham_id=?)
+        AND NOT EXISTS(SELECT 1 FROM bao_hanh WHERE san_pham_id=?)
+        AND NOT EXISTS(SELECT 1 FROM chi_tiet_bao_gia WHERE san_pham_id=?)
+        AND NOT EXISTS(SELECT 1 FROM lich_su_ton WHERE san_pham_id=?)
+        AND NOT EXISTS(SELECT 1 FROM linh_kien WHERE san_pham_id=?)
+        AND NOT EXISTS(SELECT 1 FROM ton_kho_lo WHERE san_pham_id=?)`;
+      const imageRows = await env.DB.prepare("SELECT object_key FROM hinh_anh WHERE san_pham_id=?").bind(id).all();
+      const values = [id,id,id,id,id,id,id,id];
+      const deleted = await env.DB.batch([
+        env.DB.prepare(`DELETE FROM hinh_anh WHERE san_pham_id=? AND EXISTS(SELECT 1 FROM san_pham WHERE ${eligible})`)
+          .bind(id,...values),
+        env.DB.prepare(`DELETE FROM san_pham WHERE ${eligible}`).bind(...values)
+      ]);
+      if (!deleted[1]?.meta?.changes) {
+        const current = await env.DB.prepare("SELECT ton_kho FROM san_pham WHERE id=?").bind(id).first();
+        if (!current) return json({ da_xoa: true, xoa_mem: false });
+        if (Number(current.ton_kho) > 0) return loi("Tồn kho vừa thay đổi; không thể xóa sản phẩm.", 409);
+        await env.DB.prepare("UPDATE san_pham SET trang_thai='ngung_ban',ngay_cap_nhat=datetime('now') WHERE id=?").bind(id).run();
+        return json({ da_xoa: false, xoa_mem: true });
+      }
+      const cleanupErrors = [];
+      for (const objectKey of new Set((imageRows.results || []).map(image => image.object_key))) {
+        const stillReferenced = await env.DB.prepare("SELECT id FROM hinh_anh WHERE object_key=? LIMIT 1").bind(objectKey).first();
+        if (stillReferenced) continue;
+        try {
+          await env.IMAGES.delete(objectKey);
+        } catch (error) {
+          console.error("Không thể xóa ảnh R2 sau khi xóa sản phẩm.", error);
+          cleanupErrors.push(objectKey);
+        }
+      }
+      return json({ da_xoa: true, xoa_mem: false, canh_bao: cleanupErrors.length ? "Một số ảnh không thể dọn khỏi R2." : null });
     }
   }
 
@@ -434,8 +538,9 @@ async function handle(request, env) {
       if (!String(b.ho_ten || "").trim() || !phone) return loi("Thiếu họ tên hoặc số điện thoại Việt Nam hợp lệ.", 400);
       const ma = b.ma || taoMa("KH");
       try {
-        await env.DB.prepare("INSERT INTO khach_hang(ma,ho_ten,dien_thoai,dien_thoai_chuan,dia_chi,zalo,ghi_chu) VALUES(?,?,?,?,?,?,?)")
-          .bind(ma, String(b.ho_ten).trim(), String(b.dien_thoai).trim(), phone, b.dia_chi || null, b.zalo || null, b.ghi_chu || null).run();
+        const ten = String(b.ho_ten).trim();
+        await env.DB.prepare("INSERT INTO khach_hang(ma,ho_ten,ho_ten_tim_kiem,dien_thoai,dien_thoai_chuan,dia_chi,zalo,ghi_chu) VALUES(?,?,?,?,?,?,?,?)")
+          .bind(ma, ten, chuanHoaTenTimKiem(ten), String(b.dien_thoai).trim(), phone, b.dia_chi || null, b.zalo || null, b.ghi_chu || null).run();
         return json({ da_tao: true, ma }, 201);
       } catch (error) {
         if (String(error.message).includes("UNIQUE constraint failed")) return loi("Số điện thoại hoặc mã khách hàng đã tồn tại.", 409);
@@ -457,8 +562,9 @@ async function handle(request, env) {
     const b = await request.json();
     const phone = chuanHoaDienThoai(b.dien_thoai);
     if (!String(b.ho_ten || "").trim() || !phone) return loi("Tên hoặc số điện thoại Việt Nam không hợp lệ.", 400);
-    await env.DB.prepare("UPDATE khach_hang SET ho_ten=?,dien_thoai=?,dien_thoai_chuan=?,dia_chi=?,zalo=?,ghi_chu=?,ngay_cap_nhat=datetime('now') WHERE id=?")
-      .bind(String(b.ho_ten).trim(), String(b.dien_thoai).trim(), phone, b.dia_chi || null, b.zalo || null, b.ghi_chu || null, id).run();
+    const ten = String(b.ho_ten).trim();
+    await env.DB.prepare("UPDATE khach_hang SET ho_ten=?,ho_ten_tim_kiem=?,dien_thoai=?,dien_thoai_chuan=?,dia_chi=?,zalo=?,ghi_chu=?,ngay_cap_nhat=datetime('now') WHERE id=?")
+      .bind(ten, chuanHoaTenTimKiem(ten), String(b.dien_thoai).trim(), phone, b.dia_chi || null, b.zalo || null, b.ghi_chu || null, id).run();
     return json({ da_cap_nhat: true });
   }
 
@@ -476,10 +582,10 @@ async function handle(request, env) {
         `(p.ma LIKE ? OR p.nguon_nhap LIKE ? OR p.nguoi_ban LIKE ? OR p.dien_thoai LIKE ? OR EXISTS(
           SELECT 1 FROM chi_tiet_phieu_nhap c JOIN san_pham s ON s.id=c.san_pham_id
           LEFT JOIN linh_kien l ON l.id=c.linh_kien_id
-          WHERE c.phieu_nhap_id=p.id AND (s.ma LIKE ? OR s.ten LIKE ? OR l.so_seri LIKE ? OR l.ma_ca_the LIKE ?)
+          WHERE c.phieu_nhap_id=p.id AND (s.ma LIKE ? OR s.ten LIKE ? OR l.so_seri LIKE ?)
         ))`
       ];
-      const values = Array(8).fill(`%${q}%`);
+      const values = Array(7).fill(`%${q}%`);
       if (from) { conditions.push("p.ngay>=?"); values.push(from); }
       if (to) { conditions.push("p.ngay<=?"); values.push(to); }
       const where = conditions.join(" AND ");
@@ -588,7 +694,7 @@ async function handle(request, env) {
         const baoHanh = Number(x.bao_hanh_thang ?? (laSanPhamMoi ? sp.bao_hanh_thang : sp.bao_hanh_thang));
         if (!Number.isSafeInteger(baoHanh) || baoHanh < 0) return loi("Thời gian bảo hành phải là số tháng không âm.", 400);
         const caThe = Array.isArray(x.ca_the) ? x.ca_the : (x.so_seri ? [{ so_seri: x.so_seri }] : []);
-        if (caThe.length && caThe.length !== soLuong) return loi("Số mã cá thể/sê-ri phải bằng số lượng nhập.", 400);
+        if (caThe.length && caThe.length !== soLuong) return loi("Số sê-ri phải bằng số lượng nhập.", 400);
         if (caThe.some(item => !item || typeof item !== "object" || Array.isArray(item) ||
             (item.so_seri != null && (typeof item.so_seri !== "string" || item.so_seri.length > 100)))) {
           return loi("Số sê-ri không hợp lệ.", 400);
@@ -708,7 +814,7 @@ async function handle(request, env) {
     const receipt = await env.DB.prepare("SELECT * FROM phieu_nhap WHERE id=?").bind(id).first();
     if (!receipt) return loi("Không tìm thấy phiếu nhập.", 404);
     const lines = await env.DB.prepare(
-      `SELECT c.*,s.ma,s.ten,s.tinh_trang,d.ten AS danh_muc,l.ma_ca_the,l.so_seri,
+      `SELECT c.*,s.ma,s.ten,s.tinh_trang,d.ten AS danh_muc,l.so_seri,
         COALESCE(l.bao_hanh_thang,c.bao_hanh_thang) AS bao_hanh_thang,
         (SELECT h.object_key FROM hinh_anh h WHERE h.san_pham_id=s.id ORDER BY h.id LIMIT 1) AS anh_dai_dien
        FROM chi_tiet_phieu_nhap c JOIN san_pham s ON s.id=c.san_pham_id
@@ -830,17 +936,17 @@ async function handle(request, env) {
         if (!Number.isSafeInteger(giam) || giam < 0 || giam > giaBan * sl) return loi("Giảm giá dòng sản phẩm không hợp lệ.", 400);
         const segments = [];
         if (x.linh_kien_id) {
-          if (sl !== 1) return loi("Mỗi mã cá thể chỉ được bán với số lượng một.", 400);
+          if (sl !== 1) return loi("Mỗi linh kiện chỉ được bán với số lượng một.", 400);
           const serialId = Number(x.linh_kien_id);
-          if (serialDaChon.has(serialId)) return loi("Không thể bán trùng mã cá thể trong cùng một đơn.", 409);
+          if (serialDaChon.has(serialId)) return loi("Không thể bán trùng một linh kiện trong cùng đơn hàng.", 409);
           serialDaChon.add(serialId);
           const lk = await env.DB.prepare(
             "SELECT * FROM linh_kien WHERE id=? AND san_pham_id=? AND trang_thai='san_sang'"
           ).bind(serialId, sp.id).first();
-          if (!lk) return loi("Mã cá thể/sê-ri không còn khả dụng.", 409);
+          if (!lk) return loi("Linh kiện hoặc sê-ri không còn khả dụng.", 409);
           segments.push({
             so_luong: 1, gia_von: lk.gia_von, bao_hanh_thang: lk.bao_hanh_thang,
-            linh_kien_id: lk.id, lo_san_pham_id: null
+            linh_kien_id: lk.id, lo_san_pham_id: null, so_seri: lk.so_seri
           });
         } else {
           let lots = khoTheoLo.get(sp.id);
@@ -884,8 +990,8 @@ async function handle(request, env) {
       const statements = [];
       if (customerMoi) {
         statements.push(env.DB.prepare(
-          "INSERT INTO khach_hang(ma,ho_ten,dien_thoai,dien_thoai_chuan) VALUES(?,?,?,?)"
-        ).bind(customer.ma,customer.ho_ten,customer.dien_thoai,customer.dien_thoai_chuan));
+          "INSERT INTO khach_hang(ma,ho_ten,ho_ten_tim_kiem,dien_thoai,dien_thoai_chuan) VALUES(?,?,?,?,?)"
+        ).bind(customer.ma,customer.ho_ten,chuanHoaTenTimKiem(customer.ho_ten),customer.dien_thoai,customer.dien_thoai_chuan));
       }
       statements.push(env.DB.prepare(
         `INSERT INTO don_hang(ma,ngay,khach_hang_id,ten_khach,dien_thoai,giam_gia,tong_thanh_toan,tong_von,loi_nhuan_gop,phuong_thuc,ghi_chu,trang_thai,khoa_yeu_cau,phi_dich_vu)
@@ -903,9 +1009,10 @@ async function handle(request, env) {
           giamDaPhanBo += giam;
           const thanhTien = line.gia_ban * segment.so_luong - giam;
           statements.push(env.DB.prepare(
-            `INSERT INTO chi_tiet_don_hang(don_hang_id,san_pham_id,linh_kien_id,lo_san_pham_id,so_luong,gia_von_luc_ban,gia_ban_luc_ban,giam_gia,thanh_tien,bao_hanh_thang)
-             VALUES((SELECT id FROM don_hang WHERE ma=?),?,?,?,?,?,?,?,?,?)`
-          ).bind(ma,line.sp.id,segment.linh_kien_id,segment.lo_san_pham_id,segment.so_luong,segment.gia_von,line.gia_ban,giam,thanhTien,segment.bao_hanh_thang));
+            `INSERT INTO chi_tiet_don_hang(don_hang_id,san_pham_id,linh_kien_id,lo_san_pham_id,so_luong,gia_von_luc_ban,gia_ban_luc_ban,giam_gia,thanh_tien,bao_hanh_thang,so_seri_luc_ban,da_chup_snapshot_so_seri)
+             VALUES((SELECT id FROM don_hang WHERE ma=?),?,?,?,?,?,?,?,?,?,?,?)`
+          ).bind(ma,line.sp.id,segment.linh_kien_id,segment.lo_san_pham_id,segment.so_luong,segment.gia_von,line.gia_ban,giam,thanhTien,
+            segment.bao_hanh_thang,segment.so_seri ?? null,segment.linh_kien_id ? 1 : 0));
           if (segment.linh_kien_id) {
             statements.push(env.DB.prepare("UPDATE linh_kien SET trang_thai='da_ban' WHERE id=? AND trang_thai='san_sang'")
               .bind(segment.linh_kien_id));
@@ -923,9 +1030,9 @@ async function handle(request, env) {
               expiry = date.toISOString().slice(0, 10);
             }
             statements.push(env.DB.prepare(
-              `INSERT INTO bao_hanh(ma,don_hang_id,san_pham_id,linh_kien_id,khach_hang_id,ngay_bat_dau,ngay_het_han,trang_thai)
-               VALUES(?,(SELECT id FROM don_hang WHERE ma=?),?,?,${customerIdSql},?,?,?)`
-            ).bind(warrantyCode,ma,line.sp.id,segment.linh_kien_id,...customerIdValues,ngayBan,expiry,"Chờ tiếp nhận"));
+              `INSERT INTO bao_hanh(ma,don_hang_id,san_pham_id,linh_kien_id,khach_hang_id,ngay_bat_dau,ngay_het_han,trang_thai,bao_hanh_thang_luc_ban)
+               VALUES(?,(SELECT id FROM don_hang WHERE ma=?),?,?,${customerIdSql},?,?,?,?)`
+            ).bind(warrantyCode,ma,line.sp.id,segment.linh_kien_id,...customerIdValues,ngayBan,expiry,"Chờ tiếp nhận",segment.bao_hanh_thang));
           }
         }
       }
@@ -946,7 +1053,7 @@ async function handle(request, env) {
         }
         if (String(error.message).includes("TON_KHO_AM")) return loi("Tồn kho vừa thay đổi; không đủ số lượng để hoàn thành đơn.", 409);
         if (String(error.message).includes("TON_LO_KHONG_DU") || String(error.message).includes("TON_LO_AM")) return loi("Tồn kho theo lô vừa thay đổi; hãy tải lại sản phẩm trước khi bán.", 409);
-        if (String(error.message).includes("LINH_KIEN_KHONG_SAN_SANG")) return loi("Mã cá thể đã được bán hoặc không còn khả dụng.", 409);
+        if (String(error.message).includes("LINH_KIEN_KHONG_SAN_SANG")) return loi("Linh kiện đã được bán hoặc không còn khả dụng.", 409);
         if (String(error.message).includes("UNIQUE constraint failed") && customerMoi) return loi("Số điện thoại vừa được liên kết với khách hàng khác; hãy thử hoàn thành đơn lại.", 409);
         if (String(error.message).includes("UNIQUE constraint failed")) return loi("Mã giao dịch hoặc sê-ri đã được sử dụng.", 409);
         throw error;
@@ -963,7 +1070,10 @@ async function handle(request, env) {
     ).bind(id).first();
     if (!row) return loi("Không tìm thấy đơn hàng.", 404);
     const ct = await env.DB.prepare(
-      "SELECT c.*,s.ma,s.ten,s.thong_so,l.ma_ca_the,l.so_seri FROM chi_tiet_don_hang c JOIN san_pham s ON s.id=c.san_pham_id LEFT JOIN linh_kien l ON l.id=c.linh_kien_id WHERE c.don_hang_id=?"
+      `SELECT c.*,s.ma,s.ten,s.thong_so,l.so_seri,
+        CASE WHEN c.da_chup_snapshot_so_seri=1 THEN c.so_seri_luc_ban ELSE l.so_seri END AS so_seri_hien_thi
+       FROM chi_tiet_don_hang c JOIN san_pham s ON s.id=c.san_pham_id
+       LEFT JOIN linh_kien l ON l.id=c.linh_kien_id WHERE c.don_hang_id=?`
     ).bind(id).all();
     return json({ ...row, chi_tiet: ct.results || [] });
   }
@@ -1166,24 +1276,72 @@ async function handle(request, env) {
 
   if (path === "/api/bao-hanh") {
     if (method === "GET") {
-      const q = url.searchParams.get("q") || "";
-      const rows = await env.DB.prepare(
-        `SELECT b.*,s.ten AS ten_san_pham,l.ma_ca_the,l.so_seri,k.ho_ten AS ten_khach,k.dien_thoai
-         FROM bao_hanh b LEFT JOIN san_pham s ON s.id=b.san_pham_id
-         LEFT JOIN linh_kien l ON l.id=b.linh_kien_id
-         LEFT JOIN khach_hang k ON k.id=b.khach_hang_id
-         LEFT JOIN don_hang d ON d.id=b.don_hang_id
-         WHERE b.ma LIKE ? OR d.ma LIKE ? OR l.ma_ca_the LIKE ? OR l.so_seri LIKE ? OR k.dien_thoai LIKE ? OR k.ho_ten LIKE ?
-         ORDER BY b.id DESC LIMIT 100`
-      ).bind(`%${q}%`,`%${q}%`,`%${q}%`,`%${q}%`,`%${q}%`,`%${q}%`).all();
-      return json(rows.results || [], 200, headers);
+      const q = String(url.searchParams.get("q") || "").trim();
+      const criteria = url.searchParams.get("tieu_chi") || "tat_ca";
+      const allowedCriteria = ["tat_ca","dien_thoai","so_seri","ten_khach","ma_bao_hanh"];
+      if (!allowedCriteria.includes(criteria)) return loi("Tiêu chí tra cứu bảo hành không hợp lệ.", 400);
+      const page = Math.max(1, laySo(url.searchParams.get("trang"), 1));
+      const size = Math.min(100, Math.max(1, laySo(url.searchParams.get("kich_thuoc"), 20)));
+      const phone = chuanHoaDienThoai(q) || q.replace(/\D/g, "");
+      const phone84 = /^0\d{9}$/.test(phone) ? `84${phone.slice(1)}` : phone;
+      const normalizedName = chuanHoaTenTimKiem(q);
+      const nameTokens = normalizedName.split(/\s+/).filter(Boolean);
+      const ftsNameQuery = nameTokens.map(token => `"${token.replace(/"/g,'""')}"`).join(" AND ");
+      const joins = `FROM bao_hanh b
+        LEFT JOIN san_pham s ON s.id=b.san_pham_id
+        LEFT JOIN linh_kien l ON l.id=b.linh_kien_id
+        LEFT JOIN chi_tiet_don_hang c ON c.don_hang_id=b.don_hang_id
+          AND c.linh_kien_id=b.linh_kien_id AND b.linh_kien_id IS NOT NULL
+        LEFT JOIN khach_hang k ON k.id=b.khach_hang_id
+        LEFT JOIN don_hang d ON d.id=b.don_hang_id`;
+      const serial = "CASE WHEN c.da_chup_snapshot_so_seri=1 THEN c.so_seri_luc_ban ELSE l.so_seri END";
+      const match = {
+        dien_thoai: { sql: "(k.dien_thoai_chuan LIKE ? OR COALESCE(k.dien_thoai,d.dien_thoai) LIKE ? OR d.dien_thoai LIKE ?)", values: [`%${phone}%`,`%${q}%`,`%${phone84}%`] },
+        so_seri: { sql: `(${serial}=? OR ${serial} LIKE ?)`, values: [q,`${q}%`] },
+        ten_khach: ftsNameQuery
+          ? { sql: "b.khach_hang_id IN (SELECT rowid FROM khach_hang_ten_fts WHERE khach_hang_ten_fts MATCH ?)", values: [ftsNameQuery] }
+          : { sql: "0", values: [] },
+        ma_bao_hanh: { sql: "(b.ma=? OR b.ma LIKE ?)", values: [q,`${q}%`] }
+      };
+      let where = "";
+      let values = [];
+      if (q) {
+        if (criteria === "tat_ca") {
+          where = `WHERE ${match.dien_thoai.sql} OR ${match.so_seri.sql} OR ${match.ten_khach.sql} OR ${match.ma_bao_hanh.sql}`;
+          values = [...match.dien_thoai.values,...match.so_seri.values,...match.ten_khach.values,...match.ma_bao_hanh.values];
+        } else {
+          where = `WHERE ${match[criteria].sql}`;
+          values = match[criteria].values;
+        }
+      }
+      const exactOrder = criteria === "so_seri" ? `CASE WHEN ${serial}=? THEN 0 ELSE 1 END,` :
+        criteria === "ma_bao_hanh" ? "CASE WHEN b.ma=? THEN 0 ELSE 1 END," : "";
+      const orderValues = criteria === "so_seri" ? [q] : criteria === "ma_bao_hanh" ? [q] : [];
+      const select = `SELECT DISTINCT b.*,s.ten AS ten_san_pham,${serial} AS so_seri,
+        k.ho_ten AS ten_khach,COALESCE(k.dien_thoai,d.dien_thoai) AS dien_thoai,d.ma AS ma_don,d.ngay AS ngay_mua
+        ${joins} ${where}`;
+      const rows = await env.DB.prepare(`${select}
+        ORDER BY ${exactOrder}b.id DESC LIMIT ? OFFSET ?`)
+        .bind(...values,...orderValues,size,(page-1)*size).all();
+      const total = await countDB(env.DB,`SELECT COUNT(DISTINCT b.id) tong ${joins} ${where}`,values);
+      return json(paged(url, rows.results || [], total), 200, headers);
     }
   }
 
   if (path.startsWith("/api/bao-hanh/")) {
     const id = Number(path.split("/").pop());
     if (method === "GET") {
-      const row = await env.DB.prepare("SELECT * FROM bao_hanh WHERE id=?").bind(id).first();
+      const row = await env.DB.prepare(
+        `SELECT b.*,s.ten AS ten_san_pham,CASE WHEN c.da_chup_snapshot_so_seri=1 THEN c.so_seri_luc_ban ELSE l.so_seri END AS so_seri,
+          k.ho_ten AS ten_khach,COALESCE(k.dien_thoai,d.dien_thoai) AS dien_thoai,d.ma AS ma_don,d.ngay AS ngay_mua
+         FROM bao_hanh b LEFT JOIN san_pham s ON s.id=b.san_pham_id
+         LEFT JOIN linh_kien l ON l.id=b.linh_kien_id
+         LEFT JOIN chi_tiet_don_hang c ON c.don_hang_id=b.don_hang_id
+          AND c.linh_kien_id=b.linh_kien_id AND b.linh_kien_id IS NOT NULL
+         LEFT JOIN khach_hang k ON k.id=b.khach_hang_id
+         LEFT JOIN don_hang d ON d.id=b.don_hang_id
+         WHERE b.id=?`
+      ).bind(id).first();
       if (!row) return loi("Không tìm thấy phiếu bảo hành.", 404);
       const lichSu = await env.DB.prepare("SELECT * FROM lich_su_bao_hanh WHERE bao_hanh_id=? ORDER BY id DESC").bind(id).all();
       const images = await env.DB.prepare("SELECT * FROM hinh_anh WHERE bao_hanh_id=? ORDER BY id DESC").bind(id).all();
@@ -1254,12 +1412,24 @@ async function handle(request, env) {
     const id = Number(path.split("/").pop());
     const image = await env.DB.prepare("SELECT * FROM hinh_anh WHERE id=?").bind(id).first();
     if (!image) return loi("Không tìm thấy ảnh.", 404);
-    if (url.searchParams.get("anh_tam") === "1" && (image.san_pham_id || image.bao_hanh_id)) {
-      return loi("Ảnh đã được gắn với hồ sơ; không thể dọn như ảnh tạm.", 409);
+    const removeProductImage = url.searchParams.get("go_bo_san_pham") === "1";
+    const temporaryImage = url.searchParams.get("anh_tam") === "1";
+    if (image.bao_hanh_id) return loi("Không thể xóa ảnh đã lưu trong hồ sơ bảo hành.", 409);
+    if (image.san_pham_id && (!removeProductImage || temporaryImage)) {
+      return loi("Ảnh đang gắn với sản phẩm; chỉ có thể gỡ từ phần chỉnh sửa sản phẩm.", 409);
     }
+    if (!image.san_pham_id && !temporaryImage) return loi("Chỉ có thể xóa ảnh tạm bằng luồng dọn ảnh.", 409);
     await env.DB.prepare("DELETE FROM hinh_anh WHERE id=?").bind(id).run();
-    await env.IMAGES.delete(image.object_key);
-    return json({ da_xoa: true });
+    const stillReferenced = await env.DB.prepare("SELECT id FROM hinh_anh WHERE object_key=? LIMIT 1").bind(image.object_key).first();
+    if (!stillReferenced) {
+      try {
+        await env.IMAGES.delete(image.object_key);
+      } catch (error) {
+        console.error("Không thể xóa ảnh R2 sau khi gỡ ảnh khỏi hồ sơ.", error);
+        return json({ da_xoa: true, canh_bao: "Đã gỡ liên kết ảnh nhưng chưa thể dọn ảnh khỏi R2." });
+      }
+    }
+    return json({ da_xoa: true, canh_bao: null });
   }
 
   if (path === "/api/cai-dat") {

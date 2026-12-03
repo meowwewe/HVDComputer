@@ -301,10 +301,10 @@ async function taiAnhChoDong(item){
 async function chiTiet(id){
   try{
     const receipt=await HVD_API.get(`/api/nhap-hang/${id}`);
-    const lines=receipt.chi_tiet.map(line=>`<tr><td>${esc(line.ma)} · ${esc(line.ten)}</td><td>${line.tinh_trang==="moi"?"Hàng mới":"Hàng cũ"}</td><td>${line.so_luong}</td><td>${HVD_CHUNG.tien(line.don_gia)}</td><td>${HVD_CHUNG.tien(line.thanh_tien)}</td><td>${line.bao_hanh_thang} tháng</td><td>${esc(line.so_seri||line.ma_ca_the||"Theo lô")}</td></tr>`).join("");
+    const lines=receipt.chi_tiet.map(line=>`<tr><td>${esc(line.ma)} · ${esc(line.ten)}</td><td>${esc(HVD_CHUNG.nhanTrangThai(line.tinh_trang))}</td><td>${line.so_luong}</td><td>${HVD_CHUNG.tien(line.don_gia)}</td><td>${HVD_CHUNG.tien(line.thanh_tien)}</td><td>${line.bao_hanh_thang} tháng</td><td>${esc(line.so_seri||"Không có sê-ri")}</td></tr>`).join("");
     const loai=receipt.loai_tong_hop||receipt.loai;
     const nhanLoai=loai==="hon_hop"?"Hỗn hợp":loai==="cu"?"Hàng cũ":"Hàng mới";
-    document.querySelector("#noiDungChiTiet").innerHTML=`<h2>${esc(receipt.ma)}</h2><p>Ngày ${HVD_CHUNG.ngay(receipt.ngay)} · ${nhanLoai}</p><p>Người bán / nhà cung cấp: ${esc(receipt.nguoi_ban||receipt.nguon_nhap||"—")} · ${esc(receipt.dien_thoai||"")}</p><p>Thanh toán: ${esc(receipt.thanh_toan)} · Chi phí: ${HVD_CHUNG.tien(receipt.chi_phi_phat_sinh)}</p><p>Tổng phiếu: ${HVD_CHUNG.tien(receipt.tong_tien)} · ${esc(receipt.trang_thai)}</p><div class="bang-boc"><table><thead><tr><th>Sản phẩm</th><th>Tình trạng</th><th>Số lượng</th><th>Đơn giá nhập</th><th>Thành tiền</th><th>Bảo hành</th><th>Mã nội bộ / sê-ri</th></tr></thead><tbody>${lines}</tbody></table></div>`;
+    document.querySelector("#noiDungChiTiet").innerHTML=`<h2>${esc(receipt.ma)}</h2><p>Ngày ${HVD_CHUNG.ngay(receipt.ngay)} · ${nhanLoai}</p><p>Người bán / nhà cung cấp: ${esc(receipt.nguoi_ban||receipt.nguon_nhap||"—")} · ${esc(receipt.dien_thoai||"")}</p><p>Thanh toán: ${esc(HVD_CHUNG.nhanTrangThai(receipt.thanh_toan))} · Chi phí: ${HVD_CHUNG.tien(receipt.chi_phi_phat_sinh)}</p><p>Tổng phiếu: ${HVD_CHUNG.tien(receipt.tong_tien)} · ${esc(HVD_CHUNG.nhanTrangThai(receipt.trang_thai))}</p><div class="bang-boc"><table><thead><tr><th>Sản phẩm</th><th>Tình trạng</th><th>Số lượng</th><th>Đơn giá nhập</th><th>Thành tiền</th><th>Bảo hành</th><th>Sê-ri</th></tr></thead><tbody>${lines}</tbody></table></div>`;
     document.querySelector("#chiTietPhieu").showModal();
   }catch(error){HVD_CHUNG.thongBao(error.message,true)}
 }
@@ -319,7 +319,7 @@ async function taiLichSu(){
     document.querySelector("#rows").innerHTML=(data.du_lieu||[]).map(item=>`<tr>
       <td>${esc(item.ma)}</td><td>${HVD_CHUNG.ngay(item.ngay)}</td><td>${esc(item.hang_hoa||"—")}</td>
       <td>${(item.loai_tong_hop||item.loai)==="hon_hop"?"Hỗn hợp":(item.loai_tong_hop||item.loai)==="cu"?"Hàng cũ":"Hàng mới"}</td><td>${HVD_CHUNG.tien(item.tong_tien)}</td>
-      <td>${esc(item.nguoi_ban||item.nguon_nhap||"—")}</td><td>${esc(item.trang_thai)}</td>
+      <td>${esc(item.nguoi_ban||item.nguon_nhap||"—")}</td><td>${esc(HVD_CHUNG.nhanTrangThai(item.trang_thai))}</td>
       <td><button class="nut phu" type="button" data-detail="${item.id}">Chi tiết</button></td></tr>`).join("")||'<tr><td colspan="8">Không có giao dịch phù hợp.</td></tr>';
     document.querySelector("#trangLichSu").textContent=historyTotal?`Trang ${historyPage} · ${historyTotal} phiếu`:"Không có phiếu nhập";
     document.querySelector("#truoc").disabled=historyPage<=1;document.querySelector("#sau").disabled=historyPage*20>=historyTotal;
