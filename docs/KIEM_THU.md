@@ -17,6 +17,7 @@
 - Worker/D1/R2 local: tạo sản phẩm mới qua phiếu nhập, upload ảnh thử và liên kết ảnh, tăng tồn lô, kiểm tra thống kê/chi tiết/lịch sử; tạo sản phẩm hàng cũ có sê-ri và phân bổ chi phí phát sinh vào giá vốn cá thể.
 - Nhập thêm cá thể sê-ri vào sản phẩm có sẵn; xác nhận tồn cá thể/lô và giá vốn bình quân; gửi lại cùng `Idempotency-Key` không tăng tồn lần hai.
 - Phiếu nhập có sê-ri trùng trả 409 và D1 batch rollback sản phẩm mới; bộ lọc còn hàng/sắp hết/hết hàng trả đúng nhóm dữ liệu.
+- Mô phỏng menu trên tám URL clean của Pages và trang chi tiết; chỉ mục tương ứng active. Kiểm tra riêng lỗi đăng nhập 401, chuyển hướng phiên hết hạn và giữ bộ lọc khi quay lại danh sách.
 - Không tạo hoặc sửa dữ liệu kiểm thử trên D1/R2 production.
 
 ## Đã xác minh production

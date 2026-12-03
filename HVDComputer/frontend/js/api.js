@@ -11,9 +11,12 @@
     let payload={};
     try{payload=await response.json()}catch(e){}
     if(!response.ok){
-      if(response.status===401&&!location.pathname.endsWith("dang-nhap.html")){
+      const currentPath=location.pathname.replace(/\.html$/i,"").replace(/\/+$/,"");
+      if(response.status===401&&!currentPath.endsWith("/dang-nhap")){
         location.href="dang-nhap.html";
-        throw new Error("Phiên đăng nhập đã hết hạn.");
+        const error=new Error("Phiên đăng nhập đã hết hạn.");
+        error.status=response.status;
+        throw error;
       }
       const thongBao=payload.thong_bao||payload.du_lieu||"Yêu cầu thất bại.";
       const error=new Error(typeof thongBao==="string"?thongBao:"Yêu cầu thất bại.");

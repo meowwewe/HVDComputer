@@ -9,6 +9,7 @@
     ["bao-hanh.html","Kiểm tra bảo hành","M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z M9 12l2 2 4-4"],
     ["khach-hang.html","Khách hàng","M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M20 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75"]
   ];
+  const cleanPath=path=>path.replace(/\.html$/i,"").replace(/\/+$/,"")||"/";
   window.HVD_CHUNG={
     menu,
     esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))},
@@ -17,10 +18,10 @@
     ngay(s){if(!s)return "";const d=new Date(s);return isNaN(d)?String(s):d.toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})},
     homNay(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Ho_Chi_Minh"}).format(new Date())},
     khung(tieuDe,noiDung){
-      const currentPath=new URL(location.href).pathname;
-      const productDetail=currentPath.endsWith("/chi-tiet-san-pham.html");
-      const activePath=productDetail?new URL("san-pham.html",location.href).pathname:currentPath;
-      document.body.innerHTML=`<div class="bo-cuc" id="boCuc"><aside class="sidebar"><div class="logo">HVDComputer</div><ul class="menu">${menu.map(([href,label,icon])=>{const active=new URL(href,location.href).pathname===activePath;return`<li><a class="${active?"active":""}" href="${href}" title="${label}"${active?' aria-current="page"':""}><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icon}"/></svg><span class="menu-label">${label}</span></a></li>`}).join("")}</ul></aside><main class="noi-dung"><header class="thanh-tren"><div><button id="thuGon" class="nut phu" aria-label="Thu gọn menu">☰</button><h1>${tieuDe}</h1></div><div class="tai-khoan"><button id="taiKhoan">Tài khoản ▾</button><div class="thao-tac-kho" id="menuTaiKhoan" hidden><div id="taiKhoanInfo"></div><button id="thongTinCuaHang">Thông tin cửa hàng</button><button id="doiMatKhau">Đổi mật khẩu</button><button id="doiTheme">Sáng/tối</button><button id="dangXuat">Đăng xuất</button></div></div></header>${noiDung}</main></div>`;
+      const currentPath=cleanPath(new URL(location.href).pathname);
+      const productDetail=currentPath.endsWith("/chi-tiet-san-pham");
+      const activePath=productDetail?cleanPath(new URL("san-pham.html",location.href).pathname):currentPath;
+      document.body.innerHTML=`<div class="bo-cuc" id="boCuc"><aside class="sidebar"><div class="logo">HVDComputer</div><ul class="menu">${menu.map(([href,label,icon])=>{const active=cleanPath(new URL(href,location.href).pathname)===activePath;return`<li><a class="${active?"active":""}" href="${href}" title="${label}"${active?' aria-current="page"':""}><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icon}"/></svg><span class="menu-label">${label}</span></a></li>`}).join("")}</ul></aside><main class="noi-dung"><header class="thanh-tren"><div><button id="thuGon" class="nut phu" aria-label="Thu gọn menu">☰</button><h1>${tieuDe}</h1></div><div class="tai-khoan"><button id="taiKhoan">Tài khoản ▾</button><div class="thao-tac-kho" id="menuTaiKhoan" hidden><div id="taiKhoanInfo"></div><button id="thongTinCuaHang">Thông tin cửa hàng</button><button id="doiMatKhau">Đổi mật khẩu</button><button id="doiTheme">Sáng/tối</button><button id="dangXuat">Đăng xuất</button></div></div></header>${noiDung}</main></div>`;
       document.querySelector("#taiKhoan").onclick=()=>{document.querySelector("#menuTaiKhoan").hidden=!document.querySelector("#menuTaiKhoan").hidden};
       document.querySelector("#thuGon").onclick=()=>document.querySelector("#boCuc").classList.toggle("thu-gon");
       document.querySelector("#doiTheme").onclick=()=>document.body.classList.toggle("toi");

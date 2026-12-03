@@ -21,13 +21,14 @@ const query=new URLSearchParams(location.search);
 const productId=Number(query.get("id"));
 let product=null;
 function esc(value){return HVD_CHUNG.esc(value)}
+function chuanHoaDuongDan(path){return path.replace(/\.html$/i,"").replace(/\/+$/,"")||"/"}
 function linkQuayLai(){
   const fallback=new URL("san-pham.html",location.href);
   const requested=query.get("quay_lai");
   if(!requested)return fallback.pathname+fallback.search;
   try{
     const target=new URL(requested,location.href);
-    if(target.origin!==location.origin||!target.pathname.endsWith("/san-pham.html"))return fallback.pathname+fallback.search;
+    if(target.origin!==location.origin||chuanHoaDuongDan(target.pathname)!==chuanHoaDuongDan(fallback.pathname))return fallback.pathname+fallback.search;
     return target.pathname+target.search;
   }catch{return fallback.pathname+fallback.search}
 }
