@@ -45,7 +45,7 @@ Preview dùng tài nguyên riêng, không dùng D1/R2 Production:
 - D1: `hvdcomputer-preview-db` (ID cấu hình trong `HVDComputer/backend/wrangler.toml`).
 - R2: `hvdcomputer-preview-images`.
 - Worker: `hvdcomputer-api-preview`.
-- Pages branch URL: `https://feature-product-intake-optimization.hdvcomputer.pages.dev`; biến Preview `API_BASE_URL` trỏ Worker Preview.
+- Pages branch URL: `https://feature-product-intake-optim.hdvcomputer.pages.dev`; biến Preview `API_BASE_URL` trỏ Worker Preview.
 
 Sau khi push nhánh, áp dụng migrations cho riêng D1 Preview rồi deploy Worker Preview trước Pages Preview:
 
