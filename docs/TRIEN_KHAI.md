@@ -110,3 +110,13 @@ Giữ file backup ngoài repository. Sau deploy, xác nhận Worker và Pages `/
 - Worker version: `31bb5c6b-32fc-449d-9b51-77edc46f6b18`.
 - Pages deployment `179b0536-bb4f-4c01-99ee-1e342faf49c1`, môi trường Production, nhánh `main`, source commit `09ed5df`.
 - Worker và Pages `/api/health` cùng trả HTTP 200; các trang Tổng quan, Nhập hàng, Bán hàng, Build PC và Khách hàng đã trả HTTP 200.
+
+#### Đưa tối ưu sản phẩm/nhập hàng lên Production (2026-12-03)
+
+- Chủ dự án đã duyệt đưa bản Preview lên Production.
+- Trước migration, đã lưu snapshot JSON D1 bên ngoài repository, gồm dữ liệu các bảng ứng dụng và schema; khôi phục thử vào SQLite trong bộ nhớ và xác nhận `integrity_check` thành công. Chỉ bỏ chỉ mục FTS5 có thể dựng lại từ dữ liệu khách hàng.
+- Trước migration, mã sản phẩm lớn nhất là `SP00002`, bộ đếm là `2`, không có mã vượt giới hạn hoặc hậu tố số trùng.
+- Migration `0010_gioi_han_ma_san_pham.sql` đã áp dụng; hai trigger giới hạn bộ đếm được xác nhận và không còn migration chờ.
+- Worker Production version: `271c56db-7e86-4c1a-a9ea-356935ae1795`.
+- Pages deployment `9a728719-3e8c-4c25-869b-7bb60ad9a929`, môi trường Production, nhánh `main`, source commit `cae395f`.
+- `https://hdvcomputer.pages.dev/nhap-hang` và API health qua Pages/Worker cùng trả HTTP 200.
