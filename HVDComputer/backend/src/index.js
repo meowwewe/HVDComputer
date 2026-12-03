@@ -606,6 +606,7 @@ async function handle(request, env) {
     }
     if (method === "POST") {
       const b = await request.json();
+      if (!b || typeof b !== "object" || Array.isArray(b)) return loi("Dữ liệu phiếu nhập không hợp lệ.", 400);
       const items = Array.isArray(b.san_pham) ? b.san_pham : [];
       if (!items.length) return loi("Phiếu nhập phải có ít nhất một linh kiện.", 400);
       const khoa = request.headers.get("Idempotency-Key") || b.khoa_yeu_cau || null;
@@ -622,50 +623,83 @@ async function handle(request, env) {
       if (!["tien_mat", "chuyen_khoan"].includes(b.thanh_toan || "tien_mat")) return loi("Phương thức thanh toán không hợp lệ.", 400);
       const sanPhamDaDoc = new Map();
       const sanPhamMoi = new Map();
+      const danhTinhSanPhamMoi = new Set();
       const keHoach = [];
       const anhDaDung = new Set();
       let tongHang = 0;
       for (const [itemIndex, x] of items.entries()) {
+        if (!x || typeof x !== "object" || Array.isArray(x)) return loi("Dòng sản phẩm trong phiếu nhập không hợp lệ.", 400);
         const soLuong = Number(x.so_luong ?? 1);
         const donGia = Number(x.don_gia);
         if (!Number.isSafeInteger(soLuong) || soLuong < 1) return loi("Số lượng nhập phải là số nguyên dương.", 400);
         if (!Number.isSafeInteger(donGia) || donGia < 0) return loi("Đơn giá nhập phải là số nguyên không âm.", 400);
+        const laSanPhamMoi = x.san_pham_moi !== undefined && x.san_pham_moi !== null;
+        const coMaSanPham = x.san_pham_id !== undefined && x.san_pham_id !== null && x.san_pham_id !== "";
+        if (laSanPhamMoi === coMaSanPham) return loi("Chọn một sản phẩm có sẵn hoặc cung cấp thông tin sản phẩm mới.", 400);
+        if (laSanPhamMoi && (typeof x.san_pham_moi !== "object" || Array.isArray(x.san_pham_moi))) {
+          return loi("Thông tin sản phẩm mới không hợp lệ.", 400);
+        }
         let sp;
         let khoaSanPham;
-        let laSanPhamMoi = false;
-        if (x.san_pham_moi && typeof x.san_pham_moi === "object") {
+        let taoSanPhamMoi = false;
+        if (laSanPhamMoi) {
           const duLieuMoi = x.san_pham_moi;
-          const ten = String(duLieuMoi.ten || "").trim();
+          const ten = typeof duLieuMoi.ten === "string" ? duLieuMoi.ten.trim() : "";
           const tinhTrang = duLieuMoi.tinh_trang;
           const danhMucId = duLieuMoi.danh_muc_id ? Number(duLieuMoi.danh_muc_id) : null;
           const giaBan = Number(duLieuMoi.gia_ban);
           const baoHanh = Number(duLieuMoi.bao_hanh_thang || 0);
-          if (!ten || !["moi","cu"].includes(tinhTrang)) return loi("Tên và tình trạng sản phẩm mới không hợp lệ.", 400);
+          const tonToiThieu = Number(duLieuMoi.ton_toi_thieu ?? 0);
+          const thuongHieu = duLieuMoi.thuong_hieu ?? "";
+          const thongSo = duLieuMoi.thong_so ?? "";
+          const ghiChu = duLieuMoi.ghi_chu ?? "";
+          if (!ten || ten.length > 200 || !["moi","cu"].includes(tinhTrang)) return loi("Tên và tình trạng sản phẩm mới không hợp lệ.", 400);
           if (!Number.isSafeInteger(giaBan) || giaBan < 0 || !Number.isSafeInteger(baoHanh) || baoHanh < 0) {
             return loi("Giá bán hoặc thời gian bảo hành sản phẩm mới không hợp lệ.", 400);
+          }
+          if (!Number.isSafeInteger(tonToiThieu) || tonToiThieu < 0 ||
+              typeof thuongHieu !== "string" || thuongHieu.length > 120 ||
+              typeof thongSo !== "string" || thongSo.length > 1000 ||
+              typeof ghiChu !== "string" || ghiChu.length > 1000) {
+            return loi("Thông tin sản phẩm mới vượt quá giới hạn hoặc không hợp lệ.", 400);
           }
           if (!Number.isSafeInteger(danhMucId) || danhMucId < 1 ||
               !await env.DB.prepare("SELECT id FROM danh_muc WHERE id=? AND trang_thai='dang_su_dung'").bind(danhMucId).first()) {
             return loi("Vui lòng chọn danh mục đang sử dụng.", 400);
           }
-          khoaSanPham = `new:${itemIndex}`;
+          const danhTinh = JSON.stringify([
+            danhMucId,tinhTrang,chuanHoaTenTimKiem(ten),
+            chuanHoaTenTimKiem(thuongHieu),chuanHoaTenTimKiem(thongSo)
+          ]);
+          if (danhTinhSanPhamMoi.has(danhTinh)) {
+            return loi("Sản phẩm mới này đã có trong phiếu; hãy tăng số lượng ở dòng hiện có.", 400);
+          }
+          danhTinhSanPhamMoi.add(danhTinh);
+          khoaSanPham = `new:${danhTinh}`;
           if (!sanPhamMoi.has(khoaSanPham)) {
-            const trungTen = await env.DB.prepare(
-              `SELECT ma FROM san_pham WHERE lower(trim(ten))=lower(?) AND danh_muc_id=?
-               AND lower(trim(COALESCE(thuong_hieu,'')))=lower(trim(?)) LIMIT 1`
-            ).bind(ten,danhMucId,String(duLieuMoi.thuong_hieu || "")).first();
-            if (trungTen && duLieuMoi.xac_nhan_trung !== true) {
-              return loi(`Sản phẩm tương tự đã tồn tại (${trungTen.ma}); hãy chọn sản phẩm đó hoặc xác nhận tạo riêng.`, 409);
+            const ungVienTrung = await env.DB.prepare(
+              "SELECT ma,ten,thuong_hieu,thong_so FROM san_pham WHERE danh_muc_id=? AND tinh_trang=?"
+            ).bind(danhMucId,tinhTrang).all();
+            const tenDaChuanHoa = chuanHoaTenTimKiem(ten);
+            const thuongHieuDaChuanHoa = chuanHoaTenTimKiem(thuongHieu);
+            const thongSoDaChuanHoa = chuanHoaTenTimKiem(thongSo);
+            const trungTen = (ungVienTrung.results || []).find(item =>
+              chuanHoaTenTimKiem(item.ten) === tenDaChuanHoa &&
+              chuanHoaTenTimKiem(item.thuong_hieu) === thuongHieuDaChuanHoa &&
+              chuanHoaTenTimKiem(item.thong_so) === thongSoDaChuanHoa
+            );
+            if (trungTen) {
+              return loi(`Sản phẩm đã tồn tại (${trungTen.ma}); hãy chọn sản phẩm đó trong danh sách gợi ý.`, 409);
             }
             sp = {
               id:null,ma:null,ten,danh_muc_id:danhMucId,
-              thuong_hieu:String(duLieuMoi.thuong_hieu || "").trim() || null,
+              thuong_hieu:thuongHieu.trim() || null,
               tinh_trang:tinhTrang,ton_kho:0,gia_nhap:0,gia_ban:giaBan,
-              ton_toi_thieu:laySo(duLieuMoi.ton_toi_thieu),
+              ton_toi_thieu:tonToiThieu,
               bao_hanh_thang:baoHanh,
-              thong_so:String(duLieuMoi.thong_so || "").trim() || null,
+              thong_so:thongSo.trim() || null,
               ngoai_hinh:null,
-              ghi_chu:String(duLieuMoi.ghi_chu || "").trim() || null
+              ghi_chu:ghiChu.trim() || null
             };
             const anhKeys = duLieuMoi.anh_object_keys;
             const loiSoLuongAnh = loiSoLuongAnhSanPham(anhKeys);
@@ -685,13 +719,15 @@ async function handle(request, env) {
           } else {
             sp = sanPhamMoi.get(khoaSanPham).san_pham;
           }
-          laSanPhamMoi = true;
+          taoSanPhamMoi = true;
         } else {
-          sp = await env.DB.prepare("SELECT * FROM san_pham WHERE id=?").bind(Number(x.san_pham_id)).first();
+          const productId = Number(x.san_pham_id);
+          if (!Number.isSafeInteger(productId) || productId < 1) return loi("Mã sản phẩm không hợp lệ.", 400);
+          sp = await env.DB.prepare("SELECT * FROM san_pham WHERE id=?").bind(productId).first();
           if (!sp) return loi("Sản phẩm trong phiếu nhập không tồn tại.", 400);
           khoaSanPham = `id:${sp.id}`;
         }
-        const baoHanh = Number(x.bao_hanh_thang ?? (laSanPhamMoi ? sp.bao_hanh_thang : sp.bao_hanh_thang));
+        const baoHanh = Number(x.bao_hanh_thang ?? sp.bao_hanh_thang);
         if (!Number.isSafeInteger(baoHanh) || baoHanh < 0) return loi("Thời gian bảo hành phải là số tháng không âm.", 400);
         const caThe = Array.isArray(x.ca_the) ? x.ca_the : (x.so_seri ? [{ so_seri: x.so_seri }] : []);
         if (caThe.length && caThe.length !== soLuong) return loi("Số sê-ri phải bằng số lượng nhập.", 400);
@@ -699,8 +735,8 @@ async function handle(request, env) {
             (item.so_seri != null && (typeof item.so_seri !== "string" || item.so_seri.length > 100)))) {
           return loi("Số sê-ri không hợp lệ.", 400);
         }
-        if (!sanPhamDaDoc.has(khoaSanPham)) sanPhamDaDoc.set(khoaSanPham,{...sp,la_san_pham_moi:laSanPhamMoi});
-        keHoach.push({x,sp:sanPhamDaDoc.get(khoaSanPham),khoaSanPham,soLuong,donGia,caThe,laSanPhamMoi,baoHanh,itemIndex});
+        if (!sanPhamDaDoc.has(khoaSanPham)) sanPhamDaDoc.set(khoaSanPham,{...sp,la_san_pham_moi:taoSanPhamMoi});
+        keHoach.push({x,sp:sanPhamDaDoc.get(khoaSanPham),khoaSanPham,soLuong,donGia,caThe,laSanPhamMoi:taoSanPhamMoi,baoHanh,itemIndex});
         tongHang += soLuong * donGia;
       }
       const tong = tongHang + chiPhi;
