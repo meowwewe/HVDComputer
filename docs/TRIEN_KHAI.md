@@ -120,3 +120,10 @@ Giữ file backup ngoài repository. Sau deploy, xác nhận Worker và Pages `/
 - Worker Production version: `271c56db-7e86-4c1a-a9ea-356935ae1795`.
 - Pages deployment `9a728719-3e8c-4c25-869b-7bb60ad9a929`, môi trường Production, nhánh `main`, source commit `cae395f`.
 - `https://hdvcomputer.pages.dev/nhap-hang` và API health qua Pages/Worker cùng trả HTTP 200.
+
+#### Cập nhật PDF báo giá và logo (2026-12-03)
+
+- Sau khi chủ dự án duyệt Preview, frontend Pages được triển khai vào Production deployment `7988e7e1-f09c-4c69-be10-84a509917499`, source commit `40db4a6`, môi trường Production, nhánh Pages `main`: https://hdvcomputer.pages.dev.
+- Deploy thủ công từ nhánh `feature/product-intake-optimization`; không merge hoặc push vào GitHub `main`.
+- Thay đổi này chỉ cập nhật frontend. Không deploy Worker, không chạy migration và không ghi dữ liệu D1/R2.
+- Worker/Pages API health, trang `/bao-gia`, logo PNG, PDFMake, VFS fonts và helper PDF đã trả HTTP 200 sau deploy.

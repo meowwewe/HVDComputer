@@ -80,3 +80,10 @@
 - Luồng PDF trên trình duyệt tạo blob `application/pdf` hợp lệ (`%PDF-1.3`), 1 trang, có ánh xạ Unicode nhúng và tên file `Bao-gia-HVDComputer-20261203-155026.pdf`. Một phép thử bố cục với 36 dòng QA tạm thời tạo PDF hợp lệ 3 trang; không có URL ảnh sản phẩm cũng tạo được PDF nhờ ô thay thế. Dữ liệu QA không được lưu.
 - Bộ tự động hóa trình duyệt không phát sự kiện download kể cả với nút thử nghiệm tải đồng bộ; do đó không thể xác nhận tệp đã được ghi vào thư mục tải xuống bằng công cụ này. Chưa kiểm tra trực quan từng trang PDF nhiều trang hoặc in thực tế trên giấy A4.
 - Reload trang báo giá không tái hiện HTTP 409 đã thấy ở phiên kiểm tra trước. Không lưu báo giá, không tạo/sửa dữ liệu D1 hoặc R2 production.
+
+## Triển khai Production PDF báo giá và logo (2026-12-03)
+
+- Chủ dự án đã duyệt triển khai Production.
+- Pages Production deployment `7988e7e1-f09c-4c69-be10-84a509917499`, source commit `40db4a6`, môi trường Production, nhánh Pages `main`: https://hdvcomputer.pages.dev.
+- Chỉ triển khai frontend Pages; không thay đổi Worker, không chạy migration và không ghi dữ liệu D1/R2.
+- `npm test`: đạt 19/19. Pages `/`, `/bao-gia`, `/api/health`, Worker `/api/health`, logo PNG, PDFMake, VFS fonts và helper PDF đều trả HTTP 200; các tài nguyên tĩnh trả đúng MIME type.
