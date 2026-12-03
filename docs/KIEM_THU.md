@@ -27,6 +27,9 @@
 - Pages `https://hdvcomputer.pages.dev/`: HTTP 200; `/api/health` qua proxy Pages: HTTP 200.
 - Tài khoản quản trị được tạo và đăng nhập qua Pages API thành công; `GET /api/tai-khoan` trả đúng hồ sơ; đăng xuất thành công.
 - Secret khởi tạo `SETUP_SECRET` đã xóa sau khi tạo tài khoản.
+- Sau cập nhật: Worker deploy từ commit `97e2e78` (version `b73002df-ddbd-4ae7-81e8-d3ba97d6edf5`); Pages production deploy từ commit `74f8801`.
+- Trang `/san-pham`, `/chi-tiet-san-pham?id=1`, Worker `/api/health` và Pages `/api/health` đều trả HTTP 200. Pages chuyển `.html` thành URL sạch bằng 308; đường dẫn sạch tiếp tục trả 200.
+- Không tạo giao dịch thử trên D1/R2 production.
 
 ## Chưa kiểm thử
 
