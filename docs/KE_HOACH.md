@@ -11,6 +11,6 @@
 | US-007 | Quản lý bảo hành | Đã triển khai | Tra cứu và cập nhật trạng thái |
 | US-008 | Quản lý khách hàng | Đã triển khai | Tạo, tìm kiếm và xem lịch sử |
 | US-009 | Tổng quan kinh doanh | Đã triển khai | Bộ lọc khoảng ngày và chỉ số tổng hợp |
-| US-010 | Upload ảnh lên R2 | Đã triển khai mã | Chưa xác minh với tài nguyên Cloudflare production |
+| US-010 | Upload ảnh lên R2 | Đã deploy | Bucket/binding có; chưa upload ảnh kiểm thử production |
 
-Mã nguồn và kiểm thử cục bộ đã có; cấu hình tài nguyên và deployment Cloudflare đang chờ đăng nhập, D1 ID, Worker URL và xác nhận chi phí. Xem [TRIEN_KHAI.md](./TRIEN_KHAI.md) và [KIEM_THU.md](./KIEM_THU.md).
+Worker, Pages, D1 và R2 đã được cấu hình/deploy; migrations và khởi tạo đăng nhập production đã xác minh. Các nghiệp vụ khác và xuất file trên production vẫn cần kiểm thử thủ công. Xem [TRIEN_KHAI.md](./TRIEN_KHAI.md) và [KIEM_THU.md](./KIEM_THU.md).

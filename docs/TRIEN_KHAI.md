@@ -38,4 +38,9 @@ Tài nguyên HVDComputer được tạo trong tài khoản Cloudflare đã xác 
 4. Pages `hdvcomputer`: `npx wrangler pages deploy . --project-name hdvcomputer` từ `HVDComputer/frontend`.
 5. API proxy Pages trỏ tới URL HTTPS Worker trong `frontend/wrangler.toml`.
 
-Khởi tạo quản trị bằng endpoint một lần sau khi đặt `SETUP_SECRET` bằng `npx wrangler secret put SETUP_SECRET` trong thư mục backend. Dùng mật khẩu mạnh, riêng tư; không sử dụng mật khẩu ghi trong đặc tả đã công khai trong repository. Có thể xóa secret khởi tạo sau khi tạo tài khoản. URL Pages dự kiến là `https://hdvcomputer.pages.dev`.
+Production đã deploy và kiểm tra:
+
+- Trang: https://hdvcomputer.pages.dev
+- API: https://hvdcomputer-api.havandungismeo.workers.dev
+
+Tài khoản quản trị đã khởi tạo và xác minh đăng nhập. Đặc tả trong repository chứa mật khẩu mặc định dạng rõ; mật khẩu đó không được dùng cho production. Mật khẩu production được cấp riêng khi bàn giao, không lưu trong Git. Secret `SETUP_SECRET` đã xóa sau khi khởi tạo.
