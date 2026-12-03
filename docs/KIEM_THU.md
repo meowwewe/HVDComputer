@@ -31,14 +31,23 @@
 - Trang `/san-pham`, `/chi-tiet-san-pham?id=1`, Worker `/api/health` và Pages `/api/health` đều trả HTTP 200. Pages chuyển `.html` thành URL sạch bằng 308; đường dẫn sạch tiếp tục trả 200.
 - Không tạo giao dịch thử trên D1/R2 production.
 
-## Cập nhật 5 nhóm yêu cầu (kiểm thử local)
+## Cập nhật 5 nhóm yêu cầu (kiểm thử local trước production)
 
 - `npm test`: đạt 10/10; `node --check backend/src/index.js`, cú pháp 11 khối inline JavaScript và `git diff --check`: đạt.
 - Áp dụng migrations 0001–0007 trên D1 local biệt lập: thành công. Mô phỏng nâng cấp dữ liệu legacy từ 0001–0006 rồi chạy 0007: tồn sản phẩm 5 được giữ nguyên, backfill 4 chiếc theo lô và 1 cá thể sẵn sàng không bị đếm trùng; dữ liệu phiếu nhập, dòng bán, hai cá thể và thời hạn bảo hành được giữ/khởi tạo đúng.
 - Worker/D1 local: kiểm thử xem trước mã sản phẩm, nhập hàng và retry idempotency, bán theo lô/cá thể, giá bán cũ, hết tồn, trùng sê-ri, xác nhận liên kết khách cùng số điện thoại nhưng khác tên, snapshot bảo hành, lịch sử khách hàng, lịch sử nhập và số liệu Tổng quan; đạt.
 - Trình duyệt local: đăng nhập và tải Tổng quan; màn hình Nhập hàng hiển thị mã tự sinh, bộ lọc/lịch sử; Bán hàng chọn cá thể và hiển thị gợi ý/confirmation khách; Build PC hiển thị đủ 13 danh mục và lọc sản phẩm theo danh mục; chi tiết khách mở được lịch sử đơn/báo giá/bảo hành.
 - CORS được kiểm tra trên response thành công, lỗi 404 và nguồn không được phép; giao diện khách hàng xác nhận chi tiết đã hoạt động sau khi chuẩn hóa header CORS.
-- Chưa có thay đổi nào được áp dụng lên D1/R2 production trong bước kiểm thử này. Production hiện vẫn ở schema migration 0001–0006; migration 0007 và mã cập nhật chỉ triển khai sau khi push và sao lưu D1 thành công.
+- Tại thời điểm kiểm thử local, chưa có thay đổi nào được áp dụng lên D1/R2 production; migration 0007 chỉ được triển khai sau khi push và sao lưu D1 thành công.
+
+## Triển khai production 5 nhóm yêu cầu (2026-12-03)
+
+- Đã export và xác minh backup D1 production trước khi migration; file backup được giữ ngoài repository.
+- Migration 0007 đã áp dụng thành công; Wrangler xác nhận không còn migration chờ. Lần chạy đầu gặp danh mục `FAN` đã tồn tại và được rollback; sửa migration để bỏ qua danh mục trùng, kiểm thử trên SQLite cô lập, push commit `09ed5df`, rồi chạy lại thành công.
+- Worker `hvdcomputer-api` deploy thành công, version `31bb5c6b-32fc-449d-9b51-77edc46f6b18`.
+- Pages deployment ở môi trường Production, nhánh `main`, source commit `09ed5df`; deployment `179b0536-bb4f-4c01-99ee-1e342faf49c1`.
+- Worker và Pages `/api/health` đều HTTP 200. Các trang `/`, `/tong-quan`, `/nhap-hang`, `/ban-hang`, `/bao-gia`, `/khach-hang` đều HTTP 200 sau redirect chuẩn hóa URL.
+- Không tạo giao dịch hoặc dữ liệu kiểm thử trên D1/R2 production.
 
 ## Chưa kiểm thử
 

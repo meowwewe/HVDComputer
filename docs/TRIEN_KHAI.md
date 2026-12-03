@@ -81,3 +81,11 @@ if ($LASTEXITCODE -ne 0) { throw "Pages deploy thất bại." }
 ```
 
 Giữ file backup ngoài repository. Sau deploy, xác nhận Worker và Pages `/api/health`, đăng nhập, Tổng quan, Nhập hàng, Bán hàng, Build PC và Khách hàng. Nếu backup hoặc migration không thành công, dừng trước khi deploy Worker/Pages và không thử chỉnh sửa trực tiếp dữ liệu production.
+
+#### Lần triển khai production (2026-12-03)
+
+- Backup D1 được export và xác minh trước migration, lưu ngoài repository.
+- Migration `0007_lo_hang_va_khach_hang.sql` đã áp dụng; Wrangler xác nhận không còn migration chờ.
+- Worker version: `31bb5c6b-32fc-449d-9b51-77edc46f6b18`.
+- Pages deployment `179b0536-bb4f-4c01-99ee-1e342faf49c1`, môi trường Production, nhánh `main`, source commit `09ed5df`.
+- Worker và Pages `/api/health` cùng trả HTTP 200; các trang Tổng quan, Nhập hàng, Bán hàng, Build PC và Khách hàng đã trả HTTP 200.
