@@ -33,3 +33,10 @@ Các số liệu trên đo từ ảnh tổng hợp tạo trong trình duyệt đ
 - Trên giao diện Preview, chọn ảnh PNG tổng hợp cho thấy trạng thái hoàn tất và dung lượng `43.8 KB → 15.9 KB`; bỏ ảnh xóa preview và lựa chọn, không gửi phiếu nhập.
 - Kiểm tra chọn đủ 5 ảnh: cả 5 ảnh được xử lý tuần tự, hiển thị dung lượng riêng; thêm vào bản nháp hiển thị đủ 5 ảnh. Bỏ dòng nháp dọn lựa chọn về 0; không gửi phiếu nhập.
 - Đã tải thử WebP tổng hợp 1,610 B lên Worker Preview; R2 trả lại `image/webp` cùng 1,610 B. Xóa ảnh tạm thành công; request GET không dùng cache trả 404 sau khi xóa. Không tạo/cập nhật sản phẩm thử.
+
+## Production
+
+- Pages: `https://hdvcomputer.pages.dev`; deployment `https://fce4a648.hdvcomputer.pages.dev`.
+- Worker `hvdcomputer-api`: version `68b60372-bc87-4a30-aa22-d3ecbabe0d82`.
+- `/api/health`, trang Nhập hàng và helper ảnh đều trả HTTP 200; helper Production chứa giới hạn đầu vào 10 MiB và đầu ra 500 KiB.
+- Không chạy migration, không tạo dữ liệu thử Production và không sửa ảnh lịch sử.
