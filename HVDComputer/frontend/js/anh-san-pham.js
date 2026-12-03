@@ -1,6 +1,11 @@
 (function(){
-  const MAX_IMAGE_BYTES=5*1024*1024,MAX_EDGE=1600,TARGET_IMAGE_BYTES=400*1024;
-  const MIME_EXTENSIONS={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
+  const MAX_IMAGE_BYTES=10*1024*1024;
+  const MAX_OUTPUT_BYTES=500*1024;
+  const MAX_EDGE=1200;
+  const MAX_PIXELS=40000000;
+  const QUALITIES=[0.8,0.75,0.7,0.65,0.6];
+  const OUTPUT_EDGES=[1200,1080,960,840,720,600,480,360,320];
+  const IMAGE_MIMES=new Set(["image/jpeg","image/png","image/webp"]);
 
   function dinhDangDungLuong(bytes){
     if(bytes<1024)return `${bytes} B`;
@@ -31,20 +36,19 @@
   function taoCanvas(anh,width,height){
     const canvas=document.createElement("canvas");
     canvas.width=width;canvas.height=height;
-    const context=canvas.getContext("2d",{willReadFrequently:true});
+    const context=canvas.getContext("2d");
     if(!context)throw new Error("Trình duyệt không thể xử lý ảnh này.");
     context.drawImage(anh,0,0,width,height);
-    return{canvas,context};
+    return canvas;
   }
-  function coKenhTrong(context,width,height){
-    const pixels=context.getImageData(0,0,width,height).data;
-    for(let i=3;i<pixels.length;i+=4)if(pixels[i]!==255)return true;
-    return false;
-  }
-  function taoBlob(canvas,mime,quality){
+  function taoBlob(canvas,quality){
     return new Promise((resolve,reject)=>{
       try{
-        canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Không thể nén ảnh bằng trình duyệt.")),mime,quality);
+        canvas.toBlob(blob=>{
+          if(!blob||blob.size===0)return reject(new Error("Không thể nén ảnh bằng trình duyệt."));
+          if(blob.type!=="image/webp")return reject(new Error("Trình duyệt không hỗ trợ mã hóa WebP."));
+          resolve(blob);
+        },"image/webp",quality);
       }catch(error){reject(new Error("Không thể nén ảnh bằng trình duyệt."))}
     });
   }
@@ -52,11 +56,15 @@
     const scale=Math.min(1,canh/Math.max(width,height));
     return{width:Math.max(1,Math.round(width*scale)),height:Math.max(1,Math.round(height*scale))};
   }
+  function taoTepWebP(blob,file){
+    const baseName=file.name.replace(/\.[^.]+$/,"")||"san-pham";
+    return new File([blob],`${baseName}.webp`,{type:"image/webp",lastModified:file.lastModified});
+  }
   async function xuLyTep(file){
     if(!(file instanceof File)||file.size===0)throw new Error("Tệp ảnh rỗng hoặc không hợp lệ.");
-    if(file.size>MAX_IMAGE_BYTES)throw new Error("Ảnh gốc vượt quá giới hạn 5 MB.");
+    if(file.size>MAX_IMAGE_BYTES)throw new Error("Ảnh gốc vượt quá giới hạn 10 MiB.");
     const header=new Uint8Array(await file.slice(0,12).arrayBuffer()),mime=nhanDangMIME(header);
-    if(!mime||!(mime in MIME_EXTENSIONS)||(file.type&&file.type!==mime)){
+    if(!mime||!IMAGE_MIMES.has(mime)||(file.type&&file.type!==mime)){
       throw new Error("Nội dung tệp không phải ảnh JPEG, PNG hoặc WebP hợp lệ.");
     }
     let anh;
@@ -65,49 +73,44 @@
     }
     try{
       const width=Number(anh.width||anh.naturalWidth),height=Number(anh.height||anh.naturalHeight);
-      if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width*height>80000000){
-        throw new Error("Kích thước ảnh không hợp lệ hoặc vượt quá 80 megapixel.");
+      if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width*height>MAX_PIXELS){
+        throw new Error("Kích thước ảnh không hợp lệ hoặc vượt quá 40 megapixel.");
       }
-      const dimensions=[];
-      for(const edge of [MAX_EDGE,1400,1200,1000]){
+      if(mime==="image/webp"&&width<=MAX_EDGE&&height<=MAX_EDGE&&file.size<=MAX_OUTPUT_BYTES){
+        const output=/\.webp$/i.test(file.name)?file:taoTepWebP(file,file);
+        return{
+          original:file,file:output,originalSize:file.size,outputSize:output.size,
+          mimeType:"image/webp",width,height,optimized:output!==file
+        };
+      }
+
+      const sizes=[];
+      for(const edge of OUTPUT_EDGES){
         const size=kichThuocTheoCanh(width,height,edge);
-        if(!dimensions.some(item=>item.width===size.width&&item.height===size.height))dimensions.push(size);
+        if(!sizes.some(item=>item.width===size.width&&item.height===size.height))sizes.push(size);
       }
-      const first=taoCanvas(anh,dimensions[0].width,dimensions[0].height);
-      let alpha=mime!=="image/jpeg"&&coKenhTrong(first.context,dimensions[0].width,dimensions[0].height);
-      let mimeOutput="image/webp",best=null,target=null;
-      const qualities=mimeOutput==="image/png"?[0.82]:[0.82,0.76,0.70];
-      for(const size of dimensions){
-        const drawn=size===dimensions[0]?first:taoCanvas(anh,size.width,size.height);
-        const attempts=mimeOutput==="image/png"?[0.82]:qualities;
-        for(const quality of attempts){
-          let blob=await taoBlob(drawn.canvas,mimeOutput,quality);
-          if(blob.type!==mimeOutput){
-            mimeOutput=alpha?"image/png":"image/jpeg";
-            blob=await taoBlob(drawn.canvas,mimeOutput,mimeOutput==="image/jpeg"?quality:undefined);
-          }
-          if(blob.type!==mimeOutput)throw new Error("Trình duyệt không hỗ trợ nén ảnh an toàn.");
-          if(blob.size<=MAX_IMAGE_BYTES&&!best){
-            best={blob,mime:mimeOutput,size};
-          }
-          if(blob.size<=TARGET_IMAGE_BYTES){target={blob,mime:mimeOutput,size};break}
+      const initial=sizes[0];
+      for(const quality of QUALITIES){
+        const blob=await taoBlob(taoCanvas(anh,initial.width,initial.height),quality);
+        if(blob.size<=MAX_OUTPUT_BYTES){
+          const output=taoTepWebP(blob,file);
+          return{
+            original:file,file:output,originalSize:file.size,outputSize:output.size,
+            mimeType:"image/webp",width:initial.width,height:initial.height,optimized:true
+          };
         }
-        if(target)break;
       }
-      const chosen=target||best;
-      if(!chosen)throw new Error("Không thể nén ảnh xuống dưới giới hạn 5 MB. Hãy chọn ảnh khác.");
-      let output;
-      if(width<=MAX_EDGE&&file.type===mime&&file.size<=chosen.blob.size){
-        output=file;
-      }else{
-        const baseName=file.name.replace(/\.[^.]+$/,"")||"san-pham";
-        output=new File([chosen.blob],`${baseName}.${MIME_EXTENSIONS[chosen.mime]}`,{type:chosen.mime,lastModified:file.lastModified});
+      for(const size of sizes.slice(1)){
+        const blob=await taoBlob(taoCanvas(anh,size.width,size.height),0.6);
+        if(blob.size<=MAX_OUTPUT_BYTES){
+          const output=taoTepWebP(blob,file);
+          return{
+            original:file,file:output,originalSize:file.size,outputSize:output.size,
+            mimeType:"image/webp",width:size.width,height:size.height,optimized:true
+          };
+        }
       }
-      return{
-        original:file,file:output,originalSize:file.size,outputSize:output.size,
-        mimeType:output.type,width:chosen.size.width,height:chosen.size.height,
-        optimized:output!==file
-      };
+      throw new Error("Không thể nén ảnh xuống dưới 500 KiB. Hãy chọn ảnh khác.");
     }catch(error){
       if(error instanceof Error)throw error;
       throw new Error("Không thể xử lý ảnh đã chọn.");
@@ -116,5 +119,5 @@
     }
   }
 
-  window.HVD_ANH_SAN_PHAM={xuLyTep,dinhDangDungLuong,MAX_IMAGE_BYTES};
+  window.HVD_ANH_SAN_PHAM={xuLyTep,dinhDangDungLuong,MAX_IMAGE_BYTES,MAX_OUTPUT_BYTES};
 })();

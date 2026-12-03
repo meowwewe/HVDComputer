@@ -66,7 +66,7 @@ HVD_CHUNG.khung("Nhập hàng",`
       <span>Ảnh sản phẩm</span>
       <input id="anhSanPham" type="file" accept="image/jpeg,image/png,image/webp" multiple>
       <label id="chonAnhSanPham" for="anhSanPham" class="nut phu">Chọn ảnh sản phẩm</label>
-      <small id="anhHuongDan">Ảnh được kiểm tra và nén trước khi tải lên. Sản phẩm mới cần từ 1 đến 5 ảnh.</small>
+      <small id="anhHuongDan">Mỗi ảnh gốc tối đa 10 MiB; ảnh được nén thành WebP tối đa 500 KiB trước khi tải lên. Sản phẩm mới cần từ 1 đến 5 ảnh.</small>
       <span id="tenAnh" class="trang-thai-tai">Chưa chọn ảnh</span><span id="anhDem" class="nhan">0 / 5 ảnh</span>
       <p id="anhXuLyStatus" role="status" aria-live="polite"></p>
       <div id="anhXemTruoc" class="anh-xem-truoc" aria-label="Ảnh xem trước đã nén"></div>
@@ -94,7 +94,7 @@ HVD_CHUNG.khung("Nhập hàng",`
 <dialog id="suaAnhSanPham" class="card">
   <button id="huySuaAnh" class="nut phu" type="button">Đóng</button>
   <h2>Sửa ảnh sản phẩm</h2>
-  <p>Chọn từ 1 đến 5 ảnh sản phẩm</p>
+  <p>Chọn từ 1 đến 5 ảnh; tối đa 10 MiB mỗi ảnh gốc. Ảnh sẽ được nén thành WebP tối đa 500 KiB.</p>
   <div class="truong-anh"><input id="anhSanPhamSua" type="file" accept="image/jpeg,image/png,image/webp" multiple><label for="anhSanPhamSua" class="nut phu">Chọn ảnh sản phẩm</label></div>
   <p id="editImageStatus" class="trang-thai-tai" role="status" aria-live="polite"></p>
   <div id="anhXemTruocSua" class="anh-xem-truoc" aria-label="Ảnh xem trước"></div>
@@ -168,13 +168,18 @@ async function kiemTraAnh(kind,files){
   const status=document.querySelector(kind==="form"?"#anhXuLyStatus":"#editImageStatus");
   if(files.length>5){imageProcessing[kind]=false;ganAnh(kind,previous);if(status)status.textContent="";HVD_CHUNG.thongBao("Chọn tối đa 5 ảnh sản phẩm.",true);return}
   if(files.some(file=>file.size>HVD_ANH_SAN_PHAM.MAX_IMAGE_BYTES)){
-    imageProcessing[kind]=false;ganAnh(kind,previous);if(status)status.textContent="";HVD_CHUNG.thongBao("Mỗi ảnh gốc không được vượt quá 5 MB.",true);return;
+    imageProcessing[kind]=false;ganAnh(kind,previous);if(status)status.textContent="";HVD_CHUNG.thongBao("Mỗi ảnh gốc không được vượt quá 10 MiB.",true);return;
   }
   imageProcessing[kind]=files.length>0;
-  if(status)status.textContent=files.length?"Đang kiểm tra và nén ảnh…":"";
+  if(status)status.textContent=files.length?`Đang kiểm tra và nén ${files.length} ảnh…`:"";
   capNhatKhoaAnh();
   try{
-    const processed=await Promise.all(files.map(file=>HVD_ANH_SAN_PHAM.xuLyTep(file)));
+    const processed=[];
+    for(const [index,file] of files.entries()){
+      if(version!==imageSelectionVersion[kind])return;
+      if(status)status.textContent=`Đang nén ảnh ${index+1}/${files.length}…`;
+      processed.push(await HVD_ANH_SAN_PHAM.xuLyTep(file));
+    }
     if(version!==imageSelectionVersion[kind])return;
     ganAnh(kind,processed);
     if(status)status.textContent=processed.length?`Đã xử lý ${processed.length} ảnh; dung lượng trước/sau được hiển thị dưới từng ảnh.`:"";
@@ -292,7 +297,7 @@ function capNhatSanPhamDuocChon(){
   imageLabel.setAttribute("aria-disabled",String(isExisting));
   document.querySelector("#anhHuongDan").textContent=isExisting
     ?(item.anh_dai_dien?"Sản phẩm đã có ảnh; không cần tải lại.":"Sản phẩm có sẵn; không bắt buộc tải ảnh.")
-    :"Ảnh được nén trước khi tải lên. Sản phẩm mới cần từ 1 đến 5 ảnh.";
+    :"Ảnh gốc tối đa 10 MiB; được nén thành WebP tối đa 500 KiB. Sản phẩm mới cần từ 1 đến 5 ảnh.";
   if(isExisting){
     if(imageSelections.form.length)datAnh("form",[]);
     document.querySelector("#tenAnh").textContent=item.anh_dai_dien?"Ảnh đã có trên sản phẩm":"Không cần tải ảnh cho sản phẩm có sẵn";
@@ -351,7 +356,7 @@ async function themDong(){
       HVD_CHUNG.thongBao("Kiểm tra tên, danh mục, giá bán và thông tin sản phẩm mới.",true);return;
     }
     if(!files.length){HVD_CHUNG.thongBao("Vui lòng chọn ít nhất 1 ảnh sản phẩm",true);return}
-    if(files.length>5||files.some(record=>!["image/jpeg","image/png","image/webp"].includes(record.file.type)||record.file.size>HVD_ANH_SAN_PHAM.MAX_IMAGE_BYTES)){HVD_CHUNG.thongBao("Chọn từ 1 đến 5 ảnh JPEG, PNG hoặc WebP đã xử lý, mỗi ảnh không quá 5 MB.",true);return}
+    if(files.length>5||files.some(record=>record.file.type!=="image/webp"||record.file.size>HVD_ANH_SAN_PHAM.MAX_OUTPUT_BYTES)){HVD_CHUNG.thongBao("Chọn từ 1 đến 5 ảnh WebP đã nén, mỗi ảnh không quá 500 KiB.",true);return}
     if(!document.querySelector("#danhMucMoi").value){HVD_CHUNG.thongBao("Chọn danh mục đang sử dụng.",true);return}
     const tinhTrang=document.querySelector("#tinhTrang").value;
     if(!["moi","cu"].includes(tinhTrang)){HVD_CHUNG.thongBao("Chọn tình trạng hàng mới hoặc hàng cũ.",true);return}
@@ -400,13 +405,17 @@ async function taiAnhChoDong(item){
   const product=item.san_pham_moi;if(!product)return;
   const files=product.tep||[];
   if(!files.length)throw new Error("Vui lòng chọn ít nhất 1 ảnh sản phẩm");
-  if(files.length>5||files.some(record=>!["image/jpeg","image/png","image/webp"].includes(record.file.type)||record.file.size>HVD_ANH_SAN_PHAM.MAX_IMAGE_BYTES)){
-    throw new Error("Chọn từ 1 đến 5 ảnh đã nén, mỗi ảnh không quá 5 MB.");
+  if(files.length>5||files.some(record=>record.file.type!=="image/webp"||record.file.size>HVD_ANH_SAN_PHAM.MAX_OUTPUT_BYTES)){
+    throw new Error("Chọn từ 1 đến 5 ảnh WebP đã nén, mỗi ảnh không quá 500 KiB.");
   }
   product.anh_object_keys=Array.isArray(product.anh_object_keys)?product.anh_object_keys:[];
   if(product.anh_object_keys.length)return;
   product.anh_ids=[];
-  for(const record of files){const result=await HVD_API.upload("/api/hinh-anh?loai=san-pham",record.file);product.anh_object_keys.push(result.object_key);product.anh_ids.push(result.id)}
+  for(const [index,record] of files.entries()){
+    document.querySelector("#anhXuLyStatus").textContent=`Đang tải ảnh WebP ${index+1}/${files.length}…`;
+    const result=await HVD_API.upload("/api/hinh-anh?loai=san-pham",record.file);
+    product.anh_object_keys.push(result.object_key);product.anh_ids.push(result.id);
+  }
 }
 async function chiTiet(id){
   try{

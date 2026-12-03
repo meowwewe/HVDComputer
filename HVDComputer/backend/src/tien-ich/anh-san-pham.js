@@ -1,11 +1,45 @@
+export const MAX_PRODUCT_IMAGE_BYTES = 500 * 1024;
+export const MAX_PRODUCT_IMAGES = 5;
+
 export function loiSoLuongAnhSanPham(anhKeys) {
   if (!Array.isArray(anhKeys) || anhKeys.length === 0) {
     return "Vui lòng chọn ít nhất 1 ảnh sản phẩm";
   }
-  if (anhKeys.length > 5) {
+  if (anhKeys.length > MAX_PRODUCT_IMAGES) {
     return "Chỉ được chọn tối đa 5 ảnh sản phẩm.";
   }
   return null;
+}
+
+export async function docNoiDungAnhGioiHan(request, maxBytes) {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) {
+    throw new TypeError("Giới hạn dung lượng ảnh không hợp lệ.");
+  }
+  const reader = request.body?.getReader();
+  if (!reader) return new Uint8Array();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const data = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    data.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return data;
 }
 
 export function loaiAnhSanPhamTuBytes(data) {

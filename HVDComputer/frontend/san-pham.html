@@ -250,17 +250,25 @@ document.querySelector("#xuatExcel").onclick=async()=>{
   }catch(error){HVD_CHUNG.thongBao(error.message,true)}finally{button.disabled=false}
 };
 let productEditImages=[],removedProductImages=new Set(),pendingEditImages=[],pendingEditImageUrls=[],processingProductImages=false,savingProductEdit=false,editImageSelectionVersion=0;
-function thuHoiAnhSua(){
+async function thuHoiAnhSua(){
   editImageSelectionVersion++;processingProductImages=false;
+  const temporaryImages=pendingEditImages.filter(record=>record.uploaded).map(record=>record.uploaded.id);
+  pendingEditImages=[];
   for(const url of pendingEditImageUrls)URL.revokeObjectURL(url);
-  pendingEditImageUrls=[];pendingEditImages=[];
+  pendingEditImageUrls=[];
   document.querySelector("#editImageFiles").value="";
   document.querySelector("#editImagePreview").replaceChildren();
   document.querySelector("#editImageStatus").textContent="";
+  const failures=[];
+  for(const imageId of temporaryImages){
+    try{await HVD_API.delete(`/api/hinh-anh/${imageId}?anh_tam=1`)}
+    catch(error){if(error.status!==404&&error.status!==409)failures.push(error.message)}
+  }
+  if(failures.length)HVD_CHUNG.thongBao("Không dọn được ảnh tạm: "+failures.join("; "),true);
 }
 async function moSua(id){
   try{
-    thuHoiAnhSua();
+    await thuHoiAnhSua();
     const [item,categories]=await Promise.all([HVD_API.get(`/api/san-pham/${id}`),HVD_API.get("/api/danh-muc")]);
     const form=document.querySelector("#formEditProduct");
     form.elements.id.value=item.id;
@@ -286,19 +294,27 @@ function veAnhMoi(){
   const target=document.querySelector("#editImagePreview");
   target.replaceChildren();
   pendingEditImages.forEach((record,index)=>{
-    if(record.uploaded)return;
     const item=document.createElement("figure"),image=document.createElement("img"),size=document.createElement("small"),remove=document.createElement("button");
     const url=URL.createObjectURL(record.file);pendingEditImageUrls.push(url);
     image.src=url;image.alt=`Ảnh sản phẩm đã nén ${index+1}`;
-    size.textContent=`${HVD_ANH_SAN_PHAM.dinhDangDungLuong(record.originalSize)} → ${HVD_ANH_SAN_PHAM.dinhDangDungLuong(record.outputSize)}`;
+    size.textContent=`${HVD_ANH_SAN_PHAM.dinhDangDungLuong(record.originalSize)} → ${HVD_ANH_SAN_PHAM.dinhDangDungLuong(record.outputSize)}${record.uploaded?" · đã tải tạm":""}`;
     remove.type="button";remove.className="nut phu";remove.textContent="Bỏ ảnh";
     remove.onclick=()=>boTepAnhSua(index);
     item.className="anh-muc";item.append(image,size,remove);target.append(item);
   });
 }
-function boTepAnhSua(index){
+async function boTepAnhSua(index){
   const [record]=pendingEditImages.splice(index,1);
-  if(record?.uploaded)removedProductImages.add(record.uploaded.id);
+  if(record?.uploaded){
+    try{await HVD_API.delete(`/api/hinh-anh/${record.uploaded.id}?anh_tam=1`)}
+    catch(error){
+      if(error.status!==404){
+        pendingEditImages.splice(index,0,record);
+        HVD_CHUNG.thongBao("Không thể dọn ảnh tạm: "+error.message,true);
+        return;
+      }
+    }
+  }
   renderEditImages();veAnhMoi();kiemTraSoAnhMoi();
 }
 async function chonAnhSua(event){
@@ -306,16 +322,21 @@ async function chonAnhSua(event){
   const files=Array.from(event.currentTarget.files||[]);
   if(!files.length)return;
   const kept=productEditImages.filter(image=>!removedProductImages.has(image.id)).length;
-  const pending=pendingEditImages.filter(record=>!record.uploaded);
+  const pending=pendingEditImages.slice();
   if(kept+pending.length+files.length>5){
     document.querySelector("#editImageStatus").textContent="Tổng số ảnh không được vượt quá 5.";
     event.currentTarget.value="";return;
   }
   event.currentTarget.value="";
   const version=++editImageSelectionVersion;
-  processingProductImages=true;document.querySelector("#editImageStatus").textContent="Đang kiểm tra và nén ảnh…";kiemTraSoAnhMoi();
+  processingProductImages=true;document.querySelector("#editImageStatus").textContent=`Đang kiểm tra và nén ${files.length} ảnh…`;kiemTraSoAnhMoi();
   try{
-    const processed=await Promise.all(files.map(file=>HVD_ANH_SAN_PHAM.xuLyTep(file)));
+    const processed=[];
+    for(const [index,file] of files.entries()){
+      if(version!==editImageSelectionVersion)return;
+      document.querySelector("#editImageStatus").textContent=`Đang nén ảnh ${index+1}/${files.length}…`;
+      processed.push(await HVD_ANH_SAN_PHAM.xuLyTep(file));
+    }
     if(version!==editImageSelectionVersion)return;
     pendingEditImages=[...pending,...processed];veAnhMoi();
     document.querySelector("#editImageStatus").textContent=`Đã xử lý ${processed.length} ảnh; dung lượng trước/sau được hiển thị dưới từng ảnh.`;
@@ -329,7 +350,7 @@ async function chonAnhSua(event){
   }
 }
 function kiemTraSoAnhMoi(){
-  const selected=pendingEditImages.filter(record=>!record.uploaded).length;
+  const selected=pendingEditImages.length;
   const kept=productEditImages.filter(image=>!removedProductImages.has(image.id)).length;
   const valid=kept+selected<=5&&!processingProductImages&&!savingProductEdit;
   document.querySelector("#editImageFiles").disabled=processingProductImages||savingProductEdit;
@@ -338,14 +359,14 @@ function kiemTraSoAnhMoi(){
   document.querySelector("#editImageHelp").textContent=processingProductImages
     ?"Đang xử lý ảnh; chưa thể lưu sản phẩm."
     :savingProductEdit?"Đang lưu sản phẩm; vui lòng đợi hoàn tất."
-    :valid?"Có thể thêm tối đa 5 ảnh. Ảnh hiện tại chỉ bị gỡ sau khi lưu.":"Tổng số ảnh không được vượt quá 5.";
+    :valid?"Tối đa 5 ảnh; ảnh gốc tối đa 10 MiB và sẽ được nén thành WebP tối đa 500 KiB. Ảnh cũ chỉ bị gỡ sau khi lưu thành công.":"Tổng số ảnh không được vượt quá 5.";
   document.querySelector("#saveProduct").disabled=!valid;
   return valid;
 }
 document.querySelector("#editImageFiles").onchange=chonAnhSua;
 document.querySelector("#cancelEditProduct").onclick=()=>{if(!savingProductEdit)document.querySelector("#editProduct").close()};
 document.querySelector("#editProduct").addEventListener("cancel",event=>{if(savingProductEdit)event.preventDefault()});
-document.querySelector("#editProduct").onclose=thuHoiAnhSua;
+document.querySelector("#editProduct").onclose=()=>{void thuHoiAnhSua()};
 document.querySelector("#formEditProduct").onsubmit=async event=>{
   event.preventDefault();
   if(processingProductImages)return;
@@ -358,25 +379,60 @@ document.querySelector("#formEditProduct").onsubmit=async event=>{
   savingProductEdit=true;
   form.querySelectorAll("input,select,textarea,button").forEach(control=>{control.disabled=true});
   kiemTraSoAnhMoi();document.querySelector("#editProductError").textContent="Đang lưu sản phẩm…";
-  const imageWarnings=[];
+  const imageWarnings=[],uploadedThisAttempt=[];
   try{
-    await HVD_API.put(`/api/san-pham/${id}`,data);
     for(const record of pendingEditImages){
       if(record.uploaded)continue;
-      const image=await HVD_API.upload(`/api/hinh-anh?loai=san-pham&san_pham_id=${id}`,record.file);
-      record.uploaded=image;productEditImages.push(image);renderEditImages();veAnhMoi();
+      document.querySelector("#editProductError").textContent=`Đang tải ảnh WebP ${uploadedThisAttempt.length+1}/${pendingEditImages.length}…`;
+      const image=await HVD_API.upload("/api/hinh-anh?loai=san-pham",record.file);
+      record.uploaded=image;uploadedThisAttempt.push(record);veAnhMoi();
     }
-    for(const imageId of removedProductImages){
-      const result=await HVD_API.delete(`/api/hinh-anh/${imageId}?go_bo_san_pham=1`);
-      if(result.canh_bao)imageWarnings.push(result.canh_bao);
-      productEditImages=productEditImages.filter(image=>image.id!==imageId);removedProductImages.delete(imageId);renderEditImages();
-    }
+    const newImageIds=pendingEditImages.filter(record=>record.uploaded).map(record=>record.uploaded.id);
+    const removedImageIds=[...removedProductImages];
+    const result=await HVD_API.put(`/api/san-pham/${id}`,{
+      ...data,hinh_anh_them:newImageIds,hinh_anh_go:removedImageIds
+    });
+    if(result.canh_bao)imageWarnings.push(result.canh_bao);
+    productEditImages=productEditImages.filter(image=>!removedProductImages.has(image.id));
+    productEditImages.push(...pendingEditImages.filter(record=>record.uploaded).map(record=>record.uploaded));
+    pendingEditImages=[];removedProductImages.clear();renderEditImages();veAnhMoi();
     savingProductEdit=false;document.querySelector("#editProduct").close();
     HVD_CHUNG.thongBao(imageWarnings[0]||"Đã lưu thay đổi sản phẩm",imageWarnings.length>0);
     await Promise.all([tai(),taiThongKe()]);
   }catch(error){
-    document.querySelector("#editProductError").textContent="Không thể hoàn tất cập nhật: "+error.message;
-    HVD_CHUNG.thongBao(error.message,true);
+    const requestedNewIds=pendingEditImages.filter(record=>record.uploaded).map(record=>record.uploaded.id);
+    const requestedRemovedIds=[...removedProductImages];
+    let latest=null;
+    let verificationWarning="";
+    if(requestedNewIds.length||requestedRemovedIds.length){
+      try{latest=await HVD_API.get(`/api/san-pham/${id}`)}
+      catch(refreshError){verificationWarning="Không thể xác minh trạng thái ảnh sau lỗi kết nối: "+refreshError.message}
+    }
+    const latestIds=new Set((latest?.hinh_anh||[]).map(image=>Number(image.id)));
+    const imageChangesCommitted=Boolean(latest&&(requestedNewIds.length||requestedRemovedIds.length)&&
+      requestedNewIds.every(imageId=>latestIds.has(Number(imageId)))&&
+      requestedRemovedIds.every(imageId=>!latestIds.has(Number(imageId))));
+    if(imageChangesCommitted){
+      productEditImages=latest.hinh_anh||[];pendingEditImages=[];removedProductImages.clear();
+      renderEditImages();veAnhMoi();savingProductEdit=false;document.querySelector("#editProduct").close();
+      HVD_CHUNG.thongBao("Đã lưu thay đổi sản phẩm",false);
+      await Promise.all([tai(),taiThongKe()]);
+    }else{
+      document.querySelector("#editProductError").textContent="Không thể hoàn tất cập nhật: "+error.message;
+      HVD_CHUNG.thongBao(error.message,true);
+      const cleanupFailures=[];
+      for(const record of uploadedThisAttempt){
+        try{
+          await HVD_API.delete(`/api/hinh-anh/${record.uploaded.id}?anh_tam=1`);
+          record.uploaded=null;
+        }catch(cleanupError){
+          if(cleanupError.status===404)record.uploaded=null;
+          else if(cleanupError.status!==409)cleanupFailures.push(cleanupError.message);
+        }
+      }
+      if(verificationWarning)HVD_CHUNG.thongBao(verificationWarning,true);
+      if(cleanupFailures.length)HVD_CHUNG.thongBao("Không dọn được một số ảnh tạm: "+cleanupFailures.join("; "),true);
+    }
   }finally{
     savingProductEdit=false;
     form.querySelectorAll("input,select,textarea,button").forEach(control=>{control.disabled=false});

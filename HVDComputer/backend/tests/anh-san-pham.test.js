@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loiSoLuongAnhSanPham, loaiAnhSanPhamTuBytes } from "../src/tien-ich/anh-san-pham.js";
+import {
+  docNoiDungAnhGioiHan,
+  loiSoLuongAnhSanPham,
+  loaiAnhSanPhamTuBytes,
+  MAX_PRODUCT_IMAGE_BYTES
+} from "../src/tien-ich/anh-san-pham.js";
 
 test("chỉ chấp nhận từ 1 đến 5 ảnh sản phẩm", () => {
   assert.equal(loiSoLuongAnhSanPham([]), "Vui lòng chọn ít nhất 1 ảnh sản phẩm");
@@ -18,4 +23,22 @@ test("nhận diện MIME ảnh từ chữ ký byte đầy đủ", () => {
   assert.equal(loaiAnhSanPhamTuBytes(new Uint8Array([0x89,0x50,0x4e,0x47])), null);
   assert.equal(loaiAnhSanPhamTuBytes(new Uint8Array([0xff,0xd8,0xff,0x00])), null);
   assert.equal(loaiAnhSanPhamTuBytes(new TextEncoder().encode("RIFFxxxxJPEG")), null);
+});
+
+test("đọc nội dung ảnh có giới hạn byte thực tế", async () => {
+  const exactLimit = new Uint8Array(MAX_PRODUCT_IMAGE_BYTES);
+  const accepted = await docNoiDungAnhGioiHan(
+    new Request("https://worker.test/upload", { method: "POST", body: exactLimit }),
+    MAX_PRODUCT_IMAGE_BYTES
+  );
+  assert.equal(accepted.byteLength, MAX_PRODUCT_IMAGE_BYTES);
+
+  const rejected = await docNoiDungAnhGioiHan(
+    new Request("https://worker.test/upload", {
+      method: "POST",
+      body: new Uint8Array(MAX_PRODUCT_IMAGE_BYTES + 1)
+    }),
+    MAX_PRODUCT_IMAGE_BYTES
+  );
+  assert.equal(rejected, null);
 });
