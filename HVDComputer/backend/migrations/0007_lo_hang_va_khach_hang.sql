@@ -68,5 +68,5 @@ SELECT 'san_pham',COALESCE(MAX(CASE WHEN ma GLOB 'SP[0-9]*' THEN CAST(substr(ma,
 FROM san_pham;
 
 INSERT INTO danh_muc(ten,thu_tu)
-SELECT 'FAN',COALESCE(MAX(thu_tu),0)+1 FROM danh_muc
+SELECT 'FAN',COALESCE((SELECT MAX(thu_tu) FROM danh_muc),0)+1
 WHERE NOT EXISTS(SELECT 1 FROM danh_muc WHERE lower(trim(ten))='fan');
