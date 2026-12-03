@@ -36,22 +36,6 @@
     return docDataUrl(blob);
   }
 
-  async function taiAnhSanPham(url){
-    const blob=await taiTep(url);
-    if(!["image/jpeg","image/png","image/webp"].includes(blob.type))throw new Error("Ảnh sản phẩm không đúng định dạng hỗ trợ.");
-    const objectUrl=URL.createObjectURL(blob),image=new Image();
-    try{
-      image.src=objectUrl;
-      await image.decode();
-      const canvas=document.createElement("canvas");
-      canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
-      const context=canvas.getContext("2d");
-      if(!context)throw new Error("Không thể xử lý ảnh sản phẩm.");
-      context.drawImage(image,0,0);
-      return canvas.toDataURL("image/png");
-    }finally{URL.revokeObjectURL(objectUrl)}
-  }
-
   function tenTep(ma){
     const parts=new Intl.DateTimeFormat("en-CA",{
       timeZone:"Asia/Ho_Chi_Minh",year:"numeric",month:"2-digit",day:"2-digit",
@@ -79,8 +63,6 @@
     }
     const rows=[[
       {text:"STT",style:"tieuDeBang"},
-      {text:"Mã SP",style:"tieuDeBang"},
-      {text:"Hình ảnh",style:"tieuDeBang"},
       {text:"Tên sản phẩm",style:"tieuDeBang"},
       {text:"Bảo hành",style:"tieuDeBang"},
       {text:"Số lượng",style:"tieuDeBang"},
@@ -93,9 +75,6 @@
       if(item.tinhTrang)productName.push({text:String(item.tinhTrang),style:"chiTietSanPham"});
       rows.push([
         {text:String(index+1),alignment:"center"},
-        {text:String(item.ma||"—"),alignment:"center",fontSize:7},
-        item.anhData?{image:item.anhData,fit:[38,38],alignment:"center",margin:[2,2,2,2]}:
-          {text:"Không có ảnh",alignment:"center",fontSize:6,color:"#64748B"},
         {stack:productName},
         {text:`${item.baoHanh} tháng`,alignment:"center"},
         {text:new Intl.NumberFormat("vi-VN").format(item.soLuong),alignment:"center"},
@@ -146,7 +125,7 @@
           margin:[0,0,0,10]
         },
         {
-          table:{headerRows:1,dontBreakRows:true,keepWithHeaderRows:1,widths:[24,48,48,"*",48,42,73,76],body:rows},
+          table:{headerRows:1,dontBreakRows:true,keepWithHeaderRows:1,widths:[26,"*",53,42,79,79],body:rows},
           layout:{
             hLineWidth:()=>0.5,vLineWidth:()=>0.5,
             hLineColor:()=>mauVien,vLineColor:()=>mauVien,
@@ -186,18 +165,10 @@
     if(giamGia>tongLinhKien+phiLapRap+phiVanChuyen||tongLinhKien+phiLapRap+phiVanChuyen-giamGia!==tongThanhToan)throw new Error("Tổng thanh toán không khớp với báo giá.");
 
     const logo=await taiLogo(data.logoUrl);
-    const pdfItems=await Promise.all(items.map(async item=>{
-      let anhData=null;
-      if(item.anhUrl){
-        try{anhData=await taiAnhSanPham(item.anhUrl)}
-        catch(error){console.warn(`Không tải được ảnh báo giá cho sản phẩm ${item.ma||item.ten}.`,error)}
-      }
-      return{...item,anhData};
-    }));
     const blob=await new Promise((resolve,reject)=>{
       try{
         const timer=setTimeout(()=>reject(new Error("Tạo PDF quá thời gian chờ.")),60000);
-        window.pdfMake.createPdf(taoTaiLieu({...data,tongLinhKien,phiLapRap,phiVanChuyen,giamGia,tongThanhToan},logo,pdfItems))
+        window.pdfMake.createPdf(taoTaiLieu({...data,tongLinhKien,phiLapRap,phiVanChuyen,giamGia,tongThanhToan},logo,items))
           .getBlob(result=>{clearTimeout(timer);resolve(result)});
       }catch(error){reject(error)}
     });

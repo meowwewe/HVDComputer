@@ -39,6 +39,7 @@
     #quoteExport .quote-lines td:nth-child(7),#quoteExport .quote-lines td:nth-child(8){text-align:right;white-space:nowrap}
     #quoteExport .quote-product-image{width:44px;height:44px;object-fit:contain}
     #quoteExport .anh-thieu{display:grid;width:44px;height:44px;place-items:center;border:1px dashed #cbd5e1;border-radius:4px;background:#f8fafc;color:#64748b;font-size:8px;text-align:center}
+    #quoteExport .quote-empty-print{display:none}
     #quoteExport .quote-product-name{font-weight:650;overflow-wrap:anywhere}
     #quoteExport .quote-product-detail{margin-top:3px;color:#475569;font-size:11px;overflow-wrap:anywhere}
     #quoteExport .quote-totals{width:min(390px,100%);margin:14px 0 0 auto;border-collapse:collapse}
@@ -51,7 +52,27 @@
     dialog::backdrop{background:#10182899}
     @media(max-width:720px){.build-row{grid-template-columns:1fr auto}.build-row h3{grid-column:1}.build-row>.nut{grid-column:2;grid-row:1}.build-items{grid-column:1/3}.build-item{grid-template-columns:42px minmax(0,1fr) 72px auto}.build-item img{width:40px;height:40px}.build-item .warranty{grid-column:2}}
     @media(max-width:480px){.build-row{grid-template-columns:1fr}.build-row>.nut{grid-column:1;grid-row:auto;justify-self:start}.build-items{grid-column:1}.product-option{grid-template-columns:44px minmax(0,1fr)}.product-option img,.product-option .anh-thieu{width:42px;height:42px}.product-option button{grid-column:2;justify-self:start}}
-    @media print{@page{size:A4 portrait;margin:12mm}body *{visibility:hidden!important}#quoteExport,#quoteExport *{visibility:visible!important}#quoteExport{position:absolute;inset:0 auto auto 0;width:100%;max-width:none;margin:0;padding:0;box-shadow:none}#quoteExport .quote-table-scroll{overflow:visible}#quoteExport .quote-lines{min-width:0}#quoteExport .quote-lines thead{display:table-header-group}#quoteExport .quote-lines tr{break-inside:avoid}#quoteExport h2{break-after:avoid}}
+    @media print{
+      @page{size:A4 portrait;margin:12mm}
+      body *{visibility:hidden!important}
+      #quoteExport,#quoteExport *{visibility:visible!important}
+      #quoteExport{position:absolute;inset:0 auto auto 0;width:100%;max-width:none;margin:0;padding:0;box-shadow:none}
+      #quoteExport .quote-table-scroll{overflow:visible}
+      #quoteExport .quote-lines{min-width:0}
+      #quoteExport .quote-lines thead{display:table-header-group}
+      #quoteExport .quote-lines tr{break-inside:avoid}
+      #quoteExport .quote-lines th:nth-child(2),#quoteExport .quote-lines td:nth-child(2),
+      #quoteExport .quote-lines th:nth-child(3),#quoteExport .quote-lines td:nth-child(3){display:none!important}
+      #quoteExport .quote-lines tr.quote-empty-screen{display:none!important}
+      #quoteExport .quote-lines tr.quote-empty-print{display:table-row!important}
+      #quoteExport .quote-lines tr>:nth-child(1){width:5%}
+      #quoteExport .quote-lines tr>:nth-child(4){width:47%}
+      #quoteExport .quote-lines tr>:nth-child(5){width:10%}
+      #quoteExport .quote-lines tr>:nth-child(6){width:8%}
+      #quoteExport .quote-lines tr>:nth-child(7){width:15%}
+      #quoteExport .quote-lines tr>:nth-child(8){width:15%}
+      #quoteExport h2{break-after:avoid}
+    }
   </style>
 </head>
 <body>
@@ -190,7 +211,7 @@ function veXuat(subtotal,fee,discount,valid){
   document.querySelector("#exportRows").innerHTML=quoteItems.map((item,index)=>{
     const details=[item.thong_so,String(item.tinh_trang||"")==="cu"?"Hàng cũ":String(item.tinh_trang||"")==="moi"?"Hàng mới":""].filter(Boolean);
     return`<tr><td>${index+1}</td><td>${esc(item.ma||"—")}</td><td>${img(item.anh_dai_dien,item.ten_hang,"eager")}</td><td><div class="quote-product-name">${esc(item.ten_hang)}</div>${details.map(detail=>`<div class="quote-product-detail">${esc(detail)}</div>`).join("")}</td><td>${Number(item.bao_hanh_thang)||0} tháng</td><td>${Number(item.so_luong)}</td><td>${HVD_CHUNG.tien(Number(item.gia_ban))}</td><td>${HVD_CHUNG.tien(Number(item.gia_ban)*Number(item.so_luong))}</td></tr>`;
-  }).join("")||'<tr><td colspan="8">Chưa có linh kiện được chọn.</td></tr>';
+  }).join("")||'<tr class="quote-empty-screen"><td colspan="8">Chưa có linh kiện được chọn.</td></tr><tr class="quote-empty-print"><td colspan="6">Chưa có linh kiện được chọn.</td></tr>';
   const summary=[["Tổng tiền linh kiện",HVD_CHUNG.tien(subtotal)]];
   const assembly=Number(form.elements.phi_lap_rap.value||0),shipping=Number(form.elements.phi_van_chuyen.value||0);
   if(assembly)summary.push(["Phí lắp ráp",HVD_CHUNG.tien(assembly)]);
@@ -334,10 +355,9 @@ document.querySelector("#printQuote").onclick=async event=>{
       store,
       logoUrl:new URL("/assets/images/logo-hvdcomputer.png",location.origin).href,
       items:quoteItems.map(item=>({
-        ma:item.ma||"",ten:item.ten_hang,thongSo:item.thong_so||"",
+        ten:item.ten_hang,thongSo:item.thong_so||"",
         tinhTrang:item.tinh_trang==="cu"?"Hàng cũ":item.tinh_trang==="moi"?"Hàng mới":"",
-        baoHanh:Number(item.bao_hanh_thang)||0,soLuong:Number(item.so_luong),donGia:Number(item.gia_ban),
-        anhUrl:item.anh_dai_dien?new URL(`/api/hinh-anh/${encodeURIComponent(item.anh_dai_dien)}`,HVD_CONFIG.apiBase).href:""
+        baoHanh:Number(item.bao_hanh_thang)||0,soLuong:Number(item.so_luong),donGia:Number(item.gia_ban)
       })),
       tongLinhKien:amounts.subtotal,
       phiLapRap:Number(form.elements.phi_lap_rap.value||0),
