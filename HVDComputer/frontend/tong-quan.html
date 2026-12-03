@@ -1,40 +1,71 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tổng quan | HVDComputer</title><link rel="stylesheet" href="css/chung.css"></head>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tổng quan | HVDComputer</title><link rel="stylesheet" href="css/chung.css"><style>.trang-thai-tai.loi{color:var(--do)}</style></head>
 <body>
 <script src="js/cau-hinh.js"></script><script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script src="js/api.js"></script><script src="js/chung.js"></script>
 <script>
 HVD_CHUNG.khung("Tổng quan",`
-<section class="card"><div class="bo-loc"><label>Khoảng thời gian <select id="khoang"><option value="ngay">Hôm nay</option><option value="tuan">Tuần này</option><option value="thang" selected>Tháng này</option><option value="nam">Năm nay</option><option value="tuy_chon">Tùy chọn</option></select></label><label>Từ ngày <input id="tuNgay" type="date"></label><label>Đến ngày <input id="denNgay" type="date"></label><button id="loc" class="nut">Áp dụng</button></div></section>
-<section class="luoi"><article class="card"><div>Doanh thu thuần</div><div class="chi-so" id="doanhThu">—</div></article><article class="card"><div>Lợi nhuận gộp</div><div class="chi-so" id="loiNhuan">—</div></article><article class="card"><div>Giá vốn tồn kho</div><div class="chi-so" id="giaVon">—</div></article><article class="card"><div>Số đơn hàng</div><div class="chi-so" id="soDon">—</div></article></section>
-<section class="luoi"><article class="card"><div>Số linh kiện tồn</div><div class="chi-so" id="tonKho">—</div></article><article class="card"><div>Khách hàng</div><div class="chi-so" id="khach">—</div></article><article class="card"><div>Sản phẩm hết / sắp hết</div><div class="chi-so" id="canhBao">—</div></article><article class="card"><div>Linh kiện cũ / mới</div><div class="chi-so" id="cuMoi">—</div></article></section>
+<section class="card"><div class="bo-loc"><label>Khoảng thời gian <select id="khoang"><option value="ngay">Hôm nay</option><option value="tuan">Tuần này</option><option value="thang" selected>Tháng này</option><option value="nam">Năm nay</option><option value="tuy_chon">Tùy chọn</option></select></label><label>Từ ngày <input id="tuNgay" type="date"></label><label>Đến ngày <input id="denNgay" type="date"></label><button id="loc" class="nut">Áp dụng</button></div><p id="khoangHienTai" class="trang-thai-tai" aria-live="polite"></p><p id="trangThaiTai" class="trang-thai-tai" role="status" aria-live="polite"></p></section>
+<section class="luoi"><article class="card"><div>Doanh thu thuần</div><div class="chi-so" id="doanhThu">—</div></article><article class="card"><div>Lợi nhuận gộp</div><div class="chi-so" id="loiNhuan">—</div></article><article class="card"><div>Giá vốn tồn kho hiện tại</div><div class="chi-so" id="giaVon">—</div></article><article class="card"><div>Số đơn hàng hoàn thành</div><div class="chi-so" id="soDon">—</div></article></section>
+<section class="luoi"><article class="card"><div>Số linh kiện tồn hiện tại</div><div class="chi-so" id="tonKho">—</div></article><article class="card"><div>Khách hàng</div><div class="chi-so" id="khach">—</div></article><article class="card"><div>Sản phẩm hết / sắp hết hiện tại</div><div class="chi-so" id="canhBao">—</div></article><article class="card"><div>Linh kiện cũ / mới trong kho hiện tại</div><div class="chi-so" id="cuMoi">—</div></article></section>
 <section class="card"><h2>Doanh thu, lợi nhuận và tiền nhập</h2><canvas id="bieuDo"></canvas></section>
-<section class="card"><h2>Tỷ lệ linh kiện cũ / mới trong kho</h2><canvas id="tyLeCuMoi"></canvas></section>
+<section class="card"><h2>Tỷ lệ linh kiện cũ / mới trong kho hiện tại</h2><canvas id="tyLeCuMoi"></canvas></section>
 <section class="card"><h2>Sản phẩm bán chạy</h2><div class="bang-boc"><table><thead><tr><th>Sản phẩm</th><th>Số lượng</th></tr></thead><tbody id="banChay"></tbody></table></div></section>
 <section class="luoi"><article class="card"><h2>Đơn hàng gần đây</h2><div class="bang-boc"><table><thead><tr><th>Mã</th><th>Ngày</th><th>Khách hàng</th><th>Doanh thu</th></tr></thead><tbody id="donGan"></tbody></table></div></article>
 <article class="card"><h2>Phiếu nhập gần đây</h2><div class="bang-boc"><table><thead><tr><th>Mã</th><th>Ngày</th><th>Người bán</th><th>Tổng</th></tr></thead><tbody id="nhapGan"></tbody></table></div></article></section>
 <section class="card"><h2>Tồn lâu</h2><div class="bang-boc"><table><thead><tr><th>Mã</th><th>Sản phẩm</th><th>Tồn</th><th>Cập nhật</th></tr></thead><tbody id="tonLau"></tbody></table></div></section>`);
 
-let chart=null,stockChart=null;
+let chart=null,stockChart=null,requestNumber=0;
 function esc(value){return HVD_CHUNG.esc(value)}
+function isoDate(year,month,day){return`${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`}
+function dateRange(range){
+  const today=HVD_CHUNG.homNay(),[year,month,day]=today.split("-").map(Number);
+  if(range==="ngay")return{from:today,to:today};
+  if(range==="tuan"){
+    const date=new Date(Date.UTC(year,month-1,day)),mondayOffset=(date.getUTCDay()+6)%7;
+    date.setUTCDate(date.getUTCDate()-mondayOffset);const from=isoDate(date.getUTCFullYear(),date.getUTCMonth()+1,date.getUTCDate());
+    date.setUTCDate(date.getUTCDate()+6);return{from,to:isoDate(date.getUTCFullYear(),date.getUTCMonth()+1,date.getUTCDate())};
+  }
+  if(range==="thang")return{from:isoDate(year,month,1),to:isoDate(year,month,new Date(Date.UTC(year,month,0)).getUTCDate())};
+  if(range==="nam")return{from:isoDate(year,1,1),to:isoDate(year,12,31)};
+  return{from:document.querySelector("#tuNgay").value,to:document.querySelector("#denNgay").value};
+}
+function setRangeInputs(range){
+  const custom=range==="tuy_chon",dates=dateRange(range);
+  document.querySelector("#tuNgay").disabled=!custom;document.querySelector("#denNgay").disabled=!custom;
+  if(!custom){document.querySelector("#tuNgay").value=dates.from;document.querySelector("#denNgay").value=dates.to}
+}
+function dateLabel(value){return value.split("-").reverse().join("/")}
 async function tai(){
-  const range=document.querySelector("#khoang").value,params=new URLSearchParams({khoang:range});
-  if(range==="tuy_chon"){params.set("tu_ngay",document.querySelector("#tuNgay").value);params.set("den_ngay",document.querySelector("#denNgay").value)}
+  const current=++requestNumber;
+  const range=document.querySelector("#khoang").value,{from,to}=dateRange(range);
+  const status=document.querySelector("#trangThaiTai"),summary=document.querySelector("#khoangHienTai");
+  if(!from||!to||from>to){status.textContent="Vui lòng chọn khoảng ngày hợp lệ (Từ ngày không sau Đến ngày).";status.className="trang-thai-tai loi";document.querySelector(".noi-dung").classList.remove("dang-tai");return}
+  const params=new URLSearchParams({khoang:range});
+  if(range==="tuy_chon"){params.set("tu_ngay",from);params.set("den_ngay",to)}
+  status.textContent="Đang tải số liệu…";status.className="trang-thai-tai";status.style.color="";document.querySelector(".noi-dung").classList.add("dang-tai");
   try{
     const d=await HVD_API.get("/api/tong-quan?"+params.toString());
+    if(current!==requestNumber)return;
+    document.querySelector("#tuNgay").value=d.tu_ngay;document.querySelector("#denNgay").value=d.den_ngay;
+    summary.textContent=`Đang xem ${dateLabel(d.tu_ngay)} – ${dateLabel(d.den_ngay)} (giờ Việt Nam). Các chỉ số tồn kho là số liệu hiện tại.`;
     for(const [id,value] of [["doanhThu",HVD_CHUNG.tien(d.doanh_thu)],["loiNhuan",HVD_CHUNG.tien(d.loi_nhuan)],["giaVon",HVD_CHUNG.tien(d.gia_von)],["soDon",d.so_don],["tonKho",d.ton_kho],["khach",d.so_khach],["canhBao",d.canh_bao_ton],["cuMoi",`${d.linh_kien_cu} / ${d.linh_kien_moi}`]])document.querySelector("#"+id).textContent=value;
     document.querySelector("#banChay").innerHTML=d.ban_chay.map(x=>`<tr><td>${esc(x.ten)}</td><td>${x.so_luong}</td></tr>`).join("")||'<tr><td colspan="2">Chưa có dữ liệu</td></tr>';
-    document.querySelector("#donGan").innerHTML=d.don_gan.map(x=>`<tr><td>${esc(x.ma)}</td><td>${HVD_CHUNG.ngay(x.ngay)}</td><td>${esc(x.ten_khach||"Khách lẻ")}</td><td>${HVD_CHUNG.tien(x.tong_thanh_toan)}</td></tr>`).join("")||'<tr><td colspan="4">Chưa có đơn hàng</td></tr>';
-    document.querySelector("#nhapGan").innerHTML=d.nhap_gan.map(x=>`<tr><td>${esc(x.ma)}</td><td>${HVD_CHUNG.ngay(x.ngay)}</td><td>${esc(x.nguoi_ban||"")}</td><td>${HVD_CHUNG.tien(x.tong_tien)}</td></tr>`).join("")||'<tr><td colspan="4">Chưa có phiếu nhập</td></tr>';
+    document.querySelector("#donGan").innerHTML=d.don_gan.map(x=>`<tr><td>${esc(x.ma)}</td><td>${HVD_CHUNG.ngay(x.ngay)}</td><td>${esc(x.ten_khach||"Khách lẻ")}</td><td>${HVD_CHUNG.tien(x.tong_thanh_toan)}</td></tr>`).join("")||'<tr><td colspan="4">Không có đơn hoàn thành trong khoảng này</td></tr>';
+    document.querySelector("#nhapGan").innerHTML=d.nhap_gan.map(x=>`<tr><td>${esc(x.ma)}</td><td>${HVD_CHUNG.ngay(x.ngay)}</td><td>${esc(x.nguoi_ban||"")}</td><td>${HVD_CHUNG.tien(x.tong_tien)}</td></tr>`).join("")||'<tr><td colspan="4">Không có phiếu nhập trong khoảng này</td></tr>';
     document.querySelector("#tonLau").innerHTML=d.ton_lau.map(x=>`<tr><td>${esc(x.ma)}</td><td>${esc(x.ten)}</td><td>${x.ton_kho}</td><td>${HVD_CHUNG.ngay(x.ngay_cap_nhat)}</td></tr>`).join("")||'<tr><td colspan="4">Không có sản phẩm tồn</td></tr>';
-    if(chart)chart.destroy();
-    if(stockChart)stockChart.destroy();
+    if(chart)chart.destroy();if(stockChart)stockChart.destroy();
     if(window.Chart){
       chart=new Chart(document.querySelector("#bieuDo"),{type:"line",data:{labels:d.bieu_do.map(x=>HVD_CHUNG.ngay(x.ngay)),datasets:[{label:"Doanh thu",data:d.bieu_do.map(x=>x.doanh_thu),borderColor:"#1769aa"},{label:"Lợi nhuận",data:d.bieu_do.map(x=>x.loi_nhuan),borderColor:"#067647"},{label:"Tiền nhập",data:d.bieu_do.map(x=>x.tien_nhap),borderColor:"#b54708"}]},options:{responsive:true}});
       stockChart=new Chart(document.querySelector("#tyLeCuMoi"),{type:"doughnut",data:{labels:["Hàng cũ","Hàng mới"],datasets:[{data:[d.linh_kien_cu,d.linh_kien_moi],backgroundColor:["#b54708","#1769aa"]}]},options:{responsive:true}});
     }
-  }catch(e){HVD_CHUNG.thongBao(e.message,true)}
+    status.textContent=d.bieu_do.length?"":"Không có giao dịch trong khoảng ngày đã chọn.";
+  }catch(e){if(current===requestNumber){status.textContent="Không tải được dữ liệu: "+e.message;status.className="trang-thai-tai loi"}}
+  finally{if(current===requestNumber)document.querySelector(".noi-dung").classList.remove("dang-tai")}
 }
-document.querySelector("#loc").onclick=tai;document.querySelector("#khoang").onchange=()=>{const custom=document.querySelector("#khoang").value==="tuy_chon";document.querySelector("#tuNgay").disabled=!custom;document.querySelector("#denNgay").disabled=!custom};
-document.querySelector("#tuNgay").value=HVD_CHUNG.homNay().slice(0,8)+"01";document.querySelector("#denNgay").value=HVD_CHUNG.homNay();document.querySelector("#tuNgay").disabled=true;document.querySelector("#denNgay").disabled=true;tai();
+document.querySelector("#loc").onclick=tai;
+document.querySelector("#khoang").onchange=()=>{setRangeInputs(document.querySelector("#khoang").value);if(document.querySelector("#khoang").value!=="tuy_chon")tai()};
+document.querySelector("#tuNgay").value=HVD_CHUNG.homNay().slice(0,8)+"01";document.querySelector("#denNgay").value=HVD_CHUNG.homNay();
+for(const input of [document.querySelector("#tuNgay"),document.querySelector("#denNgay")])input.oninput=()=>{if(document.querySelector("#khoang").value==="tuy_chon"){requestNumber++;document.querySelector("#trangThaiTai").textContent="Thay đổi ngày chưa áp dụng.";document.querySelector(".noi-dung").classList.remove("dang-tai")}};
+setRangeInputs("thang");tai();
 </script>
 </body></html>

@@ -18,9 +18,12 @@
         error.status=response.status;
         throw error;
       }
-      const thongBao=payload.thong_bao||payload.du_lieu||"Yêu cầu thất bại.";
-      const error=new Error(typeof thongBao==="string"?thongBao:"Yêu cầu thất bại.");
+      const data=payload.du_lieu;
+      const thongBao=typeof payload.thong_bao==="string"?payload.thong_bao:
+        typeof data==="string"?data:data?.thong_bao||"Yêu cầu thất bại.";
+      const error=new Error(thongBao);
       error.status=response.status;
+      error.data=data;
       throw error;
     }
     return payload.du_lieu===undefined?payload:payload.du_lieu;

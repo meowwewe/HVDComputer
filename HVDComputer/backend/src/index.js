@@ -1,5 +1,7 @@
 import { json, loi, laySo } from "./tien-ich/phan-hoi.js";
 import { bamMatKhau, taoMuoi } from "./bao-mat/mat-khau.js";
+import { ngayVietNam, laNgayISO, khoangNgayTongQuan } from "./tien-ich/ngay-thang.js";
+import { chuanHoaDienThoai, trungTenKhach } from "./tien-ich/dien-thoai.js";
 
 function corsHeaders(request, env) {
   const origin = request.headers.get("Origin");
@@ -8,6 +10,12 @@ function corsHeaders(request, env) {
     "Access-Control-Allow-Credentials": "true",
     "Vary": "Origin"
   } : {};
+}
+
+function addCorsHeaders(request, env, response) {
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(corsHeaders(request, env))) headers.set(name, value);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
 function originAllowed(request, env) {
@@ -59,10 +67,8 @@ function taoMa(prefix) {
   return `${prefix}-${ymd}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
 }
 
-function normalizePhone(phone) {
-  let p = String(phone || "").replace(/\D/g, "");
-  if (p.startsWith("84")) p = "0" + p.slice(2);
-  return p;
+function maSanPhamSql(total, index) {
+  return `(SELECT 'SP'||printf('%05d',gia_tri-${total}+${index}) FROM bo_dem_ma WHERE khoa='san_pham')`;
 }
 
 async function handle(request, env) {
@@ -148,35 +154,25 @@ async function handle(request, env) {
   }
 
   if (path === "/api/tong-quan" && method === "GET") {
-    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
     const range = url.searchParams.get("khoang") || "thang";
-    let tuNgay = url.searchParams.get("tu_ngay") || today;
-    let denNgay = url.searchParams.get("den_ngay") || today;
-    const todayDate = new Date(`${today}T12:00:00Z`);
-    if (range === "tuan") {
-      const mondayOffset = (todayDate.getUTCDay() + 6) % 7;
-      todayDate.setUTCDate(todayDate.getUTCDate() - mondayOffset);
-      tuNgay = todayDate.toISOString().slice(0, 10);
-      denNgay = url.searchParams.get("den_ngay") || today;
-    } else if (range === "thang") {
-      tuNgay = `${today.slice(0, 7)}-01`;
-      denNgay = url.searchParams.get("den_ngay") || today;
-    } else if (range === "nam") {
-      tuNgay = `${today.slice(0, 4)}-01-01`;
-      denNgay = url.searchParams.get("den_ngay") || today;
-    } else if (range === "ngay") {
-      tuNgay = denNgay = today;
-    }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(tuNgay) || !/^\d{4}-\d{2}-\d{2}$/.test(denNgay) || tuNgay > denNgay) {
+    const dates = khoangNgayTongQuan(
+      range,
+      url.searchParams.get("tu_ngay"),
+      url.searchParams.get("den_ngay"),
+      ngayVietNam()
+    );
+    if (!dates) {
       return loi("Khoảng ngày tổng quan không hợp lệ.", 400);
     }
+    const { tu_ngay: tuNgay, den_ngay: denNgay } = dates;
     const [doanhThu, von, giaVonTon, ton, don, khach, tonCanhBao, sanPhamMoi, sanPhamCu, chart, banChay, donGan, nhapGan, tonLau] = await Promise.all([
       env.DB.prepare("SELECT COALESCE(SUM(tong_thanh_toan),0) tong FROM don_hang WHERE trang_thai IN ('hoan_thanh','hoan_tien_mot_phan') AND ngay BETWEEN ? AND ?").bind(tuNgay, denNgay).first(),
       env.DB.prepare("SELECT COALESCE(SUM(tong_von),0) tong FROM don_hang WHERE trang_thai IN ('hoan_thanh','hoan_tien_mot_phan') AND ngay BETWEEN ? AND ?").bind(tuNgay, denNgay).first(),
-      env.DB.prepare(`SELECT COALESCE(SUM(MAX(s.ton_kho-COALESCE(l.so_luong,0),0)*s.gia_nhap+COALESCE(l.gia_von,0)),0) tong
-        FROM san_pham s LEFT JOIN (SELECT san_pham_id,COUNT(*) so_luong,SUM(gia_von) gia_von FROM linh_kien WHERE trang_thai='san_sang' GROUP BY san_pham_id) l ON l.san_pham_id=s.id`).first(),
+      env.DB.prepare(`SELECT
+        COALESCE((SELECT SUM(so_luong_con_lai*gia_von) FROM ton_kho_lo),0)+
+        COALESCE((SELECT SUM(gia_von) FROM linh_kien WHERE trang_thai='san_sang'),0) tong`).first(),
       env.DB.prepare("SELECT COALESCE(SUM(ton_kho),0) tong FROM san_pham").first(),
-      env.DB.prepare("SELECT COUNT(*) tong FROM don_hang WHERE ngay BETWEEN ? AND ?").bind(tuNgay, denNgay).first(),
+      env.DB.prepare("SELECT COUNT(*) tong FROM don_hang WHERE trang_thai IN ('hoan_thanh','hoan_tien_mot_phan') AND ngay BETWEEN ? AND ?").bind(tuNgay, denNgay).first(),
       env.DB.prepare("SELECT COUNT(*) tong FROM khach_hang").first(),
       env.DB.prepare("SELECT COUNT(*) tong FROM san_pham WHERE ton_kho <= ton_toi_thieu AND trang_thai='dang_ban'").first(),
       env.DB.prepare("SELECT COALESCE(SUM(ton_kho),0) tong FROM san_pham WHERE tinh_trang='moi'").first(),
@@ -188,11 +184,12 @@ async function handle(request, env) {
           UNION ALL
           SELECT ngay,0,0,SUM(tong_tien),0 FROM phieu_nhap WHERE trang_thai='hoan_thanh' AND ngay BETWEEN ? AND ? GROUP BY ngay
           UNION ALL
-          SELECT d.ngay,0,0,0,SUM(c.so_luong) FROM chi_tiet_don_hang c JOIN don_hang d ON d.id=c.don_hang_id WHERE d.ngay BETWEEN ? AND ? GROUP BY d.ngay
+          SELECT d.ngay,0,0,0,SUM(c.so_luong) FROM chi_tiet_don_hang c JOIN don_hang d ON d.id=c.don_hang_id
+          WHERE d.trang_thai IN ('hoan_thanh','hoan_tien_mot_phan') AND d.ngay BETWEEN ? AND ? GROUP BY d.ngay
         ) GROUP BY ngay ORDER BY ngay`).bind(tuNgay, denNgay, tuNgay, denNgay, tuNgay, denNgay).all(),
-      env.DB.prepare("SELECT s.ten,SUM(c.so_luong) so_luong FROM chi_tiet_don_hang c JOIN don_hang d ON d.id=c.don_hang_id JOIN san_pham s ON s.id=c.san_pham_id WHERE d.ngay BETWEEN ? AND ? GROUP BY s.id,s.ten ORDER BY so_luong DESC LIMIT 10").bind(tuNgay, denNgay).all(),
-      env.DB.prepare("SELECT d.ma,d.ngay,d.tong_thanh_toan,k.ho_ten ten_khach FROM don_hang d LEFT JOIN khach_hang k ON k.id=d.khach_hang_id ORDER BY d.id DESC LIMIT 5").all(),
-      env.DB.prepare("SELECT ma,ngay,tong_tien,nguoi_ban FROM phieu_nhap ORDER BY id DESC LIMIT 5").all(),
+      env.DB.prepare("SELECT s.ten,SUM(c.so_luong) so_luong FROM chi_tiet_don_hang c JOIN don_hang d ON d.id=c.don_hang_id JOIN san_pham s ON s.id=c.san_pham_id WHERE d.trang_thai IN ('hoan_thanh','hoan_tien_mot_phan') AND d.ngay BETWEEN ? AND ? GROUP BY s.id,s.ten ORDER BY so_luong DESC LIMIT 10").bind(tuNgay, denNgay).all(),
+      env.DB.prepare("SELECT d.ma,d.ngay,d.tong_thanh_toan,COALESCE(k.ho_ten,d.ten_khach) ten_khach FROM don_hang d LEFT JOIN khach_hang k ON k.id=d.khach_hang_id WHERE d.trang_thai IN ('hoan_thanh','hoan_tien_mot_phan') AND d.ngay BETWEEN ? AND ? ORDER BY d.id DESC LIMIT 5").bind(tuNgay, denNgay).all(),
+      env.DB.prepare("SELECT ma,ngay,tong_tien,nguoi_ban FROM phieu_nhap WHERE trang_thai='hoan_thanh' AND ngay BETWEEN ? AND ? ORDER BY id DESC LIMIT 5").bind(tuNgay, denNgay).all(),
       env.DB.prepare("SELECT ma,ten,ton_kho,ngay_cap_nhat FROM san_pham WHERE ton_kho>0 ORDER BY ngay_cap_nhat ASC LIMIT 10").all()
     ]);
     return json({
@@ -266,6 +263,15 @@ async function handle(request, env) {
     return json((brands.results || []).map(row => row.thuong_hieu), 200, headers);
   }
 
+  if (path === "/api/san-pham/ma-moi" && method === "GET") {
+    const [sequence, existing] = await Promise.all([
+      env.DB.prepare("SELECT gia_tri FROM bo_dem_ma WHERE khoa='san_pham'").first(),
+      env.DB.prepare("SELECT COALESCE(MAX(CASE WHEN ma GLOB 'SP[0-9]*' THEN CAST(substr(ma,3) AS INTEGER) END),0) AS gia_tri FROM san_pham").first()
+    ]);
+    const next = Math.max(sequence?.gia_tri || 0, existing?.gia_tri || 0) + 1;
+    return json({ ma: `SP${String(next).padStart(5, "0")}` }, 200, headers);
+  }
+
   if (path === "/api/san-pham") {
     if (method === "GET") {
       const q = url.searchParams.get("q") || "";
@@ -332,7 +338,8 @@ async function handle(request, env) {
       if (!row) return loi("Không tìm thấy sản phẩm.", 404);
       const anh = await env.DB.prepare("SELECT * FROM hinh_anh WHERE san_pham_id=? ORDER BY id").bind(id).all();
       const caThe = await env.DB.prepare(
-        `SELECT l.*,p.ngay AS ngay_nhap,p.nguon_nhap,p.nguoi_ban,c.don_gia AS gia_nhap_thuc_te
+        `SELECT l.*,p.ngay AS ngay_nhap,p.nguon_nhap,p.nguoi_ban,p.dien_thoai,p.thanh_toan,
+          c.don_gia AS gia_nhap_thuc_te
          FROM linh_kien l
          LEFT JOIN chi_tiet_phieu_nhap c ON c.linh_kien_id=l.id
          LEFT JOIN phieu_nhap p ON p.id=c.phieu_nhap_id
@@ -340,14 +347,25 @@ async function handle(request, env) {
       ).bind(id).all();
       const lichSu = await env.DB.prepare("SELECT * FROM lich_su_ton WHERE san_pham_id=? ORDER BY id DESC LIMIT 30").bind(id).all();
       const lichSuNhap = await env.DB.prepare(
-        `SELECT p.id AS phieu_nhap_id,p.ma,p.ngay,p.loai,p.nguon_nhap,p.nguoi_ban,
-          SUM(c.so_luong) AS so_luong,SUM(c.thanh_tien) AS tong_tien,
+        `        SELECT p.id AS phieu_nhap_id,p.ma,p.ngay,p.loai,p.nguon_nhap,p.nguoi_ban,p.dien_thoai,p.thanh_toan,
+        c.bao_hanh_thang,GROUP_CONCAT(DISTINCT l.so_seri) AS so_seri,
+        SUM(c.so_luong) AS so_luong,SUM(c.thanh_tien) AS tong_tien,
           ROUND(SUM(c.thanh_tien)*1.0/SUM(c.so_luong)) AS don_gia
          FROM chi_tiet_phieu_nhap c JOIN phieu_nhap p ON p.id=c.phieu_nhap_id
-         WHERE c.san_pham_id=? GROUP BY p.id ORDER BY p.id DESC LIMIT 100`
+         LEFT JOIN linh_kien l ON l.id=c.linh_kien_id
+         WHERE c.san_pham_id=? GROUP BY p.id,c.bao_hanh_thang ORDER BY p.id DESC LIMIT 100`
+      ).bind(id).all();
+      const tonCacLo = await env.DB.prepare(
+        `SELECT l.*,p.ma AS ma_phieu_nhap,p.nguon_nhap,p.nguoi_ban,p.dien_thoai,p.thanh_toan,
+        c.don_gia AS don_gia_nhap,c.thanh_tien AS thanh_tien_nhap
+         FROM ton_kho_lo l
+         LEFT JOIN phieu_nhap p ON p.id=l.phieu_nhap_id
+         LEFT JOIN chi_tiet_phieu_nhap c ON c.id=l.chi_tiet_phieu_nhap_id
+         WHERE l.san_pham_id=? AND l.so_luong_con_lai>0
+         ORDER BY l.ngay_nhap,l.id`
       ).bind(id).all();
       const lichSuBan = await env.DB.prepare(
-        `SELECT d.id AS don_hang_id,d.ma,d.ngay,k.ho_ten AS ten_khach,
+        `SELECT d.id AS don_hang_id,d.ma,d.ngay,COALESCE(k.ho_ten,d.ten_khach) AS ten_khach,
           c.so_luong,c.gia_ban_luc_ban,c.giam_gia,c.thanh_tien
          FROM chi_tiet_don_hang c JOIN don_hang d ON d.id=c.don_hang_id
          LEFT JOIN khach_hang k ON k.id=d.khach_hang_id
@@ -359,6 +377,7 @@ async function handle(request, env) {
         hinh_anh: anh.results || [],
         ca_the: caThe.results || [],
         ton_theo_lo: Math.max(0, row.ton_kho - serialsReady),
+        ton_cac_lo: tonCacLo.results || [],
         lich_su: lichSu.results || [],
         lich_su_nhap: lichSuNhap.results || [],
         lich_su_ban: lichSuBan.results || []
@@ -384,24 +403,42 @@ async function handle(request, env) {
   if (path === "/api/khach-hang") {
     if (method === "GET") {
       const q = url.searchParams.get("q") || "";
+      const phoneQuery = chuanHoaDienThoai(q) || q.replace(/\D/g, "");
+      const page = Math.max(1, laySo(url.searchParams.get("trang"), 1));
+      const size = Math.min(100, Math.max(1, laySo(url.searchParams.get("kich_thuoc"), 20)));
+      const phoneCondition = phoneQuery ? " OR k.dien_thoai_chuan LIKE ?" : "";
+      const recentOnly = url.searchParams.get("bao_gom_chua_mua") === "1" ? "" : ` AND EXISTS(
+        SELECT 1 FROM don_hang d WHERE d.khach_hang_id=k.id AND d.trang_thai IN ('hoan_thanh','hoan_tien_mot_phan')
+      )`;
+      const conditions = `(
+        k.ho_ten LIKE ? OR k.dien_thoai LIKE ? OR k.dien_thoai_chuan LIKE ? OR k.ma LIKE ?${phoneCondition}
+      )${recentOnly}`;
+      const values = [`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`];
+      if (phoneQuery) values.push(`%${phoneQuery}%`);
       const rows = await env.DB.prepare(
-        `SELECT k.*,COUNT(d.id) AS tong_don,COALESCE(SUM(d.tong_thanh_toan),0) AS tong_chi_tieu
-         FROM khach_hang k LEFT JOIN don_hang d ON d.khach_hang_id=k.id
-         WHERE k.ho_ten LIKE ? OR k.dien_thoai LIKE ? OR k.ma LIKE ?
-         GROUP BY k.id ORDER BY k.id DESC`
-      ).bind(`%${q}%`,`%${q}%`,`%${q}%`).all();
-      return json(rows.results || [], 200, headers);
+        `SELECT k.*,
+          (SELECT COUNT(*) FROM don_hang d WHERE d.khach_hang_id=k.id AND d.trang_thai IN ('hoan_thanh','hoan_tien_mot_phan')) AS tong_don,
+          (SELECT COALESCE(SUM(d.tong_thanh_toan),0) FROM don_hang d WHERE d.khach_hang_id=k.id AND d.trang_thai IN ('hoan_thanh','hoan_tien_mot_phan')) AS tong_chi_tieu,
+          (SELECT MAX(d.ngay) FROM don_hang d WHERE d.khach_hang_id=k.id AND d.trang_thai IN ('hoan_thanh','hoan_tien_mot_phan')) AS ngay_mua_gan_nhat
+         FROM khach_hang k WHERE ${conditions}
+         ORDER BY ngay_mua_gan_nhat DESC,k.id ASC LIMIT ? OFFSET ?`
+      ).bind(...values, size, (page - 1) * size).all();
+      const total = await countDB(env.DB, `SELECT COUNT(*) tong FROM khach_hang k WHERE ${conditions}`, values);
+      return json(paged(url, rows.results || [], total), 200, headers);
     }
     if (method === "POST") {
       const b = await request.json();
-      const phone = normalizePhone(b.dien_thoai);
-      if (!b.ho_ten || phone.length < 9) return loi("Thiếu họ tên hoặc số điện thoại hợp lệ.", 400);
+      const phone = chuanHoaDienThoai(b.dien_thoai);
+      if (!String(b.ho_ten || "").trim() || !phone) return loi("Thiếu họ tên hoặc số điện thoại Việt Nam hợp lệ.", 400);
       const ma = b.ma || taoMa("KH");
       try {
         await env.DB.prepare("INSERT INTO khach_hang(ma,ho_ten,dien_thoai,dien_thoai_chuan,dia_chi,zalo,ghi_chu) VALUES(?,?,?,?,?,?,?)")
-          .bind(ma, b.ho_ten, b.dien_thoai, phone, b.dia_chi || null, b.zalo || null, b.ghi_chu || null).run();
+          .bind(ma, String(b.ho_ten).trim(), String(b.dien_thoai).trim(), phone, b.dia_chi || null, b.zalo || null, b.ghi_chu || null).run();
         return json({ da_tao: true, ma }, 201);
-      } catch (e) { return loi("Số điện thoại hoặc mã khách hàng đã tồn tại.", 409); }
+      } catch (error) {
+        if (String(error.message).includes("UNIQUE constraint failed")) return loi("Số điện thoại hoặc mã khách hàng đã tồn tại.", 409);
+        throw error;
+      }
     }
   }
 
@@ -416,18 +453,48 @@ async function handle(request, env) {
       return json({ ...row, don_hang: don.results || [], bao_gia: baoGia.results || [], bao_hanh: baoHanh.results || [] });
     }
     const b = await request.json();
-    const phone = normalizePhone(b.dien_thoai);
+    const phone = chuanHoaDienThoai(b.dien_thoai);
+    if (!String(b.ho_ten || "").trim() || !phone) return loi("Tên hoặc số điện thoại Việt Nam không hợp lệ.", 400);
     await env.DB.prepare("UPDATE khach_hang SET ho_ten=?,dien_thoai=?,dien_thoai_chuan=?,dia_chi=?,zalo=?,ghi_chu=?,ngay_cap_nhat=datetime('now') WHERE id=?")
-      .bind(b.ho_ten, b.dien_thoai, phone, b.dia_chi || null, b.zalo || null, b.ghi_chu || null, id).run();
+      .bind(String(b.ho_ten).trim(), String(b.dien_thoai).trim(), phone, b.dia_chi || null, b.zalo || null, b.ghi_chu || null, id).run();
     return json({ da_cap_nhat: true });
   }
 
   if (path === "/api/nhap-hang") {
     if (method === "GET") {
       const q = url.searchParams.get("q") || "";
-      const rows = await env.DB.prepare("SELECT * FROM phieu_nhap WHERE ma LIKE ? OR nguoi_ban LIKE ? ORDER BY id DESC LIMIT 100")
-        .bind(`%${q}%`,`%${q}%`).all();
-      return json(rows.results || [], 200, headers);
+      const from = url.searchParams.get("tu_ngay");
+      const to = url.searchParams.get("den_ngay");
+      const page = Math.max(1, laySo(url.searchParams.get("trang"), 1));
+      const size = Math.min(100, Math.max(1, laySo(url.searchParams.get("kich_thuoc"), 20)));
+      if ((from && !laNgayISO(from)) || (to && !laNgayISO(to)) || (from && to && from > to)) {
+        return loi("Khoảng ngày lịch sử nhập hàng không hợp lệ.", 400);
+      }
+      const conditions = [
+        `(p.ma LIKE ? OR p.nguon_nhap LIKE ? OR p.nguoi_ban LIKE ? OR p.dien_thoai LIKE ? OR EXISTS(
+          SELECT 1 FROM chi_tiet_phieu_nhap c JOIN san_pham s ON s.id=c.san_pham_id
+          LEFT JOIN linh_kien l ON l.id=c.linh_kien_id
+          WHERE c.phieu_nhap_id=p.id AND (s.ma LIKE ? OR s.ten LIKE ? OR l.so_seri LIKE ? OR l.ma_ca_the LIKE ?)
+        ))`
+      ];
+      const values = Array(8).fill(`%${q}%`);
+      if (from) { conditions.push("p.ngay>=?"); values.push(from); }
+      if (to) { conditions.push("p.ngay<=?"); values.push(to); }
+      const where = conditions.join(" AND ");
+      const [rows, total] = await Promise.all([
+        env.DB.prepare(
+          `SELECT p.*,
+            GROUP_CONCAT(DISTINCT s.ten || ' · ' || c.so_luong || ' × ' || c.don_gia || ' đ') AS hang_hoa,
+            COALESCE(SUM(c.so_luong),0) AS so_luong
+           FROM phieu_nhap p
+           LEFT JOIN chi_tiet_phieu_nhap c ON c.phieu_nhap_id=p.id
+           LEFT JOIN san_pham s ON s.id=c.san_pham_id
+           WHERE ${where}
+           GROUP BY p.id ORDER BY p.id DESC LIMIT ? OFFSET ?`
+        ).bind(...values, size, (page - 1) * size).all(),
+        countDB(env.DB, `SELECT COUNT(*) tong FROM phieu_nhap p WHERE ${where}`, values)
+      ]);
+      return json(paged(url, rows.results || [], total), 200, headers);
     }
     if (method === "POST") {
       const b = await request.json();
@@ -442,13 +509,16 @@ async function handle(request, env) {
       if (!["moi", "cu"].includes(b.loai || "moi")) return loi("Loại nhập không hợp lệ.", 400);
       const ma = b.ma || taoMa("PN");
       if (await env.DB.prepare("SELECT id FROM phieu_nhap WHERE ma=?").bind(ma).first()) return loi("Phiếu nhập trùng yêu cầu.", 409);
-      const chiPhi = laySo(b.chi_phi_phat_sinh);
+      const ngayNhap = b.ngay || ngayVietNam();
+      const chiPhi = Number(b.chi_phi_phat_sinh || 0);
+      if (!laNgayISO(ngayNhap) || !Number.isSafeInteger(chiPhi) || chiPhi < 0) return loi("Ngày nhập hoặc chi phí phát sinh không hợp lệ.", 400);
+      if (!["tien_mat", "chuyen_khoan"].includes(b.thanh_toan || "tien_mat")) return loi("Phương thức thanh toán không hợp lệ.", 400);
       const sanPhamDaDoc = new Map();
       const sanPhamMoi = new Map();
       const keHoach = [];
       const anhDaDung = new Set();
       let tongHang = 0;
-      for (const x of items) {
+      for (const [itemIndex, x] of items.entries()) {
         const soLuong = Number(x.so_luong ?? 1);
         const donGia = Number(x.don_gia);
         if (!Number.isSafeInteger(soLuong) || soLuong < 1) return loi("Số lượng nhập phải là số nguyên dương.", 400);
@@ -472,19 +542,15 @@ async function handle(request, env) {
               !await env.DB.prepare("SELECT id FROM danh_muc WHERE id=? AND trang_thai='dang_su_dung'").bind(danhMucId).first()) {
             return loi("Vui lòng chọn danh mục đang sử dụng.", 400);
           }
-          const maSanPham = String(duLieuMoi.ma || taoMa("SP")).trim();
-          khoaSanPham = `ma:${maSanPham}`;
+          khoaSanPham = `new:${itemIndex}`;
           if (!sanPhamMoi.has(khoaSanPham)) {
-            if (await env.DB.prepare("SELECT id FROM san_pham WHERE ma=?").bind(maSanPham).first()) {
-              return loi("Mã sản phẩm đã tồn tại; hãy chọn sản phẩm đó thay vì tạo trùng.", 409);
-            }
             const trungTen = await env.DB.prepare(
               `SELECT ma FROM san_pham WHERE lower(trim(ten))=lower(?) AND danh_muc_id=?
                AND lower(trim(COALESCE(thuong_hieu,'')))=lower(trim(?)) AND tinh_trang=? LIMIT 1`
             ).bind(ten,danhMucId,String(duLieuMoi.thuong_hieu || ""),tinhTrang).first();
-            if (trungTen) return loi(`Sản phẩm tương tự đã tồn tại (${trungTen.ma}); hãy chọn sản phẩm có sẵn để nhập thêm.`, 409);
+            if (trungTen) return loi(`Sản phẩm tương tự đã tồn tại (${trungTen.ma}); hãy chọn sản phẩm đó để nhập thêm.`, 409);
             sp = {
-              id:null,ma:maSanPham,ten,danh_muc_id:danhMucId,
+              id:null,ma:null,ten,danh_muc_id:danhMucId,
               thuong_hieu:String(duLieuMoi.thuong_hieu || "").trim() || null,
               tinh_trang:tinhTrang,ton_kho:0,gia_nhap:0,gia_ban:giaBan,
               ton_toi_thieu:laySo(duLieuMoi.ton_toi_thieu),
@@ -513,37 +579,59 @@ async function handle(request, env) {
         } else {
           sp = await env.DB.prepare("SELECT * FROM san_pham WHERE id=?").bind(Number(x.san_pham_id)).first();
           if (!sp) return loi("Sản phẩm trong phiếu nhập không tồn tại.", 400);
+          if (sp.tinh_trang !== (b.loai || "moi")) return loi("Tình trạng sản phẩm phải khớp với loại phiếu nhập.", 400);
           khoaSanPham = `id:${sp.id}`;
         }
+        const baoHanh = Number(x.bao_hanh_thang ?? (laSanPhamMoi ? sp.bao_hanh_thang : sp.bao_hanh_thang));
+        if (!Number.isSafeInteger(baoHanh) || baoHanh < 0) return loi("Thời gian bảo hành phải là số tháng không âm.", 400);
         const caThe = Array.isArray(x.ca_the) ? x.ca_the : (x.so_seri || x.ma_ca_the ? [{ so_seri: x.so_seri, ma_ca_the: x.ma_ca_the, ngoai_hinh: x.ngoai_hinh }] : []);
         if (caThe.length && caThe.length !== soLuong) return loi("Số mã cá thể/sê-ri phải bằng số lượng nhập.", 400);
         if (!sanPhamDaDoc.has(khoaSanPham)) sanPhamDaDoc.set(khoaSanPham,{...sp,la_san_pham_moi:laSanPhamMoi});
-        keHoach.push({x,sp:sanPhamDaDoc.get(khoaSanPham),khoaSanPham,soLuong,donGia,caThe,laSanPhamMoi});
+        keHoach.push({x,sp:sanPhamDaDoc.get(khoaSanPham),khoaSanPham,soLuong,donGia,caThe,laSanPhamMoi,baoHanh,itemIndex});
         tongHang += soLuong * donGia;
       }
       const tong = tongHang + chiPhi;
       const statements = [];
-      for (const {san_pham:sp,anhKeys} of sanPhamMoi.values()) {
+      const newProducts = [...sanPhamMoi.entries()];
+      const newProductIndex = new Map(newProducts.map(([key], index) => [key, index + 1]));
+      if (newProducts.length) {
+        statements.push(env.DB.prepare(
+          `UPDATE bo_dem_ma SET gia_tri=MAX(gia_tri,
+            (SELECT COALESCE(MAX(CASE WHEN ma GLOB 'SP[0-9]*' THEN CAST(substr(ma,3) AS INTEGER) END),0) FROM san_pham)
+          )+? WHERE khoa='san_pham'`
+        ).bind(newProducts.length));
+      }
+      const productIdSql = (key, product) => product.la_san_pham_moi
+        ? `(SELECT id FROM san_pham WHERE ma=${maSanPhamSql(newProducts.length,newProductIndex.get(key))})`
+        : "?";
+      const productIdValues = (key, product) => product.la_san_pham_moi ? [] : [product.id];
+      const productInsertIndexes = [];
+      for (const [key,{san_pham:sp,anhKeys}] of newProducts) {
+        const statementIndex = statements.length;
+        const index = newProductIndex.get(key);
         statements.push(env.DB.prepare(
           `INSERT INTO san_pham(ma,ten,danh_muc_id,thuong_hieu,tinh_trang,ton_kho,ton_toi_thieu,gia_nhap,gia_ban,bao_hanh_thang,thong_so,ngoai_hinh,ghi_chu,trang_thai)
-           VALUES(?,?,?,?,?,0,?,0,?,?,?,?,?,'dang_ban')`
-        ).bind(sp.ma,sp.ten,sp.danh_muc_id,sp.thuong_hieu,sp.tinh_trang,sp.ton_toi_thieu,sp.gia_ban,sp.bao_hanh_thang,sp.thong_so,sp.ngoai_hinh,sp.ghi_chu));
-        for (const key of anhKeys) {
+           SELECT 'SP'||printf('%05d',gia_tri-?+?),?,?,?,?,0,?,0,?,?,?,?,?,'dang_ban'
+           FROM bo_dem_ma WHERE khoa='san_pham'`
+        ).bind(newProducts.length,index,sp.ten,sp.danh_muc_id,sp.thuong_hieu,sp.tinh_trang,sp.ton_toi_thieu,sp.gia_ban,sp.bao_hanh_thang,sp.thong_so,sp.ngoai_hinh,sp.ghi_chu));
+        productInsertIndexes.push(statementIndex);
+        const productId = productIdSql(key,{la_san_pham_moi:true});
+        for (const imageKey of anhKeys) {
           statements.push(env.DB.prepare(
-            "UPDATE hinh_anh SET san_pham_id=(SELECT id FROM san_pham WHERE ma=?) WHERE object_key=? AND san_pham_id IS NULL"
-          ).bind(sp.ma,key));
+            `UPDATE hinh_anh SET san_pham_id=${productId} WHERE object_key=? AND san_pham_id IS NULL`
+          ).bind(imageKey));
         }
       }
       statements.push(env.DB.prepare(
         "INSERT INTO phieu_nhap(ma,ngay,loai,nguon_nhap,nguoi_ban,dien_thoai,chi_phi_phat_sinh,tong_tien,thanh_toan,ghi_chu,trang_thai,khoa_yeu_cau) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)"
-      ).bind(ma,b.ngay||new Date().toISOString().slice(0,10),b.loai||"moi",b.nguon_nhap||null,b.nguoi_ban||null,b.dien_thoai||null,chiPhi,tong,b.thanh_toan||"tien_mat",b.ghi_chu||null,"hoan_thanh",khoa));
+      ).bind(ma,ngayNhap,b.loai||"moi",b.nguon_nhap||null,b.nguoi_ban||null,b.dien_thoai||null,chiPhi,tong,b.thanh_toan||"tien_mat",b.ghi_chu||null,"hoan_thanh",khoa));
       const soLuongTheoSp = new Map();
       const giaVonTheoSp = new Map();
       for (const [khoaSanPham,sp] of sanPhamDaDoc) {
         soLuongTheoSp.set(khoaSanPham, sp.ton_kho);
         giaVonTheoSp.set(khoaSanPham, sp.gia_nhap);
       }
-      for (const {x,sp,khoaSanPham,soLuong,donGia,caThe,laSanPhamMoi} of keHoach) {
+      for (const {x,sp,khoaSanPham,soLuong,donGia,caThe,laSanPhamMoi,baoHanh,itemIndex} of keHoach) {
         const thanhTien = soLuong * donGia;
         const phiPhanBo = tongHang ? Math.round(chiPhi * thanhTien / tongHang) : 0;
         const tonTruoc = soLuongTheoSp.get(khoaSanPham);
@@ -551,32 +639,50 @@ async function handle(request, env) {
         const vonMoi = Math.round((tonTruoc * vonTruoc + thanhTien + phiPhanBo) / (tonTruoc + soLuong));
         soLuongTheoSp.set(khoaSanPham, tonTruoc + soLuong);
         giaVonTheoSp.set(khoaSanPham, vonMoi);
-        const sanPhamRef = laSanPhamMoi ? "(SELECT id FROM san_pham WHERE ma=?)" : "?";
-        const giaTriSanPhamRef = laSanPhamMoi ? sp.ma : sp.id;
+        const sanPhamRef = productIdSql(khoaSanPham,sp);
+        const sanPhamValues = productIdValues(khoaSanPham,sp);
+        const giaVonDonVi = donGia + Math.round(phiPhanBo / soLuong);
         if (caThe.length) {
-          for (const item of caThe) {
+          for (const [serialIndex,item] of caThe.entries()) {
             const maCaThe = item.ma_ca_the || `LK-${crypto.randomUUID().slice(0, 12).toUpperCase()}`;
             statements.push(env.DB.prepare(
-              `INSERT INTO linh_kien(san_pham_id,ma_ca_the,so_seri,ngoai_hinh,gia_von) VALUES(${sanPhamRef},?,?,?,?)`
-            ).bind(giaTriSanPhamRef,maCaThe,item.so_seri||null,item.ngoai_hinh||x.ngoai_hinh||null,donGia+Math.round(phiPhanBo/soLuong)));
+              `INSERT INTO linh_kien(san_pham_id,ma_ca_the,so_seri,ngoai_hinh,gia_von,bao_hanh_thang) VALUES(${sanPhamRef},?,?,?,?,?)`
+            ).bind(...sanPhamValues,maCaThe,item.so_seri||null,item.ngoai_hinh||x.ngoai_hinh||null,giaVonDonVi,baoHanh));
+            const lineKey = `${ma}:${itemIndex}:${serialIndex}`;
             statements.push(env.DB.prepare(
-              `INSERT INTO chi_tiet_phieu_nhap(phieu_nhap_id,san_pham_id,linh_kien_id,so_luong,don_gia,thanh_tien) VALUES((SELECT id FROM phieu_nhap WHERE ma=?),${sanPhamRef},(SELECT id FROM linh_kien WHERE ma_ca_the=?),1,?,?)`
-            ).bind(ma,giaTriSanPhamRef,maCaThe,donGia,donGia));
+              `INSERT INTO chi_tiet_phieu_nhap(phieu_nhap_id,san_pham_id,linh_kien_id,so_luong,don_gia,thanh_tien,bao_hanh_thang,khoa_dong)
+               VALUES((SELECT id FROM phieu_nhap WHERE ma=?),${sanPhamRef},(SELECT id FROM linh_kien WHERE ma_ca_the=?),1,?,?,?,?)`
+            ).bind(ma,...sanPhamValues,maCaThe,donGia,donGia,baoHanh,lineKey));
           }
         } else {
+          const lineKey = `${ma}:${itemIndex}`;
           statements.push(env.DB.prepare(
-            `INSERT INTO chi_tiet_phieu_nhap(phieu_nhap_id,san_pham_id,so_luong,don_gia,thanh_tien) VALUES((SELECT id FROM phieu_nhap WHERE ma=?),${sanPhamRef},?,?,?)`
-          ).bind(ma,giaTriSanPhamRef,soLuong,donGia,thanhTien));
+            `INSERT INTO chi_tiet_phieu_nhap(phieu_nhap_id,san_pham_id,so_luong,don_gia,thanh_tien,bao_hanh_thang,khoa_dong)
+             VALUES((SELECT id FROM phieu_nhap WHERE ma=?),${sanPhamRef},?,?,?,?,?)`
+          ).bind(ma,...sanPhamValues,soLuong,donGia,thanhTien,baoHanh,lineKey));
+          statements.push(env.DB.prepare(
+            `INSERT INTO ton_kho_lo(san_pham_id,phieu_nhap_id,chi_tiet_phieu_nhap_id,so_luong_nhap,so_luong_con_lai,gia_von,bao_hanh_thang,tinh_trang,ngay_nhap)
+             VALUES(${sanPhamRef},(SELECT id FROM phieu_nhap WHERE ma=?),(SELECT id FROM chi_tiet_phieu_nhap WHERE khoa_dong=?),?,?,?,?,?,?)`
+          ).bind(...sanPhamValues,ma,lineKey,soLuong,soLuong,giaVonDonVi,baoHanh,sp.tinh_trang,ngayNhap));
         }
         statements.push(env.DB.prepare(
           `UPDATE san_pham SET ton_kho=ton_kho+?,gia_nhap=?,ngay_cap_nhat=datetime('now') WHERE id=${sanPhamRef}`
-        ).bind(soLuong,vonMoi,giaTriSanPhamRef));
+        ).bind(soLuong,vonMoi,...sanPhamValues));
         statements.push(env.DB.prepare(
-          `INSERT INTO lich_su_ton(san_pham_id,loai,so_luong,ton_sau,ma_chung_tu,ghi_chu) VALUES(${sanPhamRef},'nhap',?,(SELECT ton_kho FROM san_pham WHERE id=${sanPhamRef}),?,'Phiếu nhập hàng')`
-        ).bind(giaTriSanPhamRef,soLuong,giaTriSanPhamRef,ma));
+          `INSERT INTO lich_su_ton(san_pham_id,loai,so_luong,ton_sau,ma_chung_tu,ghi_chu)
+           VALUES(${sanPhamRef},'nhap',?,(SELECT ton_kho FROM san_pham WHERE id=${sanPhamRef}),?,'Phiếu nhập hàng')`
+        ).bind(...sanPhamValues,soLuong,...sanPhamValues,ma));
       }
       try {
-        await env.DB.batch(statements);
+        const results = await env.DB.batch(statements);
+        const createdProducts = await Promise.all(productInsertIndexes.map(async statementIndex => {
+          const id = results[statementIndex]?.meta?.last_row_id;
+          if (!id) throw new Error("Không truy xuất được sản phẩm vừa tạo.");
+          const product = await env.DB.prepare("SELECT id,ma,ten FROM san_pham WHERE id=?").bind(id).first();
+          if (!product) throw new Error("Không truy xuất được sản phẩm vừa tạo.");
+          return product;
+        }));
+        return json({ da_tao: true, ma, tong, san_pham_moi: createdProducts }, 201);
       } catch (error) {
         if (khoa) {
           const daCo = await env.DB.prepare("SELECT ma FROM phieu_nhap WHERE khoa_yeu_cau=?").bind(khoa).first();
@@ -585,7 +691,6 @@ async function handle(request, env) {
         if (String(error.message).includes("UNIQUE constraint failed")) return loi("Mã sản phẩm hoặc sê-ri đã được sử dụng.", 409);
         throw error;
       }
-      return json({ da_tao: true, ma, tong, san_pham_moi: Array.from(sanPhamMoi.values(),item=>({ma:item.san_pham.ma,ten:item.san_pham.ten})) }, 201);
     }
   }
 
@@ -594,14 +699,22 @@ async function handle(request, env) {
     const receipt = await env.DB.prepare("SELECT * FROM phieu_nhap WHERE id=?").bind(id).first();
     if (!receipt) return loi("Không tìm thấy phiếu nhập.", 404);
     const lines = await env.DB.prepare(
-      "SELECT c.*,s.ma,s.ten,l.ma_ca_the,l.so_seri FROM chi_tiet_phieu_nhap c JOIN san_pham s ON s.id=c.san_pham_id LEFT JOIN linh_kien l ON l.id=c.linh_kien_id WHERE c.phieu_nhap_id=?"
+      `SELECT c.*,s.ma,s.ten,d.ten AS danh_muc,l.ma_ca_the,l.so_seri,
+        COALESCE(l.bao_hanh_thang,c.bao_hanh_thang) AS bao_hanh_thang,
+        (SELECT h.object_key FROM hinh_anh h WHERE h.san_pham_id=s.id ORDER BY h.id LIMIT 1) AS anh_dai_dien
+       FROM chi_tiet_phieu_nhap c JOIN san_pham s ON s.id=c.san_pham_id
+       LEFT JOIN danh_muc d ON d.id=s.danh_muc_id
+       LEFT JOIN linh_kien l ON l.id=c.linh_kien_id WHERE c.phieu_nhap_id=? ORDER BY c.id`
     ).bind(id).all();
     return json({ ...receipt, chi_tiet: lines.results || [] });
   }
 
   if (path === "/api/ban-hang") {
     if (method === "GET") {
-      const rows = await env.DB.prepare("SELECT d.*,k.ho_ten AS ten_khach,k.dien_thoai FROM don_hang d LEFT JOIN khach_hang k ON k.id=d.khach_hang_id ORDER BY d.id DESC LIMIT 100").all();
+      const rows = await env.DB.prepare(
+        `SELECT d.*,COALESCE(k.ho_ten,d.ten_khach) AS ten_khach,COALESCE(k.dien_thoai,d.dien_thoai) AS dien_thoai
+         FROM don_hang d LEFT JOIN khach_hang k ON k.id=d.khach_hang_id ORDER BY d.id DESC LIMIT 100`
+      ).all();
       return json(rows.results || [], 200, headers);
     }
     if (method === "POST") {
@@ -614,70 +727,206 @@ async function handle(request, env) {
         const daCo = await env.DB.prepare("SELECT ma FROM don_hang WHERE khoa_yeu_cau=?").bind(khoa).first();
         if (daCo) return json({ da_tao: true, da_ton_tai: true, ma: daCo.ma });
       }
-      let tongVon = 0, tongThanhToan = 0;
+      const ngayBan = b.ngay || ngayVietNam();
+      const phiDichVu = Number(b.phi_dich_vu || 0);
+      const giamDon = Number(b.giam_gia || 0);
+      if (!laNgayISO(ngayBan) || !Number.isSafeInteger(phiDichVu) || phiDichVu < 0 ||
+          !Number.isSafeInteger(giamDon) || giamDon < 0 ||
+          !["tien_mat", "chuyen_khoan"].includes(b.phuong_thuc || "tien_mat")) {
+        return loi("Ngày bán, phương thức thanh toán hoặc số tiền không hợp lệ.", 400);
+      }
+
+      const tenNhap = String(b.ten_khach || "").trim();
+      const dienThoaiNhap = String(b.dien_thoai || "").trim();
+      const phone = dienThoaiNhap ? chuanHoaDienThoai(dienThoaiNhap) : "";
+      if (dienThoaiNhap && !phone) return loi("Số điện thoại khách hàng không hợp lệ.", 400);
+      if (phone && !tenNhap && !b.khach_hang_id) return loi("Nhập tên khách hàng để liên kết số điện thoại.", 400);
+      let customer = null;
+      let customerMoi = false;
+      if (b.khach_hang_id) {
+        customer = await env.DB.prepare("SELECT id,ma,ho_ten,dien_thoai,dien_thoai_chuan FROM khach_hang WHERE id=?")
+          .bind(Number(b.khach_hang_id)).first();
+        if (!customer) return loi("Khách hàng đã chọn không tồn tại.", 404);
+        if (phone && customer.dien_thoai_chuan !== phone) return loi("Số điện thoại không khớp khách hàng đã chọn.", 409);
+        if (tenNhap && !trungTenKhach(tenNhap,customer.ho_ten) && Number(b.xac_nhan_khach_hang_id) !== customer.id) {
+          return json({
+            ma: "KHACH_HANG_CAN_XAC_NHAN",
+            khach_hang: { id: customer.id, ma: customer.ma, ho_ten: customer.ho_ten, dien_thoai: customer.dien_thoai },
+            ten_moi: tenNhap
+          }, 409);
+        }
+        if (b.xac_nhan_khach_hang_id && Number(b.xac_nhan_khach_hang_id) !== customer.id) {
+          return loi("Khách hàng xác nhận không khớp khách đã chọn.", 409);
+        }
+      } else if (phone) {
+        const matches = await env.DB.prepare(
+          "SELECT id,ma,ho_ten,dien_thoai,dien_thoai_chuan FROM khach_hang WHERE dien_thoai_chuan=? ORDER BY id LIMIT 2"
+        ).bind(phone).all();
+        const found = matches.results || [];
+        if (found.length > 1) return json({
+          ma: "KHACH_HANG_TRUNG_DIEN_THOAI",
+          dien_thoai: phone,
+          thong_bao: "Có nhiều khách hàng cũ cùng số điện thoại; cần xử lý dữ liệu trước khi bán."
+        }, 409);
+        if (found.length) {
+          customer = found[0];
+          if (!trungTenKhach(tenNhap, customer.ho_ten) && Number(b.xac_nhan_khach_hang_id) !== customer.id) {
+            return json({
+              ma: "KHACH_HANG_CAN_XAC_NHAN",
+              khach_hang: { id: customer.id, ma: customer.ma, ho_ten: customer.ho_ten, dien_thoai: customer.dien_thoai },
+              ten_moi: tenNhap
+            }, 409);
+          }
+          if (b.xac_nhan_khach_hang_id && Number(b.xac_nhan_khach_hang_id) !== customer.id) {
+            return loi("Khách hàng xác nhận không khớp số điện thoại.", 409);
+          }
+        } else {
+          if (b.xac_nhan_khach_hang_id) return loi("Khách hàng xác nhận không còn tồn tại.", 409);
+          customer = {
+            id: null,
+            ma: taoMa("KH"),
+            ho_ten: tenNhap,
+            dien_thoai: dienThoaiNhap,
+            dien_thoai_chuan: phone
+          };
+          customerMoi = true;
+        }
+      } else if (b.khach_hang_id && b.xac_nhan_khach_hang_id) {
+        return loi("Yêu cầu xác nhận khách hàng không hợp lệ.", 400);
+      }
+
       const sanPhamDaDoc = new Map();
+      const khoTheoLo = new Map();
+      const soLuongDaChon = new Map();
+      const serialDaChon = new Set();
+      const keHoach = [];
+      let tongTruocGiam = 0;
+      let tongGiamDong = 0;
+      let tongVon = 0;
       for (const x of items) {
-        const sp = await env.DB.prepare("SELECT * FROM san_pham WHERE id=? AND trang_thai='dang_ban'").bind(Number(x.san_pham_id)).first();
+        const productId = Number(x.san_pham_id);
+        let sp = sanPhamDaDoc.get(productId);
+        if (!sp) sp = await env.DB.prepare("SELECT * FROM san_pham WHERE id=? AND trang_thai='dang_ban'").bind(productId).first();
         if (!sp) return loi("Sản phẩm không tồn tại.", 400);
         const sl = Number(x.so_luong ?? 1);
-        if (!Number.isInteger(sl) || sl < 1) return loi("Số lượng bán phải là số nguyên dương.", 400);
-        if (sl < 1 || sp.ton_kho < sl) return loi(`Không đủ tồn kho cho ${sp.ten}.`, 409);
+        if (!Number.isSafeInteger(sl) || sl < 1) return loi("Số lượng bán phải là số nguyên dương.", 400);
+        const daChon = (soLuongDaChon.get(sp.id) || 0) + sl;
+        if (daChon > sp.ton_kho) return loi(`Không đủ tồn kho cho ${sp.ten}.`, 409);
+        soLuongDaChon.set(sp.id, daChon);
+        if (x.gia_ban_luc_ban !== undefined && Number(x.gia_ban_luc_ban) !== sp.gia_ban) {
+          return loi(`Giá bán ${sp.ten} đã thay đổi thành ${sp.gia_ban} đ. Hãy xác nhận lại giá mới.`, 409);
+        }
+        const giaBan = sp.gia_ban;
+        const giam = Number(x.giam_gia || 0);
+        if (!Number.isSafeInteger(giam) || giam < 0 || giam > giaBan * sl) return loi("Giảm giá dòng sản phẩm không hợp lệ.", 400);
+        const segments = [];
         if (x.linh_kien_id) {
           if (sl !== 1) return loi("Mỗi mã cá thể chỉ được bán với số lượng một.", 400);
-          const lk = await env.DB.prepare("SELECT * FROM linh_kien WHERE id=? AND san_pham_id=? AND trang_thai='san_sang'").bind(x.linh_kien_id, sp.id).first();
+          const serialId = Number(x.linh_kien_id);
+          if (serialDaChon.has(serialId)) return loi("Không thể bán trùng mã cá thể trong cùng một đơn.", 409);
+          serialDaChon.add(serialId);
+          const lk = await env.DB.prepare(
+            "SELECT * FROM linh_kien WHERE id=? AND san_pham_id=? AND trang_thai='san_sang'"
+          ).bind(serialId, sp.id).first();
           if (!lk) return loi("Mã cá thể/sê-ri không còn khả dụng.", 409);
-        }
-        let giaVon = x.gia_von_luc_ban === undefined ? sp.gia_nhap : laySo(x.gia_von_luc_ban);
-        const giaBan = x.gia_ban_luc_ban === undefined ? sp.gia_ban : laySo(x.gia_ban_luc_ban);
-        const giam = laySo(x.giam_gia);
-        if (x.linh_kien_id) {
-          const lk = await env.DB.prepare("SELECT gia_von FROM linh_kien WHERE id=?").bind(x.linh_kien_id).first();
-          if (lk) {
-            giaVon = lk.gia_von;
-            x.gia_von_luc_ban = lk.gia_von;
+          segments.push({
+            so_luong: 1, gia_von: lk.gia_von, bao_hanh_thang: lk.bao_hanh_thang,
+            linh_kien_id: lk.id, lo_san_pham_id: null
+          });
+        } else {
+          let lots = khoTheoLo.get(sp.id);
+          if (!lots) {
+            const result = await env.DB.prepare(
+              "SELECT id,so_luong_con_lai,gia_von,bao_hanh_thang FROM ton_kho_lo WHERE san_pham_id=? AND so_luong_con_lai>0 ORDER BY ngay_nhap,id"
+            ).bind(sp.id).all();
+            lots = (result.results || []).map(lot => ({ ...lot, con_lai: lot.so_luong_con_lai }));
+            khoTheoLo.set(sp.id, lots);
           }
+          let conCan = sl;
+          for (const lot of lots) {
+            const soLuong = Math.min(conCan, lot.con_lai);
+            if (!soLuong) continue;
+            lot.con_lai -= soLuong;
+            conCan -= soLuong;
+            segments.push({
+              so_luong: soLuong, gia_von: lot.gia_von, bao_hanh_thang: lot.bao_hanh_thang,
+              linh_kien_id: null, lo_san_pham_id: lot.id
+            });
+            if (!conCan) break;
+          }
+          if (conCan) return loi(`Tồn kho theo lô của ${sp.ten} không đủ; cần đồng bộ tồn trước khi bán.`, 409);
         }
-        tongVon += giaVon * sl;
-        tongThanhToan += giaBan * sl - giam;
         sanPhamDaDoc.set(sp.id, sp);
+        const giaVonDong = segments.reduce((sum, segment) => sum + segment.gia_von * segment.so_luong, 0);
+        tongVon += giaVonDong;
+        tongTruocGiam += giaBan * sl;
+        tongGiamDong += giam;
+        keHoach.push({ sp, so_luong: sl, gia_ban: giaBan, giam_gia: giam, segments });
       }
-      const phiDichVu = laySo(b.phi_dich_vu);
-      tongThanhToan = Math.max(0, tongThanhToan + phiDichVu - laySo(b.giam_gia));
+      const tongThanhToan = tongTruocGiam + phiDichVu - tongGiamDong - giamDon;
+      if (!Number.isSafeInteger(tongThanhToan) || tongThanhToan < 0) return loi("Tổng giảm giá vượt tổng tiền đơn hàng.", 400);
       const ma = b.ma || taoMa("DH");
       if (await env.DB.prepare("SELECT id FROM don_hang WHERE ma=?").bind(ma).first()) return loi("Đơn bán trùng yêu cầu.", 409);
       const loiNhuan = tongThanhToan - tongVon;
-      const statements = [env.DB.prepare(
-        "INSERT INTO don_hang(ma,ngay,khach_hang_id,giam_gia,tong_thanh_toan,tong_von,loi_nhuan_gop,phuong_thuc,ghi_chu,trang_thai,khoa_yeu_cau,phi_dich_vu) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)"
-      ).bind(ma, b.ngay || new Date().toISOString().slice(0, 10), b.khach_hang_id || null, laySo(b.giam_gia),
-        tongThanhToan, tongVon, loiNhuan, b.phuong_thuc || "tien_mat", b.ghi_chu || null, "hoan_thanh", khoa, phiDichVu)];
-      for (const [lineIndex, x] of items.entries()) {
-        const sp = sanPhamDaDoc.get(Number(x.san_pham_id));
-        const sl = laySo(x.so_luong, 1);
-        const giaVon = x.gia_von_luc_ban === undefined ? sp.gia_nhap : laySo(x.gia_von_luc_ban);
-        const giaBan = x.gia_ban_luc_ban === undefined ? sp.gia_ban : laySo(x.gia_ban_luc_ban);
-        const giam = laySo(x.giam_gia);
-        const ngayBan = b.ngay || new Date().toISOString().slice(0, 10);
-        statements.push(env.DB.prepare("UPDATE san_pham SET ton_kho=ton_kho-?,ngay_cap_nhat=datetime('now') WHERE id=?")
-          .bind(sl, sp.id));
-        if (x.linh_kien_id) statements.push(env.DB.prepare("UPDATE linh_kien SET trang_thai='da_ban' WHERE id=?").bind(x.linh_kien_id));
+      const tenKhach = customer?.ho_ten || tenNhap || null;
+      const dienThoai = customer?.dien_thoai || dienThoaiNhap || null;
+      const customerIdSql = customerMoi ? "(SELECT id FROM khach_hang WHERE dien_thoai_chuan=?)" : "?";
+      const customerIdValues = customerMoi ? [phone] : [customer?.id || null];
+      const statements = [];
+      if (customerMoi) {
         statements.push(env.DB.prepare(
-          "INSERT INTO chi_tiet_don_hang(don_hang_id,san_pham_id,linh_kien_id,so_luong,gia_von_luc_ban,gia_ban_luc_ban,giam_gia,thanh_tien,bao_hanh_thang) VALUES((SELECT id FROM don_hang WHERE ma=?),?,?,?,?,?,?,?,?)"
-        ).bind(ma, sp.id, x.linh_kien_id || null, sl, giaVon, giaBan, giam, giaBan * sl - giam, laySo(sp.bao_hanh_thang)));
-        statements.push(env.DB.prepare("INSERT INTO lich_su_ton(san_pham_id,linh_kien_id,loai,so_luong,ton_sau,ma_chung_tu,ghi_chu) VALUES(? ,?, 'ban', ?, (SELECT ton_kho FROM san_pham WHERE id=?), ?, 'Xuất bán')")
-          .bind(sp.id, x.linh_kien_id || null, sl, sp.id, ma));
-        for (let i = 0; i < sl; i++) {
-          const maBH = `BH-${ma}-${sp.id}-${x.linh_kien_id || `${lineIndex + 1}-${i + 1}`}`;
-          let ngayHetHan=null;
-          if(sp.bao_hanh_thang>0){
-            const ngayHet=new Date(`${ngayBan}T12:00:00+07:00`);
-            ngayHet.setMonth(ngayHet.getMonth()+sp.bao_hanh_thang);
-            ngayHetHan=ngayHet.toISOString().slice(0,10);
-          }
+          "INSERT INTO khach_hang(ma,ho_ten,dien_thoai,dien_thoai_chuan) VALUES(?,?,?,?)"
+        ).bind(customer.ma,customer.ho_ten,customer.dien_thoai,customer.dien_thoai_chuan));
+      }
+      statements.push(env.DB.prepare(
+        `INSERT INTO don_hang(ma,ngay,khach_hang_id,ten_khach,dien_thoai,giam_gia,tong_thanh_toan,tong_von,loi_nhuan_gop,phuong_thuc,ghi_chu,trang_thai,khoa_yeu_cau,phi_dich_vu)
+         VALUES(?,?,${customerIdSql},?,?,?,?,?,?,?,?,?,?,?)`
+      ).bind(ma,ngayBan,...(customerMoi?[phone]:[customer?.id||null]),tenKhach,dienThoai,giamDon,tongThanhToan,tongVon,loiNhuan,
+        b.phuong_thuc||"tien_mat",b.ghi_chu||null,"hoan_thanh",khoa,phiDichVu));
+
+      let detailIndex = 0;
+      for (const line of keHoach) {
+        let giamDaPhanBo = 0;
+        for (const [segmentIndex,segment] of line.segments.entries()) {
+          const giam = segmentIndex === line.segments.length - 1
+            ? line.giam_gia - giamDaPhanBo
+            : Math.floor(line.giam_gia * segment.so_luong / line.so_luong);
+          giamDaPhanBo += giam;
+          const thanhTien = line.gia_ban * segment.so_luong - giam;
           statements.push(env.DB.prepare(
-            "INSERT INTO bao_hanh(ma,don_hang_id,san_pham_id,linh_kien_id,khach_hang_id,ngay_bat_dau,ngay_het_han,trang_thai) VALUES(?,(SELECT id FROM don_hang WHERE ma=?),?,?,?,?,?,?)"
-          ).bind(maBH, ma, sp.id, x.linh_kien_id || null, b.khach_hang_id || null, ngayBan,
-            ngayHetHan, "Chờ tiếp nhận"));
+            `INSERT INTO chi_tiet_don_hang(don_hang_id,san_pham_id,linh_kien_id,lo_san_pham_id,so_luong,gia_von_luc_ban,gia_ban_luc_ban,giam_gia,thanh_tien,bao_hanh_thang)
+             VALUES((SELECT id FROM don_hang WHERE ma=?),?,?,?,?,?,?,?,?,?)`
+          ).bind(ma,line.sp.id,segment.linh_kien_id,segment.lo_san_pham_id,segment.so_luong,segment.gia_von,line.gia_ban,giam,thanhTien,segment.bao_hanh_thang));
+          if (segment.linh_kien_id) {
+            statements.push(env.DB.prepare("UPDATE linh_kien SET trang_thai='da_ban' WHERE id=? AND trang_thai='san_sang'")
+              .bind(segment.linh_kien_id));
+          } else {
+            statements.push(env.DB.prepare(
+              "UPDATE ton_kho_lo SET so_luong_con_lai=so_luong_con_lai-? WHERE id=? AND so_luong_con_lai>=?"
+            ).bind(segment.so_luong,segment.lo_san_pham_id,segment.so_luong));
+          }
+          for (let unit = 0; unit < segment.so_luong; unit++) {
+            const warrantyCode = `BH-${ma}-${++detailIndex}`;
+            let expiry = null;
+            if (segment.bao_hanh_thang > 0) {
+              const date = new Date(`${ngayBan}T12:00:00+07:00`);
+              date.setMonth(date.getMonth() + segment.bao_hanh_thang);
+              expiry = date.toISOString().slice(0, 10);
+            }
+            statements.push(env.DB.prepare(
+              `INSERT INTO bao_hanh(ma,don_hang_id,san_pham_id,linh_kien_id,khach_hang_id,ngay_bat_dau,ngay_het_han,trang_thai)
+               VALUES(?,(SELECT id FROM don_hang WHERE ma=?),?,?,${customerIdSql},?,?,?)`
+            ).bind(warrantyCode,ma,line.sp.id,segment.linh_kien_id,...customerIdValues,ngayBan,expiry,"Chờ tiếp nhận"));
+          }
         }
+      }
+      for (const [productId,quantity] of soLuongDaChon) {
+        statements.push(env.DB.prepare(
+          "UPDATE san_pham SET ton_kho=ton_kho-?,ngay_cap_nhat=datetime('now') WHERE id=? AND ton_kho>=?"
+        ).bind(quantity,productId,quantity));
+        statements.push(env.DB.prepare(
+          "INSERT INTO lich_su_ton(san_pham_id,loai,so_luong,ton_sau,ma_chung_tu,ghi_chu) VALUES(?,'ban',?,(SELECT ton_kho FROM san_pham WHERE id=?),?,'Xuất bán')"
+        ).bind(productId,quantity,productId,ma));
       }
       try {
         await env.DB.batch(statements);
@@ -687,17 +936,22 @@ async function handle(request, env) {
           if (daCo) return json({ da_tao: true, da_ton_tai: true, ma: daCo.ma });
         }
         if (String(error.message).includes("TON_KHO_AM")) return loi("Tồn kho vừa thay đổi; không đủ số lượng để hoàn thành đơn.", 409);
+        if (String(error.message).includes("TON_LO_KHONG_DU") || String(error.message).includes("TON_LO_AM")) return loi("Tồn kho theo lô vừa thay đổi; hãy tải lại sản phẩm trước khi bán.", 409);
         if (String(error.message).includes("LINH_KIEN_KHONG_SAN_SANG")) return loi("Mã cá thể đã được bán hoặc không còn khả dụng.", 409);
+        if (String(error.message).includes("UNIQUE constraint failed") && customerMoi) return loi("Số điện thoại vừa được liên kết với khách hàng khác; hãy thử hoàn thành đơn lại.", 409);
         if (String(error.message).includes("UNIQUE constraint failed")) return loi("Mã giao dịch hoặc sê-ri đã được sử dụng.", 409);
         throw error;
       }
-      return json({ da_tao: true, ma, tong_thanh_toan: tongThanhToan, loi_nhuan_gop: loiNhuan }, 201);
+      return json({ da_tao: true, ma, tong_truoc_giam: tongTruocGiam+phiDichVu, tong_thanh_toan: tongThanhToan, loi_nhuan_gop: loiNhuan }, 201);
     }
   }
 
   if (path.startsWith("/api/ban-hang/") && method === "GET") {
     const id = Number(path.split("/").pop());
-    const row = await env.DB.prepare("SELECT d.*,k.ho_ten AS ten_khach,k.dien_thoai,k.dia_chi FROM don_hang d LEFT JOIN khach_hang k ON k.id=d.khach_hang_id WHERE d.id=?").bind(id).first();
+    const row = await env.DB.prepare(
+      `SELECT d.*,COALESCE(k.ho_ten,d.ten_khach) AS ten_khach,COALESCE(k.dien_thoai,d.dien_thoai) AS dien_thoai,k.dia_chi
+       FROM don_hang d LEFT JOIN khach_hang k ON k.id=d.khach_hang_id WHERE d.id=?`
+    ).bind(id).first();
     if (!row) return loi("Không tìm thấy đơn hàng.", 404);
     const ct = await env.DB.prepare(
       "SELECT c.*,s.ma,s.ten,s.thong_so,l.ma_ca_the,l.so_seri FROM chi_tiet_don_hang c JOIN san_pham s ON s.id=c.san_pham_id LEFT JOIN linh_kien l ON l.id=c.linh_kien_id WHERE c.don_hang_id=?"
@@ -760,6 +1014,15 @@ async function handle(request, env) {
         if (duaVaoTon) {
           statements.push(env.DB.prepare("UPDATE san_pham SET ton_kho=ton_kho+?,ngay_cap_nhat=datetime('now') WHERE id=?")
             .bind(qty, line.san_pham_id));
+          if (line.lo_san_pham_id) {
+            statements.push(env.DB.prepare("UPDATE ton_kho_lo SET so_luong_con_lai=so_luong_con_lai+? WHERE id=? AND san_pham_id=?")
+              .bind(qty,line.lo_san_pham_id,line.san_pham_id));
+          } else if (!line.linh_kien_id) {
+            statements.push(env.DB.prepare(
+              `INSERT INTO ton_kho_lo(san_pham_id,so_luong_nhap,so_luong_con_lai,gia_von,bao_hanh_thang,tinh_trang,ngay_nhap)
+               SELECT ?,?,?,?,?,tinh_trang,? FROM san_pham WHERE id=?`
+            ).bind(line.san_pham_id,qty,qty,line.gia_von_luc_ban,line.bao_hanh_thang,ngayVietNam(),line.san_pham_id));
+          }
           statements.push(env.DB.prepare("INSERT INTO lich_su_ton(san_pham_id,linh_kien_id,loai,so_luong,ton_sau,ma_chung_tu,ghi_chu) VALUES(?,?, 'doi_tra', ?, (SELECT ton_kho FROM san_pham WHERE id=?), ?, 'Hàng trả đủ điều kiện nhập lại')")
             .bind(line.san_pham_id, line.linh_kien_id, qty, line.san_pham_id, ma));
           if (line.linh_kien_id) statements.push(env.DB.prepare("UPDATE linh_kien SET trang_thai='san_sang' WHERE id=?").bind(line.linh_kien_id));
@@ -846,6 +1109,8 @@ async function handle(request, env) {
         },
         body: JSON.stringify({
           khach_hang_id: quote.khach_hang_id,
+          ten_khach: quote.ten_khach,
+          dien_thoai: quote.dien_thoai,
           ghi_chu: `Chuyển từ báo giá ${quote.ma}`,
           phuong_thuc: "tien_mat",
           giam_gia: quote.giam_gia,
@@ -1008,10 +1273,10 @@ async function handle(request, env) {
 export default {
   async fetch(request, env) {
     try {
-      return await handle(request, env);
+      return addCorsHeaders(request, env, await handle(request, env));
     } catch (error) {
       console.error(error);
-      return loi("Đã xảy ra lỗi máy chủ. Vui lòng thử lại.", 500);
+      return addCorsHeaders(request, env, loi("Đã xảy ra lỗi máy chủ. Vui lòng thử lại.", 500));
     }
   }
 };

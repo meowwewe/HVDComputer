@@ -20,7 +20,16 @@
     },
     async png(ten,selector){
       if(!window.html2canvas)await nap("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
-      const canvas=await html2canvas(document.querySelector(selector));
+      const target=document.querySelector(selector);
+      if(!target)throw new Error("Không tìm thấy vùng nội dung cần xuất ảnh.");
+      if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+      const images=Array.from(target.querySelectorAll("img"));
+      for(const image of images){
+        if(!image.complete)await new Promise((resolve,reject)=>{image.addEventListener("load",resolve,{once:true});image.addEventListener("error",()=>reject(new Error("Không tải được ảnh trong nội dung xuất.")),{once:true})});
+        if(!image.naturalWidth)throw new Error("Ảnh trong nội dung xuất không tải được.");
+        if(image.decode)await image.decode();
+      }
+      const canvas=await html2canvas(target,{scale:2,backgroundColor:"#ffffff",useCORS:true,allowTaint:false});
       const a=document.createElement("a");a.href=canvas.toDataURL("image/png");a.download=ten+".png";a.click();
     },
     inTrang(){window.print()}

@@ -27,6 +27,7 @@ Request khởi tạo quản trị:
 - `GET/POST /san-pham`; `GET/PUT/PATCH /san-pham/{id}`
 - `GET /san-pham/thong-ke` — số sản phẩm, tồn kho, phân loại mới/cũ, sản phẩm hết hàng và giá vốn tồn.
 - `GET /san-pham/thuong-hieu` — danh sách thương hiệu cho bộ lọc.
+- `GET /san-pham/ma-moi` — xem trước mã sản phẩm kế tiếp; mã thực tế được cấp nguyên tử khi nhập hàng.
 - `GET/POST /khach-hang`; `GET/PUT/PATCH /khach-hang/{id}`
 - `GET/POST /nhap-hang`; `GET /nhap-hang/{id}`
 - `GET/POST /ban-hang`; `GET /ban-hang/{id}`
@@ -40,9 +41,17 @@ Request khởi tạo quản trị:
 
 `GET /san-pham` hỗ trợ tìm tên, mã, sê-ri/mã cá thể; lọc `danh_muc_id`, `thuong_hieu`, `tinh_trang`, `ton=con|thap|het`, `gia_tu`, `gia_den`; sắp xếp `sap_xep=ten|gia_tang|gia_giam|ton|ngay_nhap`; và phân trang bằng `trang`, `kich_thuoc`.
 
-`GET /san-pham/{id}` trả thông tin sản phẩm, ảnh, cá thể/giá vốn theo cá thể, tồn không sê-ri, 30 biến động tồn gần nhất và tối đa 100 giao dịch nhập/bán mỗi loại.
+`GET /san-pham/{id}` trả thông tin sản phẩm, ảnh, cá thể/giá vốn và bảo hành theo cá thể, tồn theo lô, 30 biến động tồn gần nhất và tối đa 100 giao dịch nhập/bán mỗi loại.
 
-`POST /nhap-hang` nhận sản phẩm có sẵn qua `san_pham_id`, hoặc sản phẩm mới qua `san_pham_moi` (tên, danh mục, tình trạng, giá bán, bảo hành, thông số/ghi chú và `anh_object_keys`). Ảnh mới được upload lên R2 trước; sản phẩm, liên kết ảnh, phiếu nhập, chi tiết, tồn và lịch sử được ghi cùng một D1 batch. Có thể đặt tối đa 5 ảnh cho mỗi sản phẩm mới.
+`GET /nhap-hang` hỗ trợ tìm mã phiếu, sản phẩm, sê-ri/mã cá thể và nguồn nhập bằng `q`, lọc `tu_ngay`, `den_ngay`, phân trang bằng `trang`, `kich_thuoc`; kết quả có dạng `{du_lieu:[...],trang,kich_thuoc,tong}` bên trong `du_lieu` của response chuẩn.
+
+`POST /nhap-hang` nhận sản phẩm có sẵn qua `san_pham_id`, hoặc sản phẩm mới qua `san_pham_moi` (tên, danh mục, tình trạng, giá bán, bảo hành, thông số/ghi chú và `anh_object_keys`). Từng dòng có thể khai báo `bao_hanh_thang` và `ca_the` (sê-ri/mã cá thể); hàng không sê-ri được ghi nhận vào lô tồn. Ảnh mới được upload lên R2 trước; sản phẩm, liên kết ảnh, phiếu nhập, chi tiết, tồn lô/cá thể và lịch sử được ghi cùng một D1 batch. Có thể đặt tối đa 5 ảnh cho mỗi sản phẩm mới.
+
+`GET /khach-hang` tìm theo mã, tên hoặc điện thoại, phân trang như trên và mặc định chỉ liệt kê khách có giao dịch mua hợp lệ. `bao_gom_chua_mua=1` dùng cho gợi ý khách khi bán hàng. Trường `tong_don` loại trừ đơn hoàn tiền toàn bộ. `GET /khach-hang/{id}` trả lịch sử đơn, báo giá và bảo hành.
+
+`POST /ban-hang` nhận `san_pham` với `san_pham_id`, `so_luong`, tùy chọn `linh_kien_id` và `gia_ban_luc_ban`. Backend luôn xác minh giá hiện hành, tồn lô/cá thể, giá vốn và thời hạn bảo hành; giá đã đổi trả 409 để giao diện xác nhận lại. Có thể gửi `khach_hang_id` để liên kết khách đã có hoặc tên/điện thoại để tìm/tạo khách trong cùng batch với đơn. Trường hợp trùng điện thoại nhưng khác tên cần xác nhận rõ bằng `xac_nhan_khach_hang_id`.
+
+`GET /tong-quan` nhận `khoang=ngay|tuan|thang|nam`; khoảng tùy chọn dùng `khoang=tuy_chon&tu_ngay=YYYY-MM-DD&den_ngay=YYYY-MM-DD`. Ngày và biên tuần được tính theo múi giờ Việt Nam; tuần bắt đầu thứ Hai. Chỉ đơn hoàn thành và hoàn tiền một phần được tính vào doanh thu.
 
 Để dọn ảnh đã upload nhưng chưa gắn vào hồ sơ, dùng `DELETE /hinh-anh/{id}?anh_tam=1`; API từ chối xóa ảnh đã liên kết.
 

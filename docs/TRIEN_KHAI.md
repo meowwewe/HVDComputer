@@ -59,3 +59,25 @@ npx wrangler pages deploy . --project-name hdvcomputer
 Sau deploy, kiểm tra `/api/health` trên Worker và Pages, tải trang Sản phẩm/Chi tiết sản phẩm, rồi kiểm tra đăng nhập và tra cứu. Không dùng phiếu nhập thử trên D1 production.
 
 Triển khai hoàn tất: Worker version `b73002df-ddbd-4ae7-81e8-d3ba97d6edf5`; Pages production source `74f8801` tại https://hdvcomputer.pages.dev. Các URL sạch `/san-pham` và `/chi-tiet-san-pham?id=...` cùng API health đã trả HTTP 200.
+
+### Cập nhật các nhóm giao dịch và Build PC
+
+Trước khi cập nhật production, hoàn tất kiểm thử local rồi commit và push mã nguồn. Migration 0007 cần được áp dụng sau khi có bản sao lưu D1 thành công; không chạy migration nếu lệnh export lỗi hoặc file backup không tồn tại.
+
+```powershell
+cd HVDComputer\backend
+$backup = Join-Path $env:USERPROFILE ("hvdcomputer-db-before-0007-{0}.sql" -f (Get-Date -Format "yyyyMMdd-HHmmss"))
+npx wrangler d1 export hvdcomputer-db --remote --output $backup
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $backup)) { throw "D1 backup thất bại; dừng triển khai." }
+
+npm run db:migrate
+if ($LASTEXITCODE -ne 0) { throw "Migration D1 thất bại; dừng triển khai." }
+npm run deploy
+if ($LASTEXITCODE -ne 0) { throw "Worker deploy thất bại." }
+
+cd ..\frontend
+npx wrangler pages deploy . --project-name hdvcomputer
+if ($LASTEXITCODE -ne 0) { throw "Pages deploy thất bại." }
+```
+
+Giữ file backup ngoài repository. Sau deploy, xác nhận Worker và Pages `/api/health`, đăng nhập, Tổng quan, Nhập hàng, Bán hàng, Build PC và Khách hàng. Nếu backup hoặc migration không thành công, dừng trước khi deploy Worker/Pages và không thử chỉnh sửa trực tiếp dữ liệu production.

@@ -1,223 +1,288 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nhập hàng | HVDComputer</title><link rel="stylesheet" href="css/chung.css"></head>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Nhập hàng | HVDComputer</title>
+  <link rel="stylesheet" href="css/chung.css">
+  <style>
+    .nhom-nhap{border:1px solid var(--vien);border-radius:10px;padding:14px;margin:12px 0}
+    .nhom-nhap legend{font-weight:700;color:var(--xanh);padding:0 6px}
+    .chon-san-pham{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr));gap:10px;align-items:end}
+    .chon-san-pham label{display:grid;gap:5px;font-size:13px}
+    .chon-san-pham input,.chon-san-pham select{padding:9px;border:1px solid var(--vien);border-radius:8px;background:var(--panel);color:var(--chu)}
+    .anh-xem-truoc{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .anh-xem-truoc img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--vien)}
+    .dong-tong{display:flex;justify-content:flex-end;gap:18px;flex-wrap:wrap}
+    .phan-trang{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}
+    dialog{width:min(760px,calc(100% - 24px));max-height:85vh;overflow:auto;border:1px solid var(--vien);border-radius:12px;background:var(--panel);color:var(--chu)}
+    dialog::backdrop{background:#10182899}
+    @media(max-width:700px){.chon-san-pham{grid-template-columns:1fr 1fr}.phan-trang{align-items:flex-start;flex-wrap:wrap}}
+    @media(max-width:480px){.chon-san-pham{grid-template-columns:1fr}}
+  </style>
+</head>
 <body>
 <script src="js/cau-hinh.js"></script><script src="js/api.js"></script><script src="js/chung.js"></script>
 <script>
-let ds=[],danhMuc=[],gio=[],dangTai=false,loaiPhieu="moi";
+let products=[],categories=[],cart=[],historyPage=1,historyTotal=0,uploading=false,receiptType="moi",imageUrls=[];
 HVD_CHUNG.khung("Nhập hàng",`
-<section class="card"><form id="form" class="form-nhap">
-<label>Ngày nhập<input name="ngay" type="date" required></label>
-<label>Loại nhập<select name="loai" id="loaiNhap"><option value="moi">Hàng mới</option><option value="cu">Thu mua hàng cũ</option></select></label>
-<label>Nguồn nhập<input name="nguon_nhap" placeholder="Nhà cung cấp / cá nhân"></label>
-<label>Người bán / nhà cung cấp<input name="nguoi_ban"></label><label>Điện thoại<input name="dien_thoai"></label>
-<label>Phương thức thanh toán<select name="thanh_toan"><option value="tien_mat">Tiền mặt</option><option value="chuyen_khoan">Chuyển khoản</option></select></label>
-<label>Chi phí phát sinh<input id="chiPhi" name="chi_phi_phat_sinh" type="number" min="0" value="0"></label>
-<label>Ghi chú<textarea name="ghi_chu"></textarea></label>
-<div><button id="submit" class="nut">Xác nhận phiếu nhập</button></div>
-</form></section>
 <section class="card">
-<h2>Thêm sản phẩm vào phiếu</h2>
-<div class="bo-loc">
-  <label>Thao tác<select id="cheDo"><option value="co">Nhập sản phẩm có sẵn</option><option value="moi">Tạo sản phẩm mới</option></select></label>
-  <div id="khungSanPhamCo"><label>Tìm sản phẩm<input id="timSanPham" autocomplete="off" placeholder="Tên, mã hoặc sê-ri"></label><label>Sản phẩm<select id="sanPham"></select></label></div>
-</div>
-<div id="khungSanPhamMoi" class="card" hidden>
-  <h3>Thông tin sản phẩm mới</h3>
-  <div class="form-nhap">
-    <label>Tên sản phẩm<input id="tenMoi" maxlength="200" required></label>
-    <label>Danh mục<select id="danhMucMoi" required></select></label>
-    <label>Thương hiệu<input id="thuongHieuMoi" maxlength="120"></label>
-    <label>Tình trạng<select id="tinhTrangMoi"><option value="moi">Hàng mới</option><option value="cu">Hàng cũ</option></select></label>
-    <label>Giá bán<input id="giaBanMoi" type="number" min="0" value="0" required></label>
-    <label>Bảo hành (tháng)<input id="baoHanhMoi" type="number" min="0" value="0"></label>
-    <label>Tồn tối thiểu<input id="tonToiThieuMoi" type="number" min="0" value="0"></label>
-    <label>Thông số<input id="thongSoMoi" maxlength="1000"></label>
-    <label>Ngoại hình<input id="ngoaiHinhMoi" maxlength="500"></label>
-    <label>Ghi chú sản phẩm<input id="ghiChuMoi" maxlength="1000"></label>
-    <div><span class="nhan nhan-moi">Sản phẩm sẽ được tạo cùng phiếu nhập</span></div>
-    <div class="chon-tep">
-      <input id="anhSanPham" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-      <label for="anhSanPham" class="nut phu">Chọn ảnh sản phẩm</label>
-      <span class="ten-tep" id="tenAnh">Chưa chọn ảnh (tối đa 5 ảnh, 5 MB/ảnh)</span>
-    </div>
+  <h2>Nhập hàng</h2>
+  <form id="form">
+    <fieldset class="nhom-nhap">
+      <legend>Thông tin sản phẩm</legend>
+      <div class="chon-san-pham">
+        <label>Mã sản phẩm<input id="maMoi" value="Tự sinh khi xác nhận" readonly></label>
+        <label>Thao tác<select id="cheDo"><option value="co">Nhập thêm sản phẩm có sẵn</option><option value="moi">Tạo sản phẩm mới</option></select></label>
+        <label id="nhomTimSanPham">Tìm sản phẩm<input id="timSanPham" autocomplete="off" placeholder="Tên, mã hoặc sê-ri"></label>
+        <label id="nhomSanPhamCo">Sản phẩm<select id="sanPham"></select></label>
+        <label>Danh mục<select id="danhMucMoi" required></select></label>
+        <label>Tên sản phẩm<input id="tenMoi" maxlength="200" required></label>
+        <label>Thương hiệu<input id="thuongHieuMoi" maxlength="120"></label>
+        <label>Loại nhập<select id="loaiNhap"><option value="moi">Hàng mới</option><option value="cu">Thu mua hàng cũ</option></select></label>
+        <label>Bảo hành (tháng)<input id="baoHanh" type="number" min="0" step="1" value="0" required></label>
+        <label>Đơn giá bán (VNĐ)<input id="giaBan" type="number" min="0" step="1" value="0" required></label>
+        <label>Tồn tối thiểu<input id="tonToiThieu" type="number" min="0" step="1" value="0"></label>
+        <label>Thông số<input id="thongSo" maxlength="1000"></label>
+        <label>Ngoại hình<input id="ngoaiHinhMoi" maxlength="500"></label>
+        <label>Ghi chú sản phẩm<input id="ghiChuMoi" maxlength="1000"></label>
+        <label>Ảnh sản phẩm (tối đa 5 ảnh)<input id="anhSanPham" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+      </div>
+      <div id="anhXemTruoc" class="anh-xem-truoc" aria-label="Ảnh xem trước"></div>
+      <div class="chon-san-pham" style="margin-top:12px">
+        <label>Số sê-ri (nếu có)<input id="seri" maxlength="100" autocomplete="off"></label>
+        <label>Mã cá thể (tùy chọn)<input id="maCaThe" maxlength="100"></label>
+        <label>Số lượng<input id="soLuong" type="number" min="1" step="1" value="1" required></label>
+        <label>Đơn giá nhập (VNĐ)<input id="donGia" type="number" min="0" step="1" value="0" required></label>
+        <label>Ngoại hình từng chiếc<input id="ngoaiHinh" maxlength="500"></label>
+        <div style="align-self:end"><button id="them" type="button" class="nut phu">Thêm dòng nhập</button></div>
+      </div>
+      <p class="trang-thai-tai">Sản phẩm có sê-ri được quản lý theo từng chiếc. Mỗi sê-ri chỉ nhập một lần; sản phẩm không sê-ri được theo dõi theo lô.</p>
+    </fieldset>
+    <fieldset class="nhom-nhap">
+      <legend>Thông tin giao dịch</legend>
+      <div class="form-nhap">
+        <label>Ngày nhập<input name="ngay" type="date" required></label>
+        <label>Nguồn nhập<input name="nguon_nhap" maxlength="200" placeholder="Nhà cung cấp / cá nhân"></label>
+        <label>Người bán / nhà cung cấp<input name="nguoi_ban" maxlength="160"></label>
+        <label>Điện thoại nguồn nhập<input name="dien_thoai" inputmode="tel" maxlength="40"></label>
+        <label>Phương thức thanh toán<select name="thanh_toan"><option value="tien_mat">Tiền mặt</option><option value="chuyen_khoan">Chuyển khoản</option></select></label>
+        <label>Chi phí phát sinh (VNĐ)<input id="chiPhi" name="chi_phi_phat_sinh" type="number" min="0" step="1" value="0"></label>
+        <label>Ghi chú phiếu<textarea name="ghi_chu" maxlength="1000"></textarea></label>
+      </div>
+    </fieldset>
+    <h3>Các sản phẩm trong phiếu</h3>
+    <div class="bang-boc"><table><thead><tr><th>Sản phẩm</th><th>Số lượng</th><th>Đơn giá nhập</th><th>Bảo hành</th><th>Mã cá thể / sê-ri</th><th>Thành tiền</th><th></th></tr></thead><tbody id="gioHang"></tbody></table></div>
+    <p id="tong" class="dong-tong"></p>
+    <button id="submit" class="nut" type="submit">Xác nhận nhập hàng</button>
+  </form>
+</section>
+<section class="card">
+  <h2>Lịch sử nhập hàng</h2>
+  <div class="bo-loc">
+    <label>Tìm mã, sản phẩm, sê-ri hoặc nguồn nhập<input id="timLichSu" placeholder="Nhập nội dung tìm kiếm"></label>
+    <label>Từ ngày<input id="tuNgay" type="date"></label>
+    <label>Đến ngày<input id="denNgay" type="date"></label>
   </div>
-</div>
-<div class="bo-loc form-nhap" style="margin-top:12px">
-  <label>Số lượng<input id="soLuong" type="number" min="1" value="1"></label>
-  <label>Đơn giá nhập<input id="donGia" type="number" min="0" value="0"></label>
-  <label>Mã cá thể (tùy chọn)<input id="maCaThe" maxlength="100"></label>
-  <label>Sê-ri (tùy chọn)<input id="seri" maxlength="100"></label>
-  <label>Ngoại hình từng chiếc<input id="ngoaiHinh" maxlength="500"></label>
-  <div style="align-self:end"><button id="them" type="button" class="nut phu">Thêm vào phiếu</button></div>
-</div>
-<p>Với sản phẩm có sê-ri hoặc mã cá thể, thêm từng chiếc một (số lượng 1).</p>
-<div class="bang-boc"><table><thead><tr><th>Sản phẩm</th><th>Số lượng</th><th>Đơn giá</th><th>Mã cá thể / sê-ri</th><th>Thành tiền</th><th></th></tr></thead><tbody id="gioHang"></tbody></table></div><p id="tong"></p></section>
-<section class="card"><h2>Phiếu nhập gần đây</h2><div class="bo-loc"><input id="tim" placeholder="Tìm mã phiếu / người bán"></div><div class="bang-boc"><table><thead><tr><th>Mã</th><th>Ngày</th><th>Loại</th><th>Người bán</th><th>Tổng tiền</th><th>Trạng thái</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></section>`);
+  <p id="trangThaiLichSu" class="trang-thai-tai" role="status" aria-live="polite"></p>
+  <div class="bang-boc"><table><thead><tr><th>Mã phiếu</th><th>Ngày</th><th>Sản phẩm / số lượng / đơn giá</th><th>Loại nhập</th><th>Tổng tiền</th><th>Nguồn nhập</th><th>Trạng thái</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="phan-trang"><span id="trangLichSu"></span><div><button id="truoc" class="nut phu" type="button">Trang trước</button> <button id="sau" class="nut phu" type="button">Trang sau</button></div></div>
+</section>
+<dialog id="chiTietPhieu" class="card"><button id="dongChiTiet" class="nut phu" type="button">Đóng</button><div id="noiDungChiTiet"></div></dialog>`);
 
 document.querySelector('[name="ngay"]').value=HVD_CHUNG.homNay();
 document.querySelector("#form").dataset.idempotencyKey=crypto.randomUUID();
 function esc(value){return HVD_CHUNG.esc(value)}
-function khoaNhapHang(khoa){
-  document.querySelectorAll("#form input,#form select,#form textarea,#form button,#cheDo,#khungSanPhamCo input,#khungSanPhamCo select,#khungSanPhamMoi input,#khungSanPhamMoi select,#soLuong,#donGia,#maCaThe,#seri,#ngoaiHinh,#them")
-    .forEach(control=>{control.disabled=khoa});
+function revokeImages(){for(const url of imageUrls)URL.revokeObjectURL(url);imageUrls=[]}
+function veAnh(files){
+  revokeImages();const target=document.querySelector("#anhXemTruoc");
+  imageUrls=files.map(file=>URL.createObjectURL(file));
+  target.innerHTML=imageUrls.map((url,index)=>`<img src="${url}" alt="Ảnh xem trước ${index+1}">`).join("");
 }
+function khoaForm(disabled){document.querySelectorAll("#form input,#form select,#form textarea,#form button").forEach(control=>{control.disabled=disabled})}
 function veGio(){
-  document.querySelector("#gioHang").innerHTML=gio.map((x,i)=>`<tr><td>${esc(x.ten)}${x.san_pham_moi?'<br><span class="nhan nhan-ton-thap">Sẽ tạo mới</span>':""}</td><td>${x.so_luong}</td><td>${HVD_CHUNG.tien(x.don_gia)}</td><td>${esc(x.ca_the.map(z=>z.so_seri||z.ma_ca_the||"").filter(Boolean).join(", ")||"Theo lô")}</td><td>${HVD_CHUNG.tien(x.so_luong*x.don_gia)}</td><td><button class="nut do" type="button" data-xoa="${i}">Bỏ</button></td></tr>`).join("")||'<tr><td colspan="6">Chưa thêm sản phẩm</td></tr>';
-  const total=gio.reduce((sum,x)=>sum+x.so_luong*x.don_gia,0)+Number(document.querySelector("#chiPhi").value||0);
+  document.querySelector("#gioHang").innerHTML=cart.map((item,index)=>`<tr>
+    <td><strong>${esc(item.ten)}</strong><br><small>${esc(item.ma||"Mã sẽ sinh khi lưu")}</small>${item.san_pham_moi?'<br><span class="nhan nhan-moi">Sản phẩm mới</span>':""}</td>
+    <td>${item.so_luong}</td><td>${HVD_CHUNG.tien(item.don_gia)}</td><td>${item.bao_hanh_thang} tháng</td>
+    <td>${esc(item.ca_the.map(unit=>unit.so_seri||unit.ma_ca_the||"").filter(Boolean).join(", ")||"Theo lô")}</td>
+    <td>${HVD_CHUNG.tien(item.so_luong*item.don_gia)}</td><td><button class="nut do" type="button" data-remove="${index}">Bỏ</button></td></tr>`).join("")||'<tr><td colspan="7">Chưa thêm sản phẩm vào phiếu</td></tr>';
+  const total=cart.reduce((sum,item)=>sum+item.so_luong*item.don_gia,0)+Number(document.querySelector("#chiPhi").value||0);
   document.querySelector("#tong").textContent="Tổng phiếu nhập: "+HVD_CHUNG.tien(total);
-  document.querySelectorAll("[data-xoa]").forEach(b=>b.onclick=()=>boDong(Number(b.dataset.xoa)));
+  document.querySelectorAll("[data-remove]").forEach(button=>button.onclick=()=>boDong(Number(button.dataset.remove)));
+}
+async function taiMaSanPham(){
+  try{const data=await HVD_API.get("/api/san-pham/ma-moi");document.querySelector("#maMoi").value=data.ma}
+  catch(error){document.querySelector("#maMoi").value="Tự sinh khi xác nhận";HVD_CHUNG.thongBao(error.message,true)}
 }
 async function taiSanPham(){
   try{
-    const data=await HVD_API.get("/api/san-pham?q="+encodeURIComponent(document.querySelector("#timSanPham").value)+"&tinh_trang="+encodeURIComponent(document.querySelector("#loaiNhap").value)+"&kich_thuoc=100");
-    ds=data.du_lieu||[];
+    const query=new URLSearchParams({q:document.querySelector("#timSanPham").value,tinh_trang:document.querySelector("#loaiNhap").value,kich_thuoc:"100"});
+    const data=await HVD_API.get("/api/san-pham?"+query.toString());products=data.du_lieu||[];
     const select=document.querySelector("#sanPham"),prior=select.value;
-    select.innerHTML=ds.map(x=>`<option value="${x.id}">${esc(x.ma)} - ${esc(x.ten)} (${x.ton_kho} tồn)</option>`).join("")||'<option value="">Không tìm thấy sản phẩm</option>';
-    if(ds.some(x=>String(x.id)===prior))select.value=prior;
-  }catch(e){HVD_CHUNG.thongBao(e.message,true)}
-}
-async function taiPhieu(){
-  try{
-    const receipts=await HVD_API.get("/api/nhap-hang?q="+encodeURIComponent(document.querySelector("#tim").value));
-    document.querySelector("#rows").innerHTML=receipts.map(x=>`<tr><td>${esc(x.ma)}</td><td>${HVD_CHUNG.ngay(x.ngay)}</td><td>${x.loai==="moi"?"Hàng mới":"Hàng cũ"}</td><td>${esc(x.nguoi_ban||"")}</td><td>${HVD_CHUNG.tien(x.tong_tien)}</td><td>${esc(x.trang_thai)}</td><td><button class="nut phu" data-detail="${x.id}" type="button">Chi tiết</button></td></tr>`).join("")||'<tr><td colspan="7">Chưa có phiếu nhập</td></tr>';
-    document.querySelectorAll("[data-detail]").forEach(b=>b.onclick=()=>chiTiet(b.dataset.detail));
-  }catch(e){HVD_CHUNG.thongBao(e.message,true)}
+    select.innerHTML=products.map(item=>`<option value="${item.id}">${esc(item.ma)} · ${esc(item.ten)} · ${item.ton_kho} tồn</option>`).join("")||'<option value="">Không tìm thấy sản phẩm cùng tình trạng</option>';
+    if(products.some(item=>String(item.id)===prior))select.value=prior;
+    capSanPhamCo();
+  }catch(error){HVD_CHUNG.thongBao(error.message,true)}
 }
 async function taiDanhMuc(){
   try{
-    danhMuc=await HVD_API.get("/api/danh-muc");
-    const active=danhMuc.filter(x=>x.trang_thai==="dang_su_dung");
-    document.querySelector("#danhMucMoi").innerHTML=active.map(x=>`<option value="${x.id}">${esc(x.ten)}</option>`).join("")||'<option value="">Không có danh mục đang sử dụng</option>';
-  }catch(e){HVD_CHUNG.thongBao(e.message,true)}
+    categories=await HVD_API.get("/api/danh-muc");
+    const active=categories.filter(item=>item.trang_thai==="dang_su_dung");
+    document.querySelector("#danhMucMoi").innerHTML=active.map(item=>`<option value="${item.id}">${esc(item.ten)}</option>`).join("")||'<option value="">Không có danh mục đang sử dụng</option>';
+  }catch(error){HVD_CHUNG.thongBao(error.message,true)}
 }
-async function tai(){await Promise.all([taiSanPham(),taiPhieu(),taiDanhMuc()])}
-function dongNhapSanPham(){
-  const mode=document.querySelector("#cheDo").value;
-  document.querySelector("#khungSanPhamCo").hidden=mode!=="co";
-  document.querySelector("#khungSanPhamMoi").hidden=mode!=="moi";
+function capSanPhamCo(){
+  const item=products.find(product=>product.id===Number(document.querySelector("#sanPham").value));
+  const newMode=document.querySelector("#cheDo").value==="moi";
+  if(item&&!newMode){
+    document.querySelector("#maMoi").value=item.ma;
+    document.querySelector("#danhMucMoi").value=String(item.danh_muc_id||"");
+    document.querySelector("#tenMoi").value=item.ten;
+    document.querySelector("#thuongHieuMoi").value=item.thuong_hieu||"";
+    document.querySelector("#baoHanh").value=String(item.bao_hanh_thang||0);
+    document.querySelector("#giaBan").value=String(item.gia_ban||0);
+    document.querySelector("#tonToiThieu").value=String(item.ton_toi_thieu||0);
+    document.querySelector("#thongSo").value=item.thong_so||"";
+    document.querySelector("#ngoaiHinhMoi").value=item.ngoai_hinh||"";
+    document.querySelector("#ghiChuMoi").value=item.ghi_chu||"";
+    document.querySelector("#giaBan").readOnly=true;
+    document.querySelector("#baoHanh").readOnly=false;
+  }
 }
-function docTep(){
-  const input=document.querySelector("#anhSanPham"),files=Array.from(input.files||[]);
-  document.querySelector("#tenAnh").textContent=files.length?files.map(f=>f.name).join(", "):"Chưa chọn ảnh (tối đa 5 ảnh, 5 MB/ảnh)";
+function doiCheDo(){
+  const isNew=document.querySelector("#cheDo").value==="moi";
+  document.querySelector("#nhomTimSanPham").hidden=isNew;document.querySelector("#nhomSanPhamCo").hidden=isNew;
+  for(const id of ["#danhMucMoi","#tenMoi","#thuongHieuMoi","#loaiNhap","#baoHanh","#giaBan","#tonToiThieu","#thongSo","#ngoaiHinhMoi","#ghiChuMoi","#anhSanPham"])
+    document.querySelector(id).disabled=!isNew&&id!=="#loaiNhap";
+  document.querySelector("#giaBan").readOnly=!isNew;
+  document.querySelector("#maMoi").value=isNew?"Tự sinh khi xác nhận":"";
+  if(isNew)taiMaSanPham();else{document.querySelector("#anhSanPham").value="";revokeImages();document.querySelector("#anhXemTruoc").innerHTML="";capSanPhamCo()}
 }
-function them(){
-  if(dangTai)return;
-  const mode=document.querySelector("#cheDo").value;
-  const product=mode==="co"?ds.find(x=>x.id===Number(document.querySelector("#sanPham").value)):null;
-  if(mode==="co"&&!product){HVD_CHUNG.thongBao("Chọn sản phẩm cần nhập.",true);return}
-  const qty=Number(document.querySelector("#soLuong").value),cost=Number(document.querySelector("#donGia").value);
-  if(!Number.isSafeInteger(qty)||qty<1||!Number.isSafeInteger(cost)||cost<0){HVD_CHUNG.thongBao("Số lượng hoặc đơn giá không hợp lệ.",true);return}
-  const serial=document.querySelector("#seri").value.trim(),asset=document.querySelector("#maCaThe").value.trim(),appearance=document.querySelector("#ngoaiHinh").value.trim();
-  const caThe=(serial||asset)?[{so_seri:serial||null,ma_ca_the:asset||undefined,ngoai_hinh:appearance||null}]:[];
-  if(caThe.length&&qty!==1){HVD_CHUNG.thongBao("Nhập sê-ri/mã cá thể theo từng chiếc; số lượng dòng này phải là 1.",true);return}
+function themDong(){
+  if(uploading)return;
+  const isNew=document.querySelector("#cheDo").value==="moi",selected=products.find(item=>item.id===Number(document.querySelector("#sanPham").value));
+  if(!isNew&&!selected){HVD_CHUNG.thongBao("Hãy chọn sản phẩm cần nhập thêm.",true);return}
+  const quantity=Number(document.querySelector("#soLuong").value),cost=Number(document.querySelector("#donGia").value);
+  const warranty=Number(document.querySelector("#baoHanh").value),serial=document.querySelector("#seri").value.trim(),asset=document.querySelector("#maCaThe").value.trim();
+  if(!Number.isSafeInteger(quantity)||quantity<1||!Number.isSafeInteger(cost)||cost<0||!Number.isSafeInteger(warranty)||warranty<0){HVD_CHUNG.thongBao("Số lượng, đơn giá hoặc bảo hành không hợp lệ.",true);return}
+  if((serial||asset)&&quantity!==1){HVD_CHUNG.thongBao("Sản phẩm có sê-ri/mã cá thể phải nhập từng chiếc với số lượng 1.",true);return}
   let newProduct=null,files=[];
-  if(mode==="moi"){
-    const name=document.querySelector("#tenMoi").value.trim(),category=Number(document.querySelector("#danhMucMoi").value),salePrice=Number(document.querySelector("#giaBanMoi").value);
-    const warranty=Number(document.querySelector("#baoHanhMoi").value),minimum=Number(document.querySelector("#tonToiThieuMoi").value);
+  if(isNew){
+    const name=document.querySelector("#tenMoi").value.trim(),category=Number(document.querySelector("#danhMucMoi").value),salePrice=Number(document.querySelector("#giaBan").value);
     files=Array.from(document.querySelector("#anhSanPham").files||[]);
-    if(!name||!Number.isSafeInteger(category)||category<1||!Number.isSafeInteger(salePrice)||salePrice<0||!Number.isSafeInteger(warranty)||warranty<0||!Number.isSafeInteger(minimum)||minimum<0){HVD_CHUNG.thongBao("Vui lòng nhập tên, danh mục và các giá trị sản phẩm hợp lệ.",true);return}
-    if(files.length>5||files.some(f=>!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>5*1024*1024)){HVD_CHUNG.thongBao("Chọn tối đa 5 ảnh JPEG, PNG hoặc WebP, mỗi ảnh không quá 5 MB.",true);return}
-    if(!document.querySelector("#danhMucMoi").value){HVD_CHUNG.thongBao("Vui lòng tạo hoặc chọn danh mục đang sử dụng.",true);return}
+    if(!name||!Number.isSafeInteger(category)||category<1||!Number.isSafeInteger(salePrice)||salePrice<0){HVD_CHUNG.thongBao("Nhập tên, danh mục và giá bán hợp lệ cho sản phẩm mới.",true);return}
+    if(files.length>5||files.some(file=>!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)){HVD_CHUNG.thongBao("Chọn tối đa 5 ảnh JPEG, PNG hoặc WebP, mỗi ảnh không quá 5 MB.",true);return}
+    if(!document.querySelector("#danhMucMoi").value){HVD_CHUNG.thongBao("Chọn danh mục đang sử dụng.",true);return}
     newProduct={
       ten:name,danh_muc_id:category,thuong_hieu:document.querySelector("#thuongHieuMoi").value.trim(),
-      tinh_trang:document.querySelector("#tinhTrangMoi").value,gia_ban:salePrice,
-      bao_hanh_thang:warranty,ton_toi_thieu:minimum,
-      thong_so:document.querySelector("#thongSoMoi").value.trim(),
-      ngoai_hinh:document.querySelector("#ngoaiHinhMoi").value.trim(),
-      ghi_chu:document.querySelector("#ghiChuMoi").value.trim(),anh_object_keys:[]
+      tinh_trang:document.querySelector("#loaiNhap").value,gia_ban:salePrice,bao_hanh_thang:warranty,
+      ton_toi_thieu:Number(document.querySelector("#tonToiThieu").value||0),thong_so:document.querySelector("#thongSo").value.trim(),
+      ngoai_hinh:document.querySelector("#ngoaiHinhMoi").value.trim(),ghi_chu:document.querySelector("#ghiChuMoi").value.trim(),
+      anh_object_keys:[],tep:files
     };
-    const duplicate=gio.some(x=>x.san_pham_moi&&x.san_pham_moi.ten.toLocaleLowerCase()===name.toLocaleLowerCase()&&x.san_pham_moi.danh_muc_id===category&&x.san_pham_moi.thuong_hieu.toLocaleLowerCase()===newProduct.thuong_hieu.toLocaleLowerCase()&&x.san_pham_moi.tinh_trang===newProduct.tinh_trang);
-    if(duplicate){HVD_CHUNG.thongBao("Sản phẩm mới này đã có trong phiếu; hãy bỏ dòng cũ trước khi thêm lại.",true);return}
-    if(newProduct.tinh_trang!==document.querySelector("#loaiNhap").value){HVD_CHUNG.thongBao("Tình trạng sản phẩm mới phải khớp với loại phiếu nhập.",true);return}
-    if(files.length){newProduct.tep=files}
-  }
-  gio.push({san_pham_id:product?.id,ten:product?.ten||newProduct.ten,tinh_trang:product?.tinh_trang,so_luong:qty,don_gia:cost,ca_the,ngoai_hinh:appearance||null,...(newProduct?{san_pham_moi:newProduct}:{})});
-  document.querySelector("#seri").value="";document.querySelector("#maCaThe").value="";document.querySelector("#ngoaiHinh").value="";
-  if(newProduct){document.querySelector("#tenMoi").value="";document.querySelector("#anhSanPham").value="";docTep()}
+    if(cart.some(item=>item.san_pham_moi&&item.san_pham_moi.ten.toLocaleLowerCase("vi")===name.toLocaleLowerCase("vi")&&item.san_pham_moi.danh_muc_id===category&&item.san_pham_moi.tinh_trang===newProduct.tinh_trang)){
+      HVD_CHUNG.thongBao("Sản phẩm này đã có trong phiếu; hãy thêm số lượng hoặc bỏ dòng cũ trước.",true);return;
+    }
+  }else if(selected.tinh_trang!==document.querySelector("#loaiNhap").value){HVD_CHUNG.thongBao("Tình trạng sản phẩm không khớp loại nhập.",true);return}
+  const caThe=(serial||asset)?[{so_seri:serial||null,ma_ca_the:asset||undefined,ngoai_hinh:document.querySelector("#ngoaiHinh").value.trim()||null}]:[];
+  cart.push({
+    san_pham_id:selected?.id||null,ma:selected?.ma||document.querySelector("#maMoi").value,ten:selected?.ten||newProduct.ten,
+    tinh_trang:selected?.tinh_trang||newProduct.tinh_trang,so_luong:quantity,don_gia:cost,bao_hanh_thang:warranty,ca_the,
+    ...(newProduct?{san_pham_moi:newProduct}:{})
+  });
+  document.querySelector("#soLuong").value="1";document.querySelector("#seri").value="";document.querySelector("#maCaThe").value="";document.querySelector("#ngoaiHinh").value="";
+  if(newProduct){document.querySelector("#tenMoi").value="";document.querySelector("#anhSanPham").value="";revokeImages();document.querySelector("#anhXemTruoc").innerHTML="";taiMaSanPham()}
   veGio();
 }
-function taiDanhSachTepTrongDong(item){return (item.san_pham_moi?.anh_ids||[]).map((id,i)=>({id,key:item.san_pham_moi.anh_object_keys[i]}))}
+function taiDanhSachTepTrongDong(item){return(item.san_pham_moi?.anh_ids||[]).map((id,index)=>({id,key:item.san_pham_moi.anh_object_keys[index]}))}
 async function donAnhTam(assets){
   const errors=[];
-  for(const image of assets){
-    if(!image.id)continue;
-    try{await HVD_API.delete(`/api/hinh-anh/${image.id}?anh_tam=1`)}
-    catch(e){if(e.status!==404&&e.status!==409)errors.push(e.message)}
-  }
+  for(const image of assets){if(!image.id)continue;try{await HVD_API.delete(`/api/hinh-anh/${image.id}?anh_tam=1`)}catch(error){if(error.status!==404&&error.status!==409)errors.push(error.message)}}
   return errors;
 }
 async function boDong(index){
-  if(dangTai)return;
-  const [item]=gio.splice(index,1);
-  const errors=await donAnhTam(taiDanhSachTepTrongDong(item));
-  if(errors.length)HVD_CHUNG.thongBao("Không dọn được ảnh tạm: "+errors.join("; "),true);
-  veGio();
-}
-async function chiTiet(id){
-  try{const x=await HVD_API.get(`/api/nhap-hang/${id}`);alert(`Phiếu ${x.ma}\nNgười bán: ${x.nguoi_ban||""}\nTổng: ${HVD_CHUNG.tien(x.tong_tien)}\n`+x.chi_tiet.map(r=>`${r.ten} · ${r.so_luong} × ${HVD_CHUNG.tien(r.don_gia)}`).join("\n"))}
-  catch(e){HVD_CHUNG.thongBao(e.message,true)}
+  if(uploading)return;const [item]=cart.splice(index,1);
+  const errors=await donAnhTam(taiDanhSachTepTrongDong(item));if(errors.length)HVD_CHUNG.thongBao("Không dọn được ảnh tạm: "+errors.join("; "),true);veGio();
 }
 async function taiAnhChoDong(item){
-  const product=item.san_pham_moi,files=product.tep||[];
-  if(product.anh_object_keys.length)return;
+  const product=item.san_pham_moi;if(!product||product.anh_object_keys.length)return;
   product.anh_ids=[];
-  for(const file of files){
-    const uploaded=await HVD_API.upload("/api/hinh-anh?loai=san-pham",file);
-    product.anh_object_keys.push(uploaded.object_key);
-    product.anh_ids.push(uploaded.id);
-  }
+  for(const file of product.tep||[]){const result=await HVD_API.upload("/api/hinh-anh?loai=san-pham",file);product.anh_object_keys.push(result.object_key);product.anh_ids.push(result.id)}
 }
-document.querySelector("#them").onclick=them;
-document.querySelector("#chiPhi").oninput=veGio;
-document.querySelector("#tim").oninput=taiPhieu;
-document.querySelector("#timSanPham").oninput=()=>{clearTimeout(window.hvdProductSearchTimer);window.hvdProductSearchTimer=setTimeout(taiSanPham,250)};
-document.querySelector("#cheDo").onchange=dongNhapSanPham;
-document.querySelector("#anhSanPham").onchange=docTep;
-document.querySelector("#loaiNhap").onchange=e=>{
-  if(gio.some(line=>(line.tinh_trang||line.san_pham_moi?.tinh_trang)&&
-    (line.tinh_trang||line.san_pham_moi.tinh_trang)!==e.target.value)){
-    e.target.value=loaiPhieu;
-    HVD_CHUNG.thongBao("Bỏ các sản phẩm không cùng tình trạng khỏi phiếu trước khi đổi loại nhập.",true);
-    return;
-  }
-  loaiPhieu=e.target.value;
-  document.querySelector("#tinhTrangMoi").value=loaiPhieu;
-  taiSanPham();
-};
-document.querySelector("#form").onsubmit=async e=>{
-  e.preventDefault();if(!gio.length){HVD_CHUNG.thongBao("Thêm ít nhất một sản phẩm vào phiếu.",true);return}
-  if(dangTai)return;
-  const form=e.currentTarget,button=document.querySelector("#submit"),lines=gio.slice();
-  const body=Object.fromEntries(new FormData(form));
-  body.chi_phi_phat_sinh=Number(body.chi_phi_phat_sinh)||0;
-  dangTai=true;button.disabled=true;
-  khoaNhapHang(true);
-  let requestStarted=false;
+async function chiTiet(id){
   try{
-    const items=[];
+    const receipt=await HVD_API.get(`/api/nhap-hang/${id}`);
+    const lines=receipt.chi_tiet.map(line=>`<tr><td>${esc(line.ma)} · ${esc(line.ten)}</td><td>${line.so_luong}</td><td>${HVD_CHUNG.tien(line.don_gia)}</td><td>${HVD_CHUNG.tien(line.thanh_tien)}</td><td>${line.bao_hanh_thang} tháng</td><td>${esc(line.ma_ca_the||line.so_seri||"Theo lô")}</td></tr>`).join("");
+    document.querySelector("#noiDungChiTiet").innerHTML=`<h2>${esc(receipt.ma)}</h2><p>Ngày ${HVD_CHUNG.ngay(receipt.ngay)} · ${receipt.loai==="moi"?"Hàng mới":"Hàng cũ"}</p><p>Nguồn: ${esc(receipt.nguon_nhap||receipt.nguoi_ban||"—")} · ${esc(receipt.dien_thoai||"")}</p><p>Thanh toán: ${esc(receipt.thanh_toan)} · Chi phí: ${HVD_CHUNG.tien(receipt.chi_phi_phat_sinh)}</p><p>Tổng phiếu: ${HVD_CHUNG.tien(receipt.tong_tien)} · ${esc(receipt.trang_thai)}</p><div class="bang-boc"><table><thead><tr><th>Sản phẩm</th><th>Số lượng</th><th>Đơn giá nhập</th><th>Thành tiền</th><th>Bảo hành</th><th>Mã cá thể / sê-ri</th></tr></thead><tbody>${lines}</tbody></table></div>`;
+    document.querySelector("#chiTietPhieu").showModal();
+  }catch(error){HVD_CHUNG.thongBao(error.message,true)}
+}
+async function taiLichSu(){
+  const status=document.querySelector("#trangThaiLichSu"),query=new URLSearchParams({q:document.querySelector("#timLichSu").value,trang:String(historyPage),kich_thuoc:"20"});
+  const from=document.querySelector("#tuNgay").value,to=document.querySelector("#denNgay").value;
+  if(from)query.set("tu_ngay",from);if(to)query.set("den_ngay",to);
+  if(from&&to&&from>to){status.textContent="Ngày bắt đầu không được sau ngày kết thúc.";return}
+  status.textContent="Đang tải lịch sử nhập hàng…";
+  try{
+    const data=await HVD_API.get("/api/nhap-hang?"+query.toString());historyTotal=data.tong||0;
+    document.querySelector("#rows").innerHTML=(data.du_lieu||[]).map(item=>`<tr>
+      <td>${esc(item.ma)}</td><td>${HVD_CHUNG.ngay(item.ngay)}</td><td>${esc(item.hang_hoa||"—")}</td>
+      <td>${item.loai==="moi"?"Hàng mới":"Hàng cũ"}</td><td>${HVD_CHUNG.tien(item.tong_tien)}</td>
+      <td>${esc(item.nguon_nhap||item.nguoi_ban||"—")}</td><td>${esc(item.trang_thai)}</td>
+      <td><button class="nut phu" type="button" data-detail="${item.id}">Chi tiết</button></td></tr>`).join("")||'<tr><td colspan="8">Không có giao dịch phù hợp.</td></tr>';
+    document.querySelector("#trangLichSu").textContent=historyTotal?`Trang ${historyPage} · ${historyTotal} phiếu`:"Không có phiếu nhập";
+    document.querySelector("#truoc").disabled=historyPage<=1;document.querySelector("#sau").disabled=historyPage*20>=historyTotal;
+    document.querySelectorAll("[data-detail]").forEach(button=>button.onclick=()=>chiTiet(button.dataset.detail));
+    status.textContent="";
+  }catch(error){status.textContent="Không tải được lịch sử: "+error.message}
+}
+document.querySelector("#them").onclick=themDong;
+document.querySelector("#chiPhi").oninput=veGio;
+document.querySelector("#cheDo").onchange=doiCheDo;
+document.querySelector("#sanPham").onchange=capSanPhamCo;
+document.querySelector("#loaiNhap").onchange=event=>{
+  const next=event.target.value;
+  if(cart.some(item=>item.tinh_trang!==next)){event.target.value=receiptType;HVD_CHUNG.thongBao("Bỏ các dòng khác tình trạng khỏi phiếu trước khi đổi loại nhập.",true);return}
+  receiptType=next;taiSanPham();
+};
+document.querySelector("#timSanPham").oninput=()=>{clearTimeout(window.hvdIntakeSearchTimer);window.hvdIntakeSearchTimer=setTimeout(taiSanPham,250)};
+document.querySelector("#anhSanPham").onchange=event=>veAnh(Array.from(event.target.files||[]));
+document.querySelector("#timLichSu").oninput=()=>{clearTimeout(window.hvdIntakeHistoryTimer);historyPage=1;window.hvdIntakeHistoryTimer=setTimeout(taiLichSu,250)};
+document.querySelector("#tuNgay").onchange=()=>{historyPage=1;taiLichSu()};document.querySelector("#denNgay").onchange=()=>{historyPage=1;taiLichSu()};
+document.querySelector("#truoc").onclick=()=>{if(historyPage>1){historyPage--;taiLichSu()}};
+document.querySelector("#sau").onclick=()=>{if(historyPage*20<historyTotal){historyPage++;taiLichSu()}};
+document.querySelector("#dongChiTiet").onclick=()=>document.querySelector("#chiTietPhieu").close();
+document.querySelector("#form").onsubmit=async event=>{
+  event.preventDefault();if(!cart.length){HVD_CHUNG.thongBao("Thêm ít nhất một sản phẩm vào phiếu.",true);return}
+  if(uploading)return;
+  const form=event.currentTarget,button=document.querySelector("#submit"),lines=cart.slice(),body=Object.fromEntries(new FormData(form));
+  body.chi_phi_phat_sinh=Number(body.chi_phi_phat_sinh||0);body.san_pham=[];
+  uploading=true;khoaForm(true);let requestStarted=false;
+  try{
     for(const line of lines){
       if(line.san_pham_moi){
         await taiAnhChoDong(line);
-        const {tep,anh_ids,...newProduct}=line.san_pham_moi;
-        items.push({...line,san_pham_moi:newProduct});
-      }else items.push(line);
+        const{tep,anh_ids,...newProduct}=line.san_pham_moi;
+        body.san_pham.push({...line,san_pham_moi:newProduct});
+      }else body.san_pham.push(line);
     }
-    body.san_pham=items;
     requestStarted=true;
     const result=await HVD_API.post("/api/nhap-hang",body,form.dataset.idempotencyKey);
-    HVD_CHUNG.thongBao(`Đã nhập hàng: ${result.ma}${result.san_pham_moi?.length?`; đã tạo ${result.san_pham_moi.map(x=>x.ten).join(", ")}`:""}`);
+    const newNames=(result.san_pham_moi||[]).map(item=>`${item.ma} — ${item.ten}`).join(", ");
+    HVD_CHUNG.thongBao(`Đã nhập hàng ${result.ma}${newNames?`; đã tạo ${newNames}`:""}`);
     form.reset();form.dataset.idempotencyKey=crypto.randomUUID();form.elements.ngay.value=HVD_CHUNG.homNay();
-    loaiPhieu=form.elements.loai.value;document.querySelector("#tinhTrangMoi").value=loaiPhieu;
-    gio=[];document.querySelector("#anhSanPham").value="";docTep();veGio();await tai();
+    receiptType=form.elements.loai.value;cart=[];revokeImages();document.querySelector("#anhXemTruoc").innerHTML="";doiCheDo();veGio();
+    await Promise.all([taiSanPham(),taiLichSu(),taiMaSanPham()]);
   }catch(error){
     if(!requestStarted||(error.status>=400&&error.status<500)){
-      const assets=lines.flatMap(taiDanhSachTepTrongDong),errors=await donAnhTam(assets);
+      const failures=await donAnhTam(lines.flatMap(taiDanhSachTepTrongDong));
       for(const line of lines)if(line.san_pham_moi){line.san_pham_moi.anh_object_keys=[];line.san_pham_moi.anh_ids=[]}
-      if(errors.length)HVD_CHUNG.thongBao("Không dọn được một số ảnh tạm: "+errors.join("; "),true);
+      if(failures.length)HVD_CHUNG.thongBao("Không dọn được một số ảnh tạm: "+failures.join("; "),true);
     }
     HVD_CHUNG.thongBao(error.message,true);
-  }finally{dangTai=false;khoaNhapHang(false);button.disabled=false}
+  }finally{uploading=false;khoaForm(false);doiCheDo();button.disabled=false}
 };
-tai();veGio();
+doiCheDo();Promise.all([taiDanhMuc(),taiSanPham(),taiLichSu()]);veGio();
 </script>
-</body></html>
+</body>
+</html>
