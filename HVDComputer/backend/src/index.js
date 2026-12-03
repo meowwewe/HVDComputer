@@ -2,6 +2,7 @@ import { json, loi, laySo } from "./tien-ich/phan-hoi.js";
 import { bamMatKhau, taoMuoi } from "./bao-mat/mat-khau.js";
 import { ngayVietNam, laNgayISO, khoangNgayTongQuan } from "./tien-ich/ngay-thang.js";
 import { chuanHoaDienThoai, trungTenKhach } from "./tien-ich/dien-thoai.js";
+import { loiSoLuongAnhSanPham } from "./tien-ich/anh-san-pham.js";
 
 function corsHeaders(request, env) {
   const origin = request.headers.get("Origin");
@@ -559,9 +560,11 @@ async function handle(request, env) {
               ngoai_hinh:String(duLieuMoi.ngoai_hinh || "").trim() || null,
               ghi_chu:String(duLieuMoi.ghi_chu || "").trim() || null
             };
-            const anhKeys = Array.isArray(duLieuMoi.anh_object_keys) ? duLieuMoi.anh_object_keys : [];
-            if (anhKeys.length > 5 || anhKeys.some(key => typeof key !== "string" || !key.startsWith("san-pham/"))) {
-              return loi("Ảnh sản phẩm không hợp lệ hoặc vượt quá 5 ảnh.", 400);
+            const anhKeys = duLieuMoi.anh_object_keys;
+            const loiSoLuongAnh = loiSoLuongAnhSanPham(anhKeys);
+            if (loiSoLuongAnh) return loi(loiSoLuongAnh, 400);
+            if (anhKeys.some(key => typeof key !== "string" || !key.startsWith("san-pham/"))) {
+              return loi("Ảnh sản phẩm không hợp lệ.", 400);
             }
             for (const key of anhKeys) {
               if (anhDaDung.has(key)) return loi("Không thể gắn cùng một ảnh cho nhiều sản phẩm mới.", 400);

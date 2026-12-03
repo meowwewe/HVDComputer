@@ -45,7 +45,7 @@ Request khởi tạo quản trị:
 
 `GET /nhap-hang` hỗ trợ tìm mã phiếu, sản phẩm, sê-ri/mã cá thể và nguồn nhập bằng `q`, lọc `tu_ngay`, `den_ngay`, phân trang bằng `trang`, `kich_thuoc`; kết quả có dạng `{du_lieu:[...],trang,kich_thuoc,tong}` bên trong `du_lieu` của response chuẩn.
 
-`POST /nhap-hang` nhận sản phẩm có sẵn qua `san_pham_id`, hoặc sản phẩm mới qua `san_pham_moi` (tên, danh mục, tình trạng, giá bán, bảo hành, thông số/ghi chú và `anh_object_keys`). Từng dòng có thể khai báo `bao_hanh_thang` và `ca_the` (sê-ri/mã cá thể); hàng không sê-ri được ghi nhận vào lô tồn. Ảnh mới được upload lên R2 trước; sản phẩm, liên kết ảnh, phiếu nhập, chi tiết, tồn lô/cá thể và lịch sử được ghi cùng một D1 batch. Có thể đặt tối đa 5 ảnh cho mỗi sản phẩm mới.
+`POST /nhap-hang` nhận sản phẩm có sẵn qua `san_pham_id`, hoặc sản phẩm mới qua `san_pham_moi` (tên, danh mục, tình trạng, giá bán, bảo hành, thông số/ghi chú và `anh_object_keys`). Sản phẩm mới cần từ 1 đến 5 ảnh; nhập bổ sung sản phẩm có sẵn không cần tải ảnh lại. Từng dòng có thể khai báo `bao_hanh_thang` và `ca_the` (sê-ri/mã cá thể); hàng không sê-ri được ghi nhận vào lô tồn. Ảnh mới được upload lên R2 trước; sản phẩm, liên kết ảnh, phiếu nhập, chi tiết, tồn lô/cá thể và lịch sử được ghi cùng một D1 batch.
 
 `GET /khach-hang` tìm theo mã, tên hoặc điện thoại, phân trang như trên và mặc định chỉ liệt kê khách có giao dịch mua hợp lệ. `bao_gom_chua_mua=1` dùng cho gợi ý khách khi bán hàng. Trường `tong_don` loại trừ đơn hoàn tiền toàn bộ. `GET /khach-hang/{id}` trả lịch sử đơn, báo giá và bảo hành.
 

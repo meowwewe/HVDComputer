@@ -49,6 +49,13 @@
 - Worker và Pages `/api/health` đều HTTP 200. Các trang `/`, `/tong-quan`, `/nhap-hang`, `/ban-hang`, `/bao-gia`, `/khach-hang` đều HTTP 200 sau redirect chuẩn hóa URL.
 - Không tạo giao dịch hoặc dữ liệu kiểm thử trên D1/R2 production.
 
+## Sửa số lượng ảnh khi nhập hàng (kiểm thử local)
+
+- `npm test`: đạt 11/11; kiểm thử giới hạn backend từ 0 đến 6 ảnh xác nhận chỉ nhận 1–5.
+- Trình duyệt local: chọn 1, 2, 3, 4 và 5 ảnh hiển thị đúng số ảnh xem trước; chọn 6 ảnh bị từ chối và giữ nguyên bộ ảnh đã chọn; bỏ ảnh và thay bộ ảnh hoạt động. Chọn 0 ảnh khi thêm sản phẩm mới hiển thị đúng thông báo yêu cầu.
+- Worker/D1/R2 local cô lập: API từ chối 0 và 6 ảnh; tải 1 ảnh, tạo sản phẩm và hoàn tất phiếu nhập thành công; D1 liên kết ảnh với sản phẩm và R2 trả ảnh đã lưu. Nhập thêm sản phẩm có ảnh hiện hữu không cần tải ảnh lại.
+- Trình duyệt hoàn tất nhập sản phẩm mới với đúng 1 ảnh; thay ảnh trước khi xác nhận và kiểm tra dữ liệu sau nhập đều đạt. Không thay đổi dữ liệu D1/R2 production trong kiểm thử.
+
 ## Chưa kiểm thử
 
 - Chưa upload/đọc ảnh thử trên R2 production để tránh lưu dữ liệu kiểm thử; bucket và binding đã xác minh khi deploy.
