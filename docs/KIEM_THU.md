@@ -68,4 +68,7 @@
 - Worker/D1/R2 local cô lập: nhập sản phẩm Mới, Cũ và phiếu hỗn hợp; xác nhận tình trạng lô, tự sinh mã cá thể, lưu người bán, từ chối sản phẩm mới thiếu ảnh và chống cộng tồn trùng khi retry.
 - Trình duyệt local: xác nhận sáu trường nhập liệu không còn; gợi ý chọn đúng sản phẩm có sẵn; có thể thêm sản phẩm Mới và Cũ trong cùng phiếu. Tạo sản phẩm mới với 0 ảnh bị chặn đúng thông báo; chọn 1 ảnh hiện xem trước, bỏ ảnh và chọn lại được; chọn 6 ảnh bị từ chối. Một sản phẩm mới hàng Cũ với 1 ảnh được thêm đúng vào danh sách phiếu.
 - Trong kiểm thử giao diện, phát hiện và sửa lỗi JavaScript khiến thao tác thêm dòng tham chiếu nhầm tên biến tình trạng; kiểm tra lại thao tác thêm các dòng hàng Mới/Cũ và sản phẩm mới sau khi sửa.
-- Không tạo hoặc sửa dữ liệu trên D1/R2 production; chưa commit, push, migrate production hoặc deploy bản cập nhật.
+- Trước khi migrate, export D1 production ra SQL ngoài repository; import vào SQLite cô lập thành công, `integrity_check` trả `ok`, đủ 24 bảng.
+- Migration 0008 áp dụng thành công trên D1 production; truy vấn xác nhận cột `loai_tong_hop` tồn tại và không còn migration chờ.
+- Commit `b3c398a` đã push lên `main` trước khi triển khai. Worker production deploy version `2367337c-2824-4554-a49e-39e28a882b0d`; Pages Production deployment `3cd7563f-bb28-4403-b728-0981fa3a98cc` từ commit `b3c398a`.
+- Worker `/api/health`, Pages `/`, `/nhap-hang` và Pages `/api/health` đều trả HTTP 200. Không tạo giao dịch hoặc dữ liệu kiểm thử trên D1/R2 production.
