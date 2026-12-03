@@ -38,6 +38,27 @@ Tài nguyên HVDComputer được tạo trong tài khoản Cloudflare đã xác 
 4. Pages `hdvcomputer`: `npx wrangler pages deploy . --project-name hdvcomputer` từ `HVDComputer/frontend`.
 5. API proxy Pages trỏ tới URL HTTPS Worker trong `frontend/wrangler.toml`.
 
+### Preview sản phẩm và nhập hàng
+
+Preview dùng tài nguyên riêng, không dùng D1/R2 Production:
+
+- D1: `hvdcomputer-preview-db` (ID cấu hình trong `HVDComputer/backend/wrangler.toml`).
+- R2: `hvdcomputer-preview-images`.
+- Worker: `hvdcomputer-api-preview`.
+- Pages branch URL: `https://feature-product-intake-optimization.hdvcomputer.pages.dev`; biến Preview `API_BASE_URL` trỏ Worker Preview.
+
+Sau khi push nhánh, áp dụng migrations cho riêng D1 Preview rồi deploy Worker Preview trước Pages Preview:
+
+```powershell
+cd HVDComputer\backend
+npx wrangler d1 migrations apply hvdcomputer-preview-db --remote --env preview
+npx wrangler deploy --env preview
+cd ..\frontend
+npx wrangler pages deploy . --project-name hdvcomputer --branch feature/product-intake-optimization
+```
+
+Kiểm tra `/api/health`, xác thực phiên đăng nhập Preview, mã dự kiến/cấp mã, retry idempotency, tồn kho/sê-ri, upload byte ảnh nén và metadata R2/D1. Không áp dụng migration `0010` lên Production, deploy Production Worker/Pages hoặc dùng dữ liệu Production làm dữ liệu thử cho đến khi chủ dự án duyệt Preview.
+
 Production đã deploy và kiểm tra:
 
 - Trang: https://hdvcomputer.pages.dev

@@ -4,3 +4,6 @@ compatibility_date = "2026-01-01"
 
 [vars]
 API_BASE_URL = "https://hvdcomputer-api.havandungismeo.workers.dev"
+
+[env.preview.vars]
+API_BASE_URL = "https://hvdcomputer-api-preview.havandungismeo.workers.dev"
