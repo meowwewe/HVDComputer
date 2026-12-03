@@ -71,7 +71,7 @@
       if(readPreference("hvd-sidebar","") === "thu-gon")shell.classList.add("thu-gon");
       document.body.classList.toggle("toi",readPreference("hvd-theme","sang")==="toi");
       shell.innerHTML=`<aside class="sidebar" id="sidebar" aria-label="Điều hướng chính">
-        <div class="logo"><svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/><path d="M8 1v3m4-3v3m4-3v3M8 20v3m4-3v3m4-3v3M1 8h2m-2 4h2m-2 4h2m18-8h2m-2 4h2m-2 4h2"/></svg><span class="logo-text">HVDComputer</span></div>
+        <div class="logo"><img class="logo-image" src="assets/images/logo-hvdcomputer.png" alt="HVDComputer"><span class="logo-text">HVDComputer</span></div>
         <ul class="menu">${menu.map(([href,label,icon])=>{const active=cleanPath(new URL(href,location.href).pathname)===activePath;return`<li><a class="${active?"active":""}" href="${href}" title="${label}"${active?' aria-current="page"':""}><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icon}"/></svg><span class="menu-label">${label}</span></a></li>`}).join("")}</ul>
       </aside>
       <button class="drawer-overlay" id="drawerOverlay" type="button" aria-label="Đóng menu điều hướng" hidden></button>
