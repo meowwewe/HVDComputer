@@ -5,7 +5,7 @@ compatibility_date = "2026-01-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "hvdcomputer-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "76c824c0-2b61-4f2c-972f-c5134849ebff"
 
 [[r2_buckets]]
 binding = "IMAGES"
