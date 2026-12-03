@@ -19,4 +19,7 @@
 
 ## GitHub và triển khai
 
-Trạng thái commit, push và xác minh Pages/Workers được cập nhật sau bước phát hành.
+- Commit `21d23d9` đã được push lên `main` trước khi triển khai.
+- Worker `hvdcomputer-api` đã triển khai, version `20cf6862-f502-4ba2-9663-9535123bd3f3`; `/api/health` trả trạng thái `tot`.
+- Pages `hdvcomputer` triển khai Production trên `main` từ commit `21d23d9`, deployment `6e76679e-ef08-4c30-8f33-9677a2de217a`. Trang Nhập hàng đã được tải qua URL deployment và xác nhận form mới, nút ảnh Việt hóa, định dạng ngày và không còn selector Thao tác.
+- Không có migration cần áp dụng.
