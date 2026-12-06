@@ -28,6 +28,9 @@ dialog::backdrop{background:#10182899}
 .anh-san-pham-edit>div{position:relative}
 .anh-san-pham-edit img{width:74px;height:74px;object-fit:cover;border-radius:8px}
 .anh-san-pham-edit button{position:absolute;top:2px;right:2px;padding:2px 6px}
+.xac-nhan-xoa{display:grid;gap:12px;max-width:520px}
+.xac-nhan-xoa p{margin:0}.nut-xoa-vinh-vien{background:#b91c1c;color:#fff;border:1px solid #991b1b}
+.nut-xoa-vinh-vien:hover{background:#991b1b}
 @media(max-width:1100px){.thong-ke-san-pham{grid-template-columns:repeat(3,minmax(0,1fr))}.bo-loc-san-pham{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:650px){.thong-ke-san-pham{grid-template-columns:repeat(2,minmax(130px,1fr))}.bo-loc-san-pham{grid-template-columns:1fr 1fr}.bo-loc-san-pham label:first-child{grid-column:span 2}.khoang-gia{grid-column:span 2}.phan-trang{align-items:flex-start;flex-wrap:wrap}}
 @media(max-width:380px){.thong-ke-san-pham{grid-template-columns:1fr 1fr}.bo-loc-san-pham{grid-template-columns:1fr}.bo-loc-san-pham label:first-child,.khoang-gia{grid-column:auto}}
@@ -85,10 +88,20 @@ document.querySelector(".noi-dung").insertAdjacentHTML("beforeend",`
   <p id="editProductError" class="trang-thai-tai" role="status" aria-live="polite"></p>
   <div class="hanh-dong-bo-loc"><button id="saveProduct" class="nut" type="submit">Lưu thay đổi</button><button id="cancelEditProduct" class="nut phu" type="button">Đóng</button></div>
 </form></dialog>`);
+document.querySelector(".noi-dung").insertAdjacentHTML("beforeend",`
+<dialog id="deleteProductDialog"><div class="xac-nhan-xoa">
+  <h2>Xác nhận xóa sản phẩm</h2>
+  <p><strong id="deleteProductName"></strong> · Mã: <strong id="deleteProductCode"></strong></p>
+  <p>Số lượng tồn kho hiện tại: <strong id="deleteProductStock"></strong></p>
+  <p>Bạn có chắc chắn muốn xóa sản phẩm này không? Sản phẩm sẽ bị xóa vĩnh viễn khỏi cơ sở dữ liệu, bao gồm hàng tồn hiện tại. Hành động này không thể hoàn tác.</p>
+  <p id="deleteProductError" class="trang-thai-tai" role="status" aria-live="polite"></p>
+  <div class="hanh-dong-bo-loc"><button id="cancelDeleteProduct" class="nut phu" type="button">Hủy bỏ</button><button id="confirmDeleteProduct" class="nut nut-xoa-vinh-vien" type="button">Xác nhận xóa</button></div>
+</div></dialog>`);
 
 const kichThuoc=20;
 const paramsBanDau=new URLSearchParams(location.search);
 let page=Math.max(1,Number(paramsBanDau.get("trang"))||1),total=0,danhSach=[];
+let isAdmin=false,deleteProductId=null;
 const controls={
   q:document.querySelector("#tim"),
   danh_muc_id:document.querySelector("#locDanhMuc"),
@@ -180,7 +193,7 @@ async function tai(){
         <td><span class="nhan ${state[0]}">${state[1]}</span><br>${thongSoGiaTri(item.ton_kho)}</td>
         <td>${HVD_CHUNG.tien(item.gia_ban)}</td>
         <td><span class="nhan ${item.trang_thai==="dang_ban"?"nhan-dang-ban":"nhan-ngung-ban"}">${esc(HVD_CHUNG.nhanTrangThai(item.trang_thai))}</span></td>
-        <td><button class="nut phu" type="button" data-edit="${item.id}">Sửa</button> <button class="nut do" type="button" data-delete="${item.id}">Xóa</button></td>
+        <td><button class="nut phu" type="button" data-edit="${item.id}">Sửa</button>${isAdmin?` <button class="nut do" type="button" data-delete="${item.id}">Xóa</button>`:""}</td>
       </tr>`;
     }).join("");
     const gridCards=danhSach.map(item=>{
@@ -191,7 +204,7 @@ async function tai(){
           <div class="product-card__body"><div class="product-card__meta"><span>${esc(item.danh_muc||"Chưa phân loại")}</span><span class="nhan ${item.tinh_trang==="moi"?"nhan-moi":"nhan-cu"}">${esc(HVD_CHUNG.nhanTrangThai(item.tinh_trang))}</span></div>
             <strong class="product-card__name">${esc(item.ten)}</strong><small>${esc(item.ma)}${item.thuong_hieu?" · "+esc(item.thuong_hieu):""}</small>
             <div class="product-card__price">${HVD_CHUNG.tien(item.gia_ban)}</div><span class="nhan ${state[0]}">${state[1]} · ${thongSoGiaTri(item.ton_kho)}</span></div>
-        </a><div class="product-card__actions"><button class="nut phu" type="button" data-edit="${item.id}">Sửa</button><button class="nut do" type="button" data-delete="${item.id}">Xóa</button></div>
+        </a><div class="product-card__actions"><button class="nut phu" type="button" data-edit="${item.id}">Sửa</button>${isAdmin?`<button class="nut do" type="button" data-delete="${item.id}">Xóa</button>`:""}</div>
       </article>`;
     }).join("");
     document.querySelector("#rows-san-pham").innerHTML=tableRows||'<tr><td colspan="10" class="trang-thai-tai">Không tìm thấy sản phẩm phù hợp.</td></tr>';
@@ -303,14 +316,45 @@ document.querySelector("#formEditProduct").onsubmit=async event=>{
   }finally{button.disabled=false}
 };
 async function xoaSanPham(id){
-  const item=danhSach.find(product=>product.id===Number(id));
-  if(!item||!confirm(`Bạn có chắc muốn xóa sản phẩm "${item.ten}"? Sản phẩm có lịch sử sẽ được chuyển sang ngừng kinh doanh.`))return;
   try{
-    const result=await HVD_API.delete(`/api/san-pham/${id}`);
-    HVD_CHUNG.thongBao(result.xoa_mem?"Sản phẩm có lịch sử, đã chuyển sang ngừng bán.":result.canh_bao||"Đã xóa sản phẩm.");
-    await Promise.all([tai(),taiThongKe()]);
-  }catch(error){HVD_CHUNG.thongBao(error.message,true)}
+    const item=await HVD_API.get(`/api/san-pham/${id}`);
+    deleteProductId=Number(item.id);
+    document.querySelector("#deleteProductName").textContent=item.ten;
+    document.querySelector("#deleteProductCode").textContent=item.ma;
+    document.querySelector("#deleteProductStock").textContent=thongSoGiaTri(item.ton_kho);
+    document.querySelector("#deleteProductError").textContent="";
+    document.querySelector("#confirmDeleteProduct").disabled=false;
+    document.querySelector("#deleteProductDialog").showModal();
+  }catch(error){HVD_CHUNG.thongBao("Không thể tải thông tin sản phẩm: "+error.message,true)}
 }
-Promise.all([taiBoLoc(),taiThongKe()]).then(tai);
+document.querySelector("#cancelDeleteProduct").onclick=()=>document.querySelector("#deleteProductDialog").close();
+document.querySelector("#deleteProductDialog").addEventListener("click",event=>{
+  if(event.target===event.currentTarget)event.currentTarget.close();
+});
+document.querySelector("#confirmDeleteProduct").onclick=async()=>{
+  if(!deleteProductId)return;
+  const button=document.querySelector("#confirmDeleteProduct");
+  button.disabled=true;
+  document.querySelector("#cancelDeleteProduct").disabled=true;
+  document.querySelector("#deleteProductError").textContent="Đang xóa sản phẩm…";
+  try{
+    const result=await HVD_API.delete(`/api/san-pham/${deleteProductId}`);
+    if(result.da_xoa_vinh_vien!==true)throw new Error("Backend chưa xác nhận xóa vĩnh viễn sản phẩm khỏi cơ sở dữ liệu.");
+    document.querySelector("#deleteProductDialog").close();
+    HVD_CHUNG.thongBao(result.canh_bao||"Đã xóa sản phẩm vĩnh viễn.");
+    await Promise.all([tai(),taiThongKe()]);
+  }catch(error){
+    document.querySelector("#deleteProductError").textContent="Không thể xóa sản phẩm: "+error.message;
+    HVD_CHUNG.thongBao(error.message,true);
+  }finally{
+    button.disabled=false;
+    document.querySelector("#cancelDeleteProduct").disabled=false;
+  }
+};
+document.querySelector("#deleteProductDialog").addEventListener("close",()=>{deleteProductId=null});
+HVD_API.get("/api/tai-khoan").then(account=>{
+  isAdmin=account.vai_tro==="quan_tri";
+  return Promise.all([taiBoLoc(),taiThongKe()]).then(tai);
+}).catch(error=>HVD_CHUNG.thongBao("Không thể tải thông tin quyền tài khoản: "+error.message,true));
 </script>
 </body></html>

@@ -10,6 +10,7 @@ Base path: `/api`. Mọi API nghiệp vụ yêu cầu cookie phiên đăng nhậ
 - `POST /cai-dat/khoi-tao-quan-tri` — chỉ hoạt động khi chưa có tài khoản và cần `SETUP_SECRET`.
 - `GET /tai-khoan`
 - `POST /tai-khoan/doi-mat-khau`
+- `POST /quan-tri/don-anh-r2` — quản trị viên thử dọn lại ảnh R2 đang chờ.
 
 Request khởi tạo quản trị:
 
@@ -24,7 +25,7 @@ Request khởi tạo quản trị:
 ## Nghiệp vụ
 
 - `GET/POST /danh-muc`; `PUT/PATCH/DELETE /danh-muc/{id}`
-- `GET/POST /san-pham`; `GET/PUT/PATCH /san-pham/{id}`
+- `GET/POST /san-pham`; `GET/PUT/PATCH/DELETE /san-pham/{id}`
 - `GET /san-pham/thong-ke` — số sản phẩm, tồn kho, phân loại mới/cũ, sản phẩm hết hàng và giá vốn tồn.
 - `GET /san-pham/thuong-hieu` — danh sách thương hiệu cho bộ lọc.
 - `GET /san-pham/ma-moi` — xem trước mã sản phẩm kế tiếp; mã thực tế được cấp nguyên tử khi nhập hàng.
@@ -43,6 +44,8 @@ Request khởi tạo quản trị:
 `GET /san-pham` hỗ trợ tìm tên, mã, sê-ri/mã cá thể; lọc `danh_muc_id`, `thuong_hieu`, `tinh_trang`, `ton=con|thap|het`, `gia_tu`, `gia_den`; sắp xếp `sap_xep=ten|gia_tang|gia_giam|ton|ngay_nhap`; và phân trang bằng `trang`, `kich_thuoc`.
 
 `GET /san-pham/{id}` trả thông tin sản phẩm, ảnh, cá thể/giá vốn và bảo hành theo cá thể, tồn theo lô, 30 biến động tồn gần nhất và tối đa 100 giao dịch nhập/bán mỗi loại.
+
+`DELETE /san-pham/{id}` chỉ dành cho quản trị viên. Xóa sản phẩm và ngắt các tham chiếu lịch sử trong một D1 batch; snapshot mã/tên/danh mục/tình trạng, giá giao dịch, sê-ri, phiếu và bảo hành được giữ lại. Lô còn tồn được đánh dấu hết khả dụng; sê-ri còn sẵn không thể bán tiếp. Ảnh R2 được đưa vào hàng đợi bền vững và chỉ xóa khi không còn bản ghi nào tham chiếu; phản hồi nêu số ảnh còn chờ nếu R2 tạm thời lỗi.
 
 `GET /nhap-hang` hỗ trợ tìm mã phiếu, sản phẩm, sê-ri/mã nội bộ và người bán bằng `q`, lọc `tu_ngay`, `den_ngay`, phân trang bằng `trang`, `kich_thuoc`; kết quả có `loai_tong_hop` là `moi`, `cu` hoặc `hon_hop`, được xác định từ tình trạng từng sản phẩm trong phiếu. Dữ liệu `nguon_nhap` cũ vẫn được tìm và hiển thị để bảo toàn lịch sử.
 

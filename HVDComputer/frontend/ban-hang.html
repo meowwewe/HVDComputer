@@ -250,7 +250,8 @@ async function doiTra(id){
     if(!Number.isInteger(qty)||qty<1)return;
     const amount=Number(prompt("Số tiền hoàn (đ)",String(Math.round(line.thanh_tien*qty/line.so_luong))));
     if(!Number.isSafeInteger(amount)||amount<0)return;
-    const restock=confirm("Sản phẩm còn đủ điều kiện để nhập lại kho?");
+    const restock=line.san_pham_id?confirm("Sản phẩm còn đủ điều kiện để nhập lại kho?"):false;
+    if(line.san_pham_id==null)HVD_CHUNG.thongBao("Sản phẩm đã bị xóa; đổi trả chỉ có thể hoàn tiền, không nhập lại kho.",true);
     await HVD_API.post("/api/doi-tra",{don_hang_id:Number(id),loai:"hoan_tien",ly_do:"Khách đổi trả",chi_tiet:[{chi_tiet_don_hang_id:line.id,so_luong:qty,so_tien_hoan:amount,dua_vao_ton:restock}]},crypto.randomUUID());
     HVD_CHUNG.thongBao("Đã ghi nhận đổi trả và điều chỉnh tồn");await napDonHang();
   }catch(error){HVD_CHUNG.thongBao(error.message,true)}
