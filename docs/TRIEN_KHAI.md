@@ -45,7 +45,7 @@ Preview dùng tài nguyên riêng, không dùng D1/R2 Production:
 - D1: `hvdcomputer-preview-db` (ID cấu hình trong `HVDComputer/backend/wrangler.toml`).
 - R2: `hvdcomputer-preview-images`.
 - Worker: `hvdcomputer-api-preview`.
-- Pages branch URL: `https://fix-production-regression-parity.hdvcomputer.pages.dev`; biến Preview `API_BASE_URL` trỏ Worker Preview.
+- Pages branch URL: `https://fix-production-regression-pa.hdvcomputer.pages.dev` (Cloudflare rút ngắn alias từ tên branch); biến Preview `API_BASE_URL` trỏ Worker Preview.
 
 Migration ledger đã được kiểm tra chỉ đọc: Production có cả `0010_gioi_han_ma_san_pham.sql` và `0010_hard_delete_products.sql`; Preview có migration giới hạn mã và còn thiếu migration xóa sản phẩm. Giữ nguyên tên migration đã áp dụng; chỉ áp dụng migration còn thiếu trên D1 Preview rồi deploy Worker Preview trước Pages Preview:
 

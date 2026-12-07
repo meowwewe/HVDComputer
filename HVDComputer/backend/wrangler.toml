@@ -20,7 +20,7 @@ name = "hvdcomputer-api-preview"
 
 [env.preview.vars]
 COOKIE_NAME = "hvd_session"
-CORS_ORIGINS = "https://fix-production-regression-parity.hdvcomputer.pages.dev,http://localhost:8080,http://127.0.0.1:8080"
+CORS_ORIGINS = "https://fix-production-regression-pa.hdvcomputer.pages.dev,http://localhost:8080,http://127.0.0.1:8080"
 
 [[env.preview.d1_databases]]
 binding = "DB"
