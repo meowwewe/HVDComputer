@@ -69,11 +69,11 @@ a {
   white-space: nowrap;
 }
 
-.logo-icon {
-  width: 25px;
-  height: 25px;
-  flex: 0 0 25px;
-  color: #60a5fa;
+.logo-image {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  object-fit: contain;
 }
 
 .menu {

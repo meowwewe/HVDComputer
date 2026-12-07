@@ -38,6 +38,27 @@ Tài nguyên HVDComputer được tạo trong tài khoản Cloudflare đã xác 
 4. Pages `hdvcomputer`: `npx wrangler pages deploy . --project-name hdvcomputer` từ `HVDComputer/frontend`.
 5. API proxy Pages trỏ tới URL HTTPS Worker trong `frontend/wrangler.toml`.
 
+### Preview khôi phục parity Production
+
+Preview dùng tài nguyên riêng, không dùng D1/R2 Production:
+
+- D1: `hvdcomputer-preview-db` (ID cấu hình trong `HVDComputer/backend/wrangler.toml`).
+- R2: `hvdcomputer-preview-images`.
+- Worker: `hvdcomputer-api-preview`.
+- Pages branch URL: `https://fix-production-regression-parity.hdvcomputer.pages.dev`; biến Preview `API_BASE_URL` trỏ Worker Preview.
+
+Migration ledger đã được kiểm tra chỉ đọc: Production có cả `0010_gioi_han_ma_san_pham.sql` và `0010_hard_delete_products.sql`; Preview có migration giới hạn mã và còn thiếu migration xóa sản phẩm. Giữ nguyên tên migration đã áp dụng; chỉ áp dụng migration còn thiếu trên D1 Preview rồi deploy Worker Preview trước Pages Preview:
+
+```powershell
+cd HVDComputer\backend
+npx wrangler d1 migrations apply hvdcomputer-preview-db --remote --env preview
+npx wrangler deploy --env preview
+cd ..\frontend
+npx wrangler pages deploy . --project-name hdvcomputer --branch fix/production-regression-parity
+```
+
+Kiểm tra `/api/health`, xác thực phiên đăng nhập Preview, mã dự kiến/cấp mã, retry idempotency, tồn kho/sê-ri, upload byte ảnh nén và metadata R2/D1. Không áp dụng migration hoặc deploy Worker/Pages lên Production và không dùng dữ liệu Production làm dữ liệu thử cho đến khi chủ dự án duyệt Preview.
+
 Production đã deploy và kiểm tra:
 
 - Trang: https://hdvcomputer.pages.dev
@@ -89,3 +110,20 @@ Giữ file backup ngoài repository. Sau deploy, xác nhận Worker và Pages `/
 - Worker version: `31bb5c6b-32fc-449d-9b51-77edc46f6b18`.
 - Pages deployment `179b0536-bb4f-4c01-99ee-1e342faf49c1`, môi trường Production, nhánh `main`, source commit `09ed5df`.
 - Worker và Pages `/api/health` cùng trả HTTP 200; các trang Tổng quan, Nhập hàng, Bán hàng, Build PC và Khách hàng đã trả HTTP 200.
+
+#### Đưa tối ưu sản phẩm/nhập hàng lên Production (2026-12-03)
+
+- Chủ dự án đã duyệt đưa bản Preview lên Production.
+- Trước migration, đã lưu snapshot JSON D1 bên ngoài repository, gồm dữ liệu các bảng ứng dụng và schema; khôi phục thử vào SQLite trong bộ nhớ và xác nhận `integrity_check` thành công. Chỉ bỏ chỉ mục FTS5 có thể dựng lại từ dữ liệu khách hàng.
+- Trước migration, mã sản phẩm lớn nhất là `SP00002`, bộ đếm là `2`, không có mã vượt giới hạn hoặc hậu tố số trùng.
+- Migration `0010_gioi_han_ma_san_pham.sql` đã áp dụng; hai trigger giới hạn bộ đếm được xác nhận và không còn migration chờ.
+- Worker Production version: `271c56db-7e86-4c1a-a9ea-356935ae1795`.
+- Pages deployment `9a728719-3e8c-4c25-869b-7bb60ad9a929`, môi trường Production, nhánh `main`, source commit `cae395f`.
+- `https://hdvcomputer.pages.dev/nhap-hang` và API health qua Pages/Worker cùng trả HTTP 200.
+
+#### Cập nhật PDF báo giá và logo (2026-12-03)
+
+- Sau khi chủ dự án duyệt Preview, frontend Pages được triển khai vào Production deployment `7988e7e1-f09c-4c69-be10-84a509917499`, source commit `40db4a6`, môi trường Production, nhánh Pages `main`: https://hdvcomputer.pages.dev.
+- Deploy thủ công từ nhánh `feature/product-intake-optimization`; không merge hoặc push vào GitHub `main`.
+- Thay đổi này chỉ cập nhật frontend. Không deploy Worker, không chạy migration và không ghi dữ liệu D1/R2.
+- Worker/Pages API health, trang `/bao-gia`, logo PNG, PDFMake, VFS fonts và helper PDF đã trả HTTP 200 sau deploy.

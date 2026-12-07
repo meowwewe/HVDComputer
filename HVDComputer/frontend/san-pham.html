@@ -1,13 +1,17 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sản phẩm | HVDComputer</title><link rel="stylesheet" href="css/chung.css"><style>
-.thong-ke-san-pham{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr));gap:12px;margin-bottom:16px}
-.the-thong-ke{background:var(--panel);border:1px solid var(--vien);border-radius:12px;padding:14px 16px}
-.the-thong-ke h2{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 8px}
-.the-thong-ke strong{font-size:23px;color:var(--xanh)}
-.bo-loc-san-pham{display:grid;grid-template-columns:minmax(210px,2fr) repeat(4,minmax(130px,1fr));gap:10px;align-items:end}
-.bo-loc-san-pham label{display:grid;gap:5px;font-size:13px;color:var(--muted)}
-.bo-loc-san-pham input,.bo-loc-san-pham select{width:100%;height:40px;padding:8px 10px;border:1px solid var(--vien);border-radius:8px;background:var(--panel);color:var(--chu)}
-.khoang-gia{display:flex;gap:8px;grid-column:span 2}
+.thong-ke-san-pham{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.the-thong-ke{min-width:0;min-height:84px;display:flex;flex-direction:column;justify-content:space-between;background:var(--panel);border:1px solid var(--vien);border-radius:10px;padding:10px 12px}
+.the-thong-ke h2{font-size:12px;line-height:1.3;font-weight:600;color:var(--muted);margin:0;overflow-wrap:anywhere}
+.the-thong-ke strong{font-size:clamp(16px,1.35vw,21px);line-height:1.2;color:var(--xanh);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.bo-loc-card{padding:10px 12px;margin-bottom:12px}
+.bo-loc-san-pham{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.bo-loc-san-pham label{display:grid;flex:0 1 145px;min-width:120px;gap:4px;font-size:12px;color:var(--muted)}
+.bo-loc-san-pham label:first-child{flex-basis:250px;min-width:220px}
+.bo-loc-san-pham input,.bo-loc-san-pham select{width:100%;min-width:0;height:36px;padding:6px 9px;border:1px solid var(--vien);border-radius:8px;background:var(--panel);color:var(--chu);outline:none}
+.bo-loc-san-pham input:focus-visible,.bo-loc-san-pham select:focus-visible{border-color:var(--xanh);box-shadow:0 0 0 3px color-mix(in srgb,var(--xanh) 20%,transparent)}
+.khoang-gia{display:flex;gap:6px}
+.khoang-gia input{min-width:70px}
 .hanh-dong-bo-loc{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .nhan{display:inline-flex;align-items:center;border-radius:999px;padding:4px 9px;font-size:12px;font-weight:650;white-space:nowrap}
 .nhan-moi{background:#dbeafe;color:#1d4ed8}.nhan-cu{background:#ffedd5;color:#c2410c}
@@ -31,12 +35,17 @@ dialog::backdrop{background:#10182899}
 .xac-nhan-xoa{display:grid;gap:12px;max-width:520px}
 .xac-nhan-xoa p{margin:0}.nut-xoa-vinh-vien{background:#b91c1c;color:#fff;border:1px solid #991b1b}
 .nut-xoa-vinh-vien:hover{background:#991b1b}
-@media(max-width:1100px){.thong-ke-san-pham{grid-template-columns:repeat(3,minmax(0,1fr))}.bo-loc-san-pham{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:650px){.thong-ke-san-pham{grid-template-columns:repeat(2,minmax(130px,1fr))}.bo-loc-san-pham{grid-template-columns:1fr 1fr}.bo-loc-san-pham label:first-child{grid-column:span 2}.khoang-gia{grid-column:span 2}.phan-trang{align-items:flex-start;flex-wrap:wrap}}
-@media(max-width:380px){.thong-ke-san-pham{grid-template-columns:1fr 1fr}.bo-loc-san-pham{grid-template-columns:1fr}.bo-loc-san-pham label:first-child,.khoang-gia{grid-column:auto}}
+.anh-xem-truoc{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.anh-xem-truoc .anh-muc{display:grid;justify-items:center;gap:4px;width:112px;margin:0}
+.anh-xem-truoc img{width:60px;height:60px;object-fit:cover;border:1px solid var(--vien);border-radius:8px}
+.anh-xem-truoc small{max-width:112px;color:var(--muted);font-size:11px;text-align:center;overflow-wrap:anywhere}
+.anh-xem-truoc button{padding:4px 8px;font-size:12px}
+@media(max-width:1100px){.thong-ke-san-pham{grid-template-columns:repeat(3,minmax(0,1fr))}.bo-loc-san-pham label{flex:1 1 145px}}
+@media(max-width:650px){.thong-ke-san-pham{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bo-loc-san-pham label,.bo-loc-san-pham label:first-child{flex:1 1 calc(50% - 8px);min-width:0}.bo-loc-san-pham label:first-child{flex-basis:100%}.hanh-dong-bo-loc{width:100%}.phan-trang{align-items:flex-start;flex-wrap:wrap}}
+@media(max-width:380px){.the-thong-ke{padding:9px 10px}.bo-loc-san-pham label,.bo-loc-san-pham label:first-child{flex-basis:100%}.hanh-dong-bo-loc>*{flex:1 1 auto}}
 </style></head>
 <body>
-<script src="js/cau-hinh.js"></script><script src="js/api.js"></script><script src="js/chung.js"></script><script src="js/xuat-file/xuat-tai-lieu.js"></script>
+<script src="js/cau-hinh.js"></script><script src="js/api.js"></script><script src="js/chung.js"></script><script src="js/xuat-file/xuat-tai-lieu.js"></script><script src="js/anh-san-pham.js"></script>
 <script>
 HVD_CHUNG.khung("Sản phẩm",`
 <section class="thong-ke-san-pham" aria-label="Thống kê sản phẩm">
@@ -47,21 +56,21 @@ HVD_CHUNG.khung("Sản phẩm",`
   <article class="the-thong-ke"><h2>Sản phẩm hết hàng</h2><strong id="stat-het">—</strong></article>
   <article class="the-thong-ke"><h2>Giá vốn tồn kho</h2><strong id="stat-von">—</strong></article>
 </section>
-<section class="card">
+<section class="card bo-loc-card">
   <div class="bo-loc-san-pham">
     <label>Tìm sản phẩm<input id="tim" type="search" placeholder="Tên, mã sản phẩm hoặc sê-ri"></label>
     <label>Danh mục<select id="locDanhMuc"><option value="">Tất cả danh mục</option></select></label>
     <label>Thương hiệu<select id="locThuongHieu"><option value="">Tất cả thương hiệu</option></select></label>
     <label>Tình trạng<select id="locTinh"><option value="">Mới và cũ</option><option value="moi">Hàng mới</option><option value="cu">Hàng cũ</option></select></label>
-    <label>Tình trạng tồn<select id="locTon"><option value="">Mọi mức tồn</option><option value="con">Còn hàng</option><option value="thap">Sắp hết hàng</option><option value="het">Hết hàng</option></select></label>
     <label>Trạng thái kinh doanh<select id="locTrangThai"><option value="dang_ban">Đang bán</option><option value="ngung_ban">Ngừng bán</option><option value="tat_ca">Tất cả</option></select></label>
+    <label>Tình trạng tồn<select id="locTon"><option value="">Mọi mức tồn</option><option value="con">Còn hàng</option><option value="thap">Sắp hết hàng</option><option value="het">Hết hàng</option></select></label>
     <label>Sắp xếp<select id="sapXep"><option value="ngay_nhap">Ngày nhập mới nhất</option><option value="ten">Tên A–Z</option><option value="gia_tang">Giá bán tăng dần</option><option value="gia_giam">Giá bán giảm dần</option><option value="ton">Tồn kho thấp nhất</option></select></label>
     <div><span class="trang-thai-tai">Khoảng giá (VNĐ)</span><div class="khoang-gia"><input id="giaTu" type="number" min="0" step="1000" placeholder="Từ"><input id="giaDen" type="number" min="0" step="1000" placeholder="Đến"></div></div>
-    <div class="hanh-dong-bo-loc"><button id="datLai" class="nut phu" type="button">Đặt lại bộ lọc</button><button id="xuatExcel" class="nut phu" type="button">Xuất Excel</button></div>
+    <div class="hanh-dong-bo-loc"><button id="datLai" class="nut phu" type="button">Đặt lại bộ lọc</button><div class="view-toggle" role="group" aria-label="Cách hiển thị sản phẩm"><button class="nut phu" id="viewGrid" type="button" aria-pressed="false">Lưới</button><button class="nut phu" id="viewTable" type="button" aria-pressed="true">Bảng</button></div><button id="xuatExcel" class="nut phu" type="button">Xuất Excel</button></div>
   </div>
 </section>
 <section class="card">
-  <div class="section-toolbar"><h2>Kho sản phẩm</h2><div class="view-toggle" role="group" aria-label="Cách hiển thị sản phẩm"><button class="nut phu" id="viewGrid" type="button" aria-pressed="false">Lưới</button><button class="nut phu" id="viewTable" type="button" aria-pressed="true">Bảng</button></div></div>
+  <div class="section-toolbar"><h2>Kho sản phẩm</h2></div>
   <p id="productsStatus" class="trang-thai-tai" role="status" aria-live="polite"></p>
   <div id="productsGrid" class="product-grid" hidden></div>
   <div class="bang-boc" id="productsTable"><table><thead><tr><th>Hình ảnh</th><th>Mã sản phẩm</th><th>Tên sản phẩm</th><th>Danh mục</th><th>Thương hiệu</th><th>Tình trạng</th><th>Số lượng tồn</th><th>Giá bán</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="rows-san-pham"></tbody></table></div>
@@ -84,6 +93,8 @@ document.querySelector(".noi-dung").insertAdjacentHTML("beforeend",`
   <div><strong>Ảnh sản phẩm</strong><div id="editImages" class="anh-san-pham-edit"></div>
     <label>Thêm ảnh<input id="editImageFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
     <small id="editImageHelp">Có thể thêm tối đa 5 ảnh. Ảnh hiện tại chỉ bị gỡ sau khi lưu.</small>
+    <p id="editImageStatus" class="trang-thai-tai" role="status" aria-live="polite"></p>
+    <div id="editImagePreview" class="anh-xem-truoc" aria-label="Ảnh mới đã nén"></div>
   </div>
   <p id="editProductError" class="trang-thai-tai" role="status" aria-live="polite"></p>
   <div class="hanh-dong-bo-loc"><button id="saveProduct" class="nut" type="submit">Lưu thay đổi</button><button id="cancelEditProduct" class="nut phu" type="button">Đóng</button></div>
@@ -251,17 +262,33 @@ document.querySelector("#xuatExcel").onclick=async()=>{
     await HVD_XUAT.excel("Danh-sach-san-pham",all.map(item=>({Ma:item.ma,Ten:item.ten,Danh_muc:item.danh_muc,Thuong_hieu:item.thuong_hieu,Tinh_trang:HVD_CHUNG.nhanTrangThai(item.tinh_trang),Ton_kho:item.ton_kho,Gia_ban:item.gia_ban,Trang_thai:HVD_CHUNG.nhanTrangThai(item.trang_thai)})));
   }catch(error){HVD_CHUNG.thongBao(error.message,true)}finally{button.disabled=false}
 };
-let productEditImages=[],removedProductImages=new Set(),uploadedEditFiles=new WeakSet();
+let productEditImages=[],removedProductImages=new Set(),pendingEditImages=[],pendingEditImageUrls=[],processingProductImages=false,savingProductEdit=false,editImageSelectionVersion=0;
+async function thuHoiAnhSua(){
+  editImageSelectionVersion++;processingProductImages=false;
+  const temporaryImages=pendingEditImages.filter(record=>record.uploaded).map(record=>record.uploaded.id);
+  pendingEditImages=[];
+  for(const url of pendingEditImageUrls)URL.revokeObjectURL(url);
+  pendingEditImageUrls=[];
+  document.querySelector("#editImageFiles").value="";
+  document.querySelector("#editImagePreview").replaceChildren();
+  document.querySelector("#editImageStatus").textContent="";
+  const failures=[];
+  for(const imageId of temporaryImages){
+    try{await HVD_API.delete(`/api/hinh-anh/${imageId}?anh_tam=1`)}
+    catch(error){if(error.status!==404&&error.status!==409)failures.push(error.message)}
+  }
+  if(failures.length)HVD_CHUNG.thongBao("Không dọn được ảnh tạm: "+failures.join("; "),true);
+}
 async function moSua(id){
   try{
+    await thuHoiAnhSua();
     const [item,categories]=await Promise.all([HVD_API.get(`/api/san-pham/${id}`),HVD_API.get("/api/danh-muc")]);
     const form=document.querySelector("#formEditProduct");
     form.elements.id.value=item.id;
     for(const key of ["ten","thuong_hieu","tinh_trang","gia_ban","bao_hanh_thang","thong_so","ngoai_hinh","ghi_chu","trang_thai"])form.elements[key].value=item[key]??"";
     form.elements.danh_muc_id.innerHTML='<option value="">Không chọn danh mục</option>'+categories.map(category=>`<option value="${category.id}">${esc(category.ten)}</option>`).join("");
     form.elements.danh_muc_id.value=item.danh_muc_id||"";
-    productEditImages=item.hinh_anh||[];removedProductImages=new Set();uploadedEditFiles=new WeakSet();renderEditImages();
-    document.querySelector("#editImageFiles").value="";
+    productEditImages=item.hinh_anh||[];removedProductImages=new Set();renderEditImages();
     document.querySelector("#editProductError").textContent="";
     document.querySelector("#editProduct").showModal();
   }catch(error){HVD_CHUNG.thongBao("Không thể tải dữ liệu sản phẩm: "+error.message,true)}
@@ -274,46 +301,156 @@ function renderEditImages(){
     removedProductImages.add(Number(button.dataset.removeImage));renderEditImages();kiemTraSoAnhMoi();
   });
 }
-function kiemTraSoAnhMoi(){
-  const selected=Array.from(document.querySelector("#editImageFiles").files).filter(file=>!uploadedEditFiles.has(file)).length;
+function veAnhMoi(){
+  for(const url of pendingEditImageUrls)URL.revokeObjectURL(url);
+  pendingEditImageUrls=[];
+  const target=document.querySelector("#editImagePreview");
+  target.replaceChildren();
+  pendingEditImages.forEach((record,index)=>{
+    const item=document.createElement("figure"),image=document.createElement("img"),size=document.createElement("small"),remove=document.createElement("button");
+    const url=URL.createObjectURL(record.file);pendingEditImageUrls.push(url);
+    image.src=url;image.alt=`Ảnh sản phẩm đã nén ${index+1}`;
+    size.textContent=`${HVD_ANH_SAN_PHAM.dinhDangDungLuong(record.originalSize)} → ${HVD_ANH_SAN_PHAM.dinhDangDungLuong(record.outputSize)}${record.uploaded?" · đã tải tạm":""}`;
+    remove.type="button";remove.className="nut phu";remove.textContent="Bỏ ảnh";
+    remove.onclick=()=>boTepAnhSua(index);
+    item.className="anh-muc";item.append(image,size,remove);target.append(item);
+  });
+}
+async function boTepAnhSua(index){
+  const [record]=pendingEditImages.splice(index,1);
+  if(record?.uploaded){
+    try{await HVD_API.delete(`/api/hinh-anh/${record.uploaded.id}?anh_tam=1`)}
+    catch(error){
+      if(error.status!==404){
+        pendingEditImages.splice(index,0,record);
+        HVD_CHUNG.thongBao("Không thể dọn ảnh tạm: "+error.message,true);
+        return;
+      }
+    }
+  }
+  renderEditImages();veAnhMoi();kiemTraSoAnhMoi();
+}
+async function chonAnhSua(event){
+  if(processingProductImages)return;
+  const files=Array.from(event.currentTarget.files||[]);
+  if(!files.length)return;
   const kept=productEditImages.filter(image=>!removedProductImages.has(image.id)).length;
-  const valid=kept+selected<=5;
-  document.querySelector("#editImageHelp").textContent=valid?"Có thể thêm tối đa 5 ảnh. Ảnh hiện tại chỉ bị gỡ sau khi lưu.":"Tổng số ảnh không được vượt quá 5.";
+  const pending=pendingEditImages.slice();
+  if(kept+pending.length+files.length>5){
+    document.querySelector("#editImageStatus").textContent="Tổng số ảnh không được vượt quá 5.";
+    event.currentTarget.value="";return;
+  }
+  event.currentTarget.value="";
+  const version=++editImageSelectionVersion;
+  processingProductImages=true;document.querySelector("#editImageStatus").textContent=`Đang kiểm tra và nén ${files.length} ảnh…`;kiemTraSoAnhMoi();
+  try{
+    const processed=[];
+    for(const [index,file] of files.entries()){
+      if(version!==editImageSelectionVersion)return;
+      document.querySelector("#editImageStatus").textContent=`Đang nén ảnh ${index+1}/${files.length}…`;
+      processed.push(await HVD_ANH_SAN_PHAM.xuLyTep(file));
+    }
+    if(version!==editImageSelectionVersion)return;
+    pendingEditImages=[...pending,...processed];veAnhMoi();
+    document.querySelector("#editImageStatus").textContent=`Đã xử lý ${processed.length} ảnh; dung lượng trước/sau được hiển thị dưới từng ảnh.`;
+  }catch(error){
+    if(version===editImageSelectionVersion){
+      document.querySelector("#editImageStatus").textContent=error.message;
+      event.currentTarget.value="";HVD_CHUNG.thongBao(error.message,true);
+    }
+  }finally{
+    if(version===editImageSelectionVersion){processingProductImages=false;kiemTraSoAnhMoi()}
+  }
+}
+function kiemTraSoAnhMoi(){
+  const selected=pendingEditImages.length;
+  const kept=productEditImages.filter(image=>!removedProductImages.has(image.id)).length;
+  const valid=kept+selected<=5&&!processingProductImages&&!savingProductEdit;
+  document.querySelector("#editImageFiles").disabled=processingProductImages||savingProductEdit;
+  document.querySelectorAll("#editImages button,#editImagePreview button")
+    .forEach(button=>{button.disabled=processingProductImages||savingProductEdit});
+  document.querySelector("#editImageHelp").textContent=processingProductImages
+    ?"Đang xử lý ảnh; chưa thể lưu sản phẩm."
+    :savingProductEdit?"Đang lưu sản phẩm; vui lòng đợi hoàn tất."
+    :valid?"Tối đa 5 ảnh; ảnh gốc tối đa 10 MiB và sẽ được nén thành WebP tối đa 500 KiB. Ảnh cũ chỉ bị gỡ sau khi lưu thành công.":"Tổng số ảnh không được vượt quá 5.";
   document.querySelector("#saveProduct").disabled=!valid;
   return valid;
 }
-document.querySelector("#editImageFiles").onchange=kiemTraSoAnhMoi;
-document.querySelector("#cancelEditProduct").onclick=()=>document.querySelector("#editProduct").close();
+document.querySelector("#editImageFiles").onchange=chonAnhSua;
+document.querySelector("#cancelEditProduct").onclick=()=>{if(!savingProductEdit)document.querySelector("#editProduct").close()};
+document.querySelector("#editProduct").addEventListener("cancel",event=>{if(savingProductEdit)event.preventDefault()});
+document.querySelector("#editProduct").onclose=()=>{void thuHoiAnhSua()};
 document.querySelector("#formEditProduct").onsubmit=async event=>{
   event.preventDefault();
+  if(processingProductImages)return;
   if(!kiemTraSoAnhMoi())return;
-  const form=event.currentTarget,button=document.querySelector("#saveProduct");
+  const form=event.currentTarget;
   const data=Object.fromEntries(new FormData(form).entries());
   const id=data.id;
   delete data.id;
   data.danh_muc_id=data.danh_muc_id||null;data.gia_ban=Number(data.gia_ban);data.bao_hanh_thang=Number(data.bao_hanh_thang);
-  button.disabled=true;document.querySelector("#editProductError").textContent="Đang lưu sản phẩm…";
-  const imageWarnings=[];
+  savingProductEdit=true;
+  form.querySelectorAll("input,select,textarea,button").forEach(control=>{control.disabled=true});
+  kiemTraSoAnhMoi();document.querySelector("#editProductError").textContent="Đang lưu sản phẩm…";
+  const imageWarnings=[],uploadedThisAttempt=[];
   try{
-    await HVD_API.put(`/api/san-pham/${id}`,data);
-    for(const file of document.querySelector("#editImageFiles").files){
-      if(uploadedEditFiles.has(file))continue;
-      const image=await HVD_API.upload(`/api/hinh-anh?loai=san-pham&san_pham_id=${id}`,file);
-      productEditImages.push(image);uploadedEditFiles.add(file);renderEditImages();
+    for(const record of pendingEditImages){
+      if(record.uploaded)continue;
+      document.querySelector("#editProductError").textContent=`Đang tải ảnh WebP ${uploadedThisAttempt.length+1}/${pendingEditImages.length}…`;
+      const image=await HVD_API.upload("/api/hinh-anh?loai=san-pham",record.file);
+      record.uploaded=image;uploadedThisAttempt.push(record);veAnhMoi();
     }
-    for(const imageId of removedProductImages){
-      const result=await HVD_API.delete(`/api/hinh-anh/${imageId}?go_bo_san_pham=1`);
-      if(result.canh_bao)imageWarnings.push(result.canh_bao);
-      productEditImages=productEditImages.filter(image=>image.id!==imageId);removedProductImages.delete(imageId);renderEditImages();
-    }
-    document.querySelector("#editImageFiles").value="";uploadedEditFiles=new WeakSet();
-    document.querySelector("#editProduct").close();
+    const newImageIds=pendingEditImages.filter(record=>record.uploaded).map(record=>record.uploaded.id);
+    const removedImageIds=[...removedProductImages];
+    const result=await HVD_API.put(`/api/san-pham/${id}`,{
+      ...data,hinh_anh_them:newImageIds,hinh_anh_go:removedImageIds
+    });
+    if(result.canh_bao)imageWarnings.push(result.canh_bao);
+    productEditImages=productEditImages.filter(image=>!removedProductImages.has(image.id));
+    productEditImages.push(...pendingEditImages.filter(record=>record.uploaded).map(record=>record.uploaded));
+    pendingEditImages=[];removedProductImages.clear();renderEditImages();veAnhMoi();
+    savingProductEdit=false;document.querySelector("#editProduct").close();
     HVD_CHUNG.thongBao(imageWarnings[0]||"Đã lưu thay đổi sản phẩm",imageWarnings.length>0);
     await Promise.all([tai(),taiThongKe()]);
   }catch(error){
-    document.querySelector("#editProductError").textContent="Không thể hoàn tất cập nhật: "+error.message;
-    HVD_CHUNG.thongBao(error.message,true);
-  }finally{button.disabled=false}
+    const requestedNewIds=pendingEditImages.filter(record=>record.uploaded).map(record=>record.uploaded.id);
+    const requestedRemovedIds=[...removedProductImages];
+    let latest=null;
+    let verificationWarning="";
+    if(requestedNewIds.length||requestedRemovedIds.length){
+      try{latest=await HVD_API.get(`/api/san-pham/${id}`)}
+      catch(refreshError){verificationWarning="Không thể xác minh trạng thái ảnh sau lỗi kết nối: "+refreshError.message}
+    }
+    const latestIds=new Set((latest?.hinh_anh||[]).map(image=>Number(image.id)));
+    const imageChangesCommitted=Boolean(latest&&(requestedNewIds.length||requestedRemovedIds.length)&&
+      requestedNewIds.every(imageId=>latestIds.has(Number(imageId)))&&
+      requestedRemovedIds.every(imageId=>!latestIds.has(Number(imageId))));
+    if(imageChangesCommitted){
+      productEditImages=latest.hinh_anh||[];pendingEditImages=[];removedProductImages.clear();
+      renderEditImages();veAnhMoi();savingProductEdit=false;document.querySelector("#editProduct").close();
+      HVD_CHUNG.thongBao("Đã lưu thay đổi sản phẩm",false);
+      await Promise.all([tai(),taiThongKe()]);
+    }else{
+      document.querySelector("#editProductError").textContent="Không thể hoàn tất cập nhật: "+error.message;
+      HVD_CHUNG.thongBao(error.message,true);
+      const cleanupFailures=[];
+      for(const record of uploadedThisAttempt){
+        try{
+          await HVD_API.delete(`/api/hinh-anh/${record.uploaded.id}?anh_tam=1`);
+          record.uploaded=null;
+        }catch(cleanupError){
+          if(cleanupError.status===404)record.uploaded=null;
+          else if(cleanupError.status!==409)cleanupFailures.push(cleanupError.message);
+        }
+      }
+      if(verificationWarning)HVD_CHUNG.thongBao(verificationWarning,true);
+      if(cleanupFailures.length)HVD_CHUNG.thongBao("Không dọn được một số ảnh tạm: "+cleanupFailures.join("; "),true);
+    }
+  }finally{
+    savingProductEdit=false;
+    form.querySelectorAll("input,select,textarea,button").forEach(control=>{control.disabled=false});
+    kiemTraSoAnhMoi();
+  }
 };
 async function xoaSanPham(id){
   try{

@@ -2,8 +2,15 @@ import { json, loi, laySo } from "./tien-ich/phan-hoi.js";
 import { bamMatKhau, taoMuoi } from "./bao-mat/mat-khau.js";
 import { ngayVietNam, laNgayISO, khoangNgayTongQuan } from "./tien-ich/ngay-thang.js";
 import { chuanHoaDienThoai, chuanHoaTenTimKiem, trungTenKhach } from "./tien-ich/dien-thoai.js";
-import { loiSoLuongAnhSanPham } from "./tien-ich/anh-san-pham.js";
+import {
+  docNoiDungAnhGioiHan,
+  loiSoLuongAnhSanPham,
+  loaiAnhSanPhamTuBytes,
+  MAX_PRODUCT_IMAGE_BYTES,
+  MAX_PRODUCT_IMAGES
+} from "./tien-ich/anh-san-pham.js";
 import { loaiTongHopNhap } from "./tien-ich/loai-nhap.js";
+import { GIOI_HAN_MA_SAN_PHAM, taoMaSanPham, thongBaoHetMaSanPham } from "./tien-ich/ma-san-pham.js";
 
 function corsHeaders(request, env) {
   const origin = request.headers.get("Origin");
@@ -102,6 +109,15 @@ function taoMa(prefix) {
 
 function maSanPhamSql(total, index) {
   return `(SELECT 'SP'||printf('%05d',gia_tri-${total}+${index}) FROM bo_dem_ma WHERE khoa='san_pham')`;
+}
+
+const MAX_MA_SAN_PHAM_SQL = `COALESCE(MAX(CASE
+  WHEN substr(ma,1,2)='SP' AND length(substr(ma,3))>0 AND substr(ma,3) NOT GLOB '*[^0-9]*'
+  THEN CAST(substr(ma,3) AS INTEGER)
+  ELSE 0 END),0)`;
+
+function loiHetMaSanPham() {
+  return loi(`Đã dùng hết mã SP${GIOI_HAN_MA_SAN_PHAM}. Cần thống nhất cách mở rộng định dạng trước khi tiếp tục.`, 409);
 }
 
 async function handle(request, env) {
@@ -311,12 +327,18 @@ async function handle(request, env) {
   }
 
   if (path === "/api/san-pham/ma-moi" && method === "GET") {
+    const soLuong = url.searchParams.has("so_luong") ? Number(url.searchParams.get("so_luong")) : 1;
+    if (!Number.isSafeInteger(soLuong) || soLuong < 1 || soLuong > 100) {
+      return loi("Số lượng mã cần xem trước phải từ 1 đến 100.", 400);
+    }
     const [sequence, existing] = await Promise.all([
       env.DB.prepare("SELECT gia_tri FROM bo_dem_ma WHERE khoa='san_pham'").first(),
-      env.DB.prepare("SELECT COALESCE(MAX(CASE WHEN ma GLOB 'SP[0-9]*' THEN CAST(substr(ma,3) AS INTEGER) END),0) AS gia_tri FROM san_pham").first()
+      env.DB.prepare(`SELECT ${MAX_MA_SAN_PHAM_SQL} AS gia_tri FROM san_pham`).first()
     ]);
-    const next = Math.max(sequence?.gia_tri || 0, existing?.gia_tri || 0) + 1;
-    return json({ ma: `SP${String(next).padStart(5, "0")}` }, 200, headers);
+    const next = Math.max(Number(sequence?.gia_tri) || 0, Number(existing?.gia_tri) || 0) + 1;
+    if (next + soLuong - 1 > GIOI_HAN_MA_SAN_PHAM) return loiHetMaSanPham();
+    const danhSach = Array.from({ length: soLuong }, (_, index) => taoMaSanPham(next + index));
+    return json({ ma: danhSach[0], danh_sach: danhSach }, 200, headers);
   }
 
   if (path === "/api/san-pham") {
@@ -367,15 +389,23 @@ async function handle(request, env) {
       const b = await request.json();
       if (!String(b.ten || "").trim() || !["moi","cu"].includes(b.tinh_trang)) return loi("Tên hoặc tình trạng sản phẩm không hợp lệ.", 400);
       if (!["dang_ban","ngung_ban"].includes(b.trang_thai || "dang_ban")) return loi("Trạng thái sản phẩm không hợp lệ.", 400);
-      const ma = b.ma || taoMa("SP");
       try {
-        const created = await env.DB.prepare(
-          `INSERT INTO san_pham(ma,ten,danh_muc_id,thuong_hieu,tinh_trang,ton_kho,ton_toi_thieu,gia_nhap,gia_ban,bao_hanh_thang,thong_so,ngoai_hinh,ghi_chu,trang_thai)
-           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
-        ).bind(ma, b.ten.trim(), b.danh_muc_id || null, b.thuong_hieu || null, b.tinh_trang, 0, laySo(b.ton_toi_thieu),
-          0, laySo(b.gia_ban), laySo(b.bao_hanh_thang), b.thong_so || null, b.ngoai_hinh || null, b.ghi_chu || null, b.trang_thai || "dang_ban").run();
-        return json({ da_tao: true, id: created.meta.last_row_id, ma }, 201);
+        const results = await env.DB.batch([
+          env.DB.prepare(`UPDATE bo_dem_ma SET gia_tri=MAX(gia_tri,
+            (SELECT ${MAX_MA_SAN_PHAM_SQL} FROM san_pham))+1 WHERE khoa='san_pham'`),
+          env.DB.prepare(
+            `INSERT INTO san_pham(ma,ten,danh_muc_id,thuong_hieu,tinh_trang,ton_kho,ton_toi_thieu,gia_nhap,gia_ban,bao_hanh_thang,thong_so,ngoai_hinh,ghi_chu,trang_thai)
+             SELECT 'SP'||printf('%05d',gia_tri),?,?,?,?,0,?,0,?,?,?,?,?,'dang_ban'
+             FROM bo_dem_ma WHERE khoa='san_pham'`
+          ).bind(b.ten.trim(), b.danh_muc_id || null, b.thuong_hieu || null, b.tinh_trang, laySo(b.ton_toi_thieu),
+            laySo(b.gia_ban), laySo(b.bao_hanh_thang), b.thong_so || null, b.ngoai_hinh || null, b.ghi_chu || null)
+        ]);
+        const id = results[1]?.meta?.last_row_id;
+        const created = id ? await env.DB.prepare("SELECT id,ma FROM san_pham WHERE id=?").bind(id).first() : null;
+        if (!created) throw new Error("Không truy xuất được sản phẩm vừa tạo.");
+        return json({ da_tao: true, id: created.id, ma: created.ma }, 201);
       } catch (error) {
+        if (thongBaoHetMaSanPham(error)) return loiHetMaSanPham();
         if (String(error.message).includes("UNIQUE constraint failed")) return loi("Mã sản phẩm đã tồn tại.", 409);
         throw error;
       }
@@ -464,12 +494,100 @@ async function handle(request, env) {
       }
       const existing = await env.DB.prepare("SELECT id,trang_thai FROM san_pham WHERE id=?").bind(id).first();
       if (!existing) return loi("Không tìm thấy sản phẩm.", 404);
-      await env.DB.prepare(
+      const newImageIds = b.hinh_anh_them === undefined ? [] : b.hinh_anh_them;
+      const removedImageIds = b.hinh_anh_go === undefined ? [] : b.hinh_anh_go;
+      if (!Array.isArray(newImageIds) || !Array.isArray(removedImageIds) ||
+          newImageIds.length > MAX_PRODUCT_IMAGES || removedImageIds.length > MAX_PRODUCT_IMAGES ||
+          [...newImageIds, ...removedImageIds].some(imageId => !Number.isSafeInteger(imageId) || imageId < 1) ||
+          new Set(newImageIds).size !== newImageIds.length || new Set(removedImageIds).size !== removedImageIds.length) {
+        return loi("Danh sách ảnh sản phẩm không hợp lệ.", 400);
+      }
+      const currentImages = await env.DB.prepare(
+        "SELECT id,object_key FROM hinh_anh WHERE san_pham_id=? ORDER BY id"
+      ).bind(id).all();
+      const currentImageRows = currentImages.results || [];
+      const currentImageById = new Map(currentImageRows.map(image => [Number(image.id), image]));
+      if (removedImageIds.some(imageId => !currentImageById.has(imageId))) {
+        return loi("Ảnh cần gỡ không thuộc sản phẩm này.", 409);
+      }
+      const newImages = newImageIds.length
+        ? await env.DB.prepare(
+          `SELECT id,object_key,loai,noi_luu,kich_thuoc,san_pham_id,bao_hanh_id
+           FROM hinh_anh WHERE id IN (${newImageIds.map(() => "?").join(",")})`
+        ).bind(...newImageIds).all()
+        : { results: [] };
+      const newImageRows = newImages.results || [];
+      if (newImageRows.length !== newImageIds.length || newImageRows.some(image =>
+        image.san_pham_id != null || image.bao_hanh_id != null || image.loai !== "san-pham" ||
+        image.noi_luu !== "r2" || !String(image.object_key || "").startsWith("san-pham/") ||
+        !String(image.object_key || "").endsWith(".webp") || Number(image.kich_thuoc) < 1 ||
+        Number(image.kich_thuoc) > MAX_PRODUCT_IMAGE_BYTES)) {
+        return loi("Chỉ có thể gắn ảnh WebP tạm hợp lệ vào sản phẩm.", 409);
+      }
+      for (const image of newImageRows) {
+        const object = await env.IMAGES.head(image.object_key);
+        if (!object || object.httpMetadata?.contentType !== "image/webp" ||
+            Number(object.size) !== Number(image.kich_thuoc) || Number(object.size) > MAX_PRODUCT_IMAGE_BYTES) {
+          return loi("Ảnh WebP tạm không còn hợp lệ trong R2.", 409);
+        }
+      }
+      const finalImageCount = currentImageRows.length - removedImageIds.length + newImageIds.length;
+      if (finalImageCount > MAX_PRODUCT_IMAGES) return loi("Sản phẩm không được có quá 5 ảnh.", 400);
+      const updateProduct = env.DB.prepare(
         `UPDATE san_pham SET ten=?,danh_muc_id=?,thuong_hieu=?,tinh_trang=?,gia_ban=?,
          bao_hanh_thang=?,thong_so=?,ngoai_hinh=?,ghi_chu=?,trang_thai=?,ngay_cap_nhat=datetime('now') WHERE id=?`
       ).bind(ten, b.danh_muc_id || null, b.thuong_hieu || null, b.tinh_trang, giaBan, baoHanh, b.thong_so || null,
-        b.ngoai_hinh || null, b.ghi_chu || null, b.trang_thai || existing.trang_thai, id).run();
-      return json({ da_cap_nhat: true });
+        b.ngoai_hinh || null, b.ghi_chu || null, b.trang_thai || existing.trang_thai, id);
+      if (!newImageIds.length && !removedImageIds.length) {
+        await updateProduct.run();
+        return json({ da_cap_nhat: true });
+      }
+      const statements = [updateProduct];
+      let attachIndex = -1;
+      if (newImageIds.length) {
+        attachIndex = statements.length;
+        const ids = newImageIds.map(() => "?").join(",");
+        statements.push(env.DB.prepare(
+          `UPDATE hinh_anh SET san_pham_id=?
+           WHERE id IN (${ids}) AND san_pham_id IS NULL AND bao_hanh_id IS NULL AND loai='san-pham'
+             AND (SELECT COUNT(*) FROM hinh_anh WHERE id IN (${ids})
+               AND san_pham_id IS NULL AND bao_hanh_id IS NULL AND loai='san-pham')=?
+             AND (SELECT COUNT(*) FROM hinh_anh WHERE san_pham_id=?)-?+?<=?`
+        ).bind(id, ...newImageIds, ...newImageIds, newImageIds.length, id,
+          removedImageIds.length, newImageIds.length, MAX_PRODUCT_IMAGES));
+      }
+      let removeIndex = -1;
+      if (removedImageIds.length) {
+        removeIndex = statements.length;
+        const ids = removedImageIds.map(() => "?").join(",");
+        const addedCondition = newImageIds.length
+          ? `(SELECT COUNT(*) FROM hinh_anh WHERE id IN (${newImageIds.map(() => "?").join(",")}) AND san_pham_id=?)=?`
+          : "?=0";
+        const addedConditionValues = newImageIds.length
+          ? [...newImageIds, id, newImageIds.length]
+          : [0];
+        statements.push(env.DB.prepare(
+          `DELETE FROM hinh_anh WHERE id IN (${ids}) AND san_pham_id=? AND ${addedCondition}`
+        ).bind(...removedImageIds, id, ...addedConditionValues));
+      }
+      const results = await env.DB.batch(statements);
+      if ((attachIndex >= 0 && Number(results[attachIndex]?.meta?.changes) !== newImageIds.length) ||
+          (removeIndex >= 0 && Number(results[removeIndex]?.meta?.changes) !== removedImageIds.length)) {
+        return loi("Ảnh sản phẩm đã thay đổi đồng thời; hãy tải lại sản phẩm rồi thử lại.", 409);
+      }
+      const warnings = [];
+      const removedObjectKeys = new Set(removedImageIds.map(imageId => currentImageById.get(imageId).object_key));
+      for (const objectKey of removedObjectKeys) {
+        const stillReferenced = await env.DB.prepare("SELECT id FROM hinh_anh WHERE object_key=? LIMIT 1").bind(objectKey).first();
+        if (stillReferenced) continue;
+        try {
+          await env.IMAGES.delete(objectKey);
+        } catch (error) {
+          console.error("Không thể dọn ảnh R2 sau khi cập nhật sản phẩm.", error);
+          warnings.push("Đã cập nhật sản phẩm nhưng chưa thể dọn một ảnh cũ khỏi R2.");
+        }
+      }
+      return json({ da_cap_nhat: true, canh_bao: warnings[0] || null });
     }
     if (parts.length === 5 && parts[3] === "ca-the" && method === "PUT") {
       const b = await request.json();
@@ -760,6 +878,9 @@ async function handle(request, env) {
             danhMucId,tinhTrang,chuanHoaTenTimKiem(ten),
             chuanHoaTenTimKiem(thuongHieu),chuanHoaTenTimKiem(thongSo)
           ]);
+          if (x.ma_du_kien != null && !/^SP\d{5}$/.test(String(x.ma_du_kien))) {
+            return loi("Mã sản phẩm dự kiến không hợp lệ.", 400);
+          }
           if (danhTinhSanPhamMoi.has(danhTinh)) {
             return loi("Sản phẩm mới này đã có trong phiếu; hãy tăng số lượng ở dòng hiện có.", 400);
           }
@@ -804,7 +925,7 @@ async function handle(request, env) {
               ).bind(key).first();
               if (!image) return loi("Ảnh sản phẩm đã dùng hoặc không tồn tại; hãy tải ảnh lên lại.", 409);
             }
-            sanPhamMoi.set(khoaSanPham,{san_pham:sp,anhKeys});
+            sanPhamMoi.set(khoaSanPham,{san_pham:sp,anhKeys,ma_du_kien:x.ma_du_kien || null});
           } else {
             sp = sanPhamMoi.get(khoaSanPham).san_pham;
           }
@@ -837,7 +958,7 @@ async function handle(request, env) {
       if (newProducts.length) {
         statements.push(env.DB.prepare(
           `UPDATE bo_dem_ma SET gia_tri=MAX(gia_tri,
-            (SELECT COALESCE(MAX(CASE WHEN ma GLOB 'SP[0-9]*' THEN CAST(substr(ma,3) AS INTEGER) END),0) FROM san_pham)
+            (SELECT ${MAX_MA_SAN_PHAM_SQL} FROM san_pham)
           )+? WHERE khoa='san_pham'`
         ).bind(newProducts.length));
       }
@@ -922,12 +1043,17 @@ async function handle(request, env) {
           if (!product) throw new Error("Không truy xuất được sản phẩm vừa tạo.");
           return product;
         }));
-        return json({ da_tao: true, ma, tong, san_pham_moi: createdProducts }, 201);
+        const sanPhamMoiDaCap = createdProducts.map((product, index) => {
+          const maDuKien = newProducts[index][1].ma_du_kien;
+          return { ...product, ma_du_kien: maDuKien, ma_da_cap_nhat: Boolean(maDuKien && maDuKien !== product.ma) };
+        });
+        return json({ da_tao: true, ma, tong, san_pham_moi: sanPhamMoiDaCap }, 201);
       } catch (error) {
         if (khoa) {
           const daCo = await env.DB.prepare("SELECT ma FROM phieu_nhap WHERE khoa_yeu_cau=?").bind(khoa).first();
           if (daCo) return json({ da_tao: true, da_ton_tai: true, ma: daCo.ma });
         }
+        if (thongBaoHetMaSanPham(error)) return loiHetMaSanPham();
         if (String(error.message).includes("UNIQUE constraint failed")) return loi("Mã sản phẩm hoặc sê-ri đã được sử dụng.", 409);
         throw error;
       }
@@ -1495,41 +1621,89 @@ async function handle(request, env) {
   }
 
   if (path === "/api/hinh-anh" && method === "POST") {
-    const contentType = request.headers.get("Content-Type") || "";
-    if (!["image/jpeg","image/png","image/webp"].includes(contentType)) return loi("Chỉ cho phép JPEG, PNG hoặc WebP.", 415);
-    const bytes = await request.arrayBuffer();
-    if (bytes.byteLength > 5 * 1024 * 1024) return loi("Ảnh vượt quá 5 MB.", 413);
-    const data = new Uint8Array(bytes);
-    const hopLe = contentType === "image/jpeg"
-      ? data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff
-      : contentType === "image/png"
-        ? data.length >= 8 && data[0] === 0x89 && data[1] === 0x50 && data[2] === 0x4e && data[3] === 0x47
-        : data.length >= 12 && String.fromCharCode(...data.slice(0,4)) === "RIFF" && String.fromCharCode(...data.slice(8,12)) === "WEBP";
-    if (!hopLe) return loi("Nội dung ảnh không đúng định dạng khai báo.", 415);
     const prefix = url.searchParams.get("loai") === "bao-hanh" ? "bao-hanh" :
       url.searchParams.get("loai") === "nhap-hang" ? "nhap-hang" : "san-pham";
-    const ext = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
+    const productImage = prefix !== "bao-hanh";
+    const contentType = request.headers.get("Content-Type") || "";
+    const warrantyMaxImageBytes = env.MAX_IMAGE_BYTES === undefined ? 5 * 1024 * 1024 : Number(env.MAX_IMAGE_BYTES);
+    if (!productImage && (!Number.isSafeInteger(warrantyMaxImageBytes) || warrantyMaxImageBytes < 1)) {
+      return loi("Cấu hình giới hạn dung lượng ảnh không hợp lệ.", 500);
+    }
+    const maxImageBytes = productImage ? MAX_PRODUCT_IMAGE_BYTES : warrantyMaxImageBytes;
+    if (productImage ? contentType !== "image/webp" :
+      !["image/jpeg","image/png","image/webp"].includes(contentType)) {
+      return loi(productImage ? "Ảnh sản phẩm phải được tải lên dưới định dạng WebP." :
+        "Chỉ cho phép JPEG, PNG hoặc WebP.", 415);
+    }
+    const contentLength = request.headers.get("Content-Length");
+    if (contentLength !== null && (!/^\d+$/.test(contentLength) || !Number.isSafeInteger(Number(contentLength)))) {
+      return loi("Kích thước ảnh khai báo không hợp lệ.", 400);
+    }
+    if (contentLength !== null && Number(contentLength) > maxImageBytes) {
+      return loi("Ảnh vượt quá giới hạn dung lượng.", 413);
+    }
+    const data = await docNoiDungAnhGioiHan(request, maxImageBytes);
+    if (!data) return loi("Ảnh vượt quá giới hạn dung lượng.", 413);
+    if (data.byteLength === 0) return loi("Ảnh rỗng.", 413);
+    const actualContentType = loaiAnhSanPhamTuBytes(data);
+    if (actualContentType !== contentType) return loi("Nội dung ảnh không đúng định dạng khai báo.", 415);
+    const ext = actualContentType === "image/png" ? "png" : actualContentType === "image/webp" ? "webp" : "jpg";
     const key = `${prefix}/${crypto.randomUUID()}.${ext}`;
-    await env.IMAGES.put(key, bytes, { httpMetadata: { contentType } });
-    const sanPhamId = url.searchParams.get("san_pham_id");
-    const baoHanhId = url.searchParams.get("bao_hanh_id");
-    let savedImage;
-    try {
-      if (sanPhamId && !await env.DB.prepare("SELECT id FROM san_pham WHERE id=?").bind(Number(sanPhamId)).first()) {
-        await env.IMAGES.delete(key);
+    const sanPhamIdRaw = url.searchParams.get("san_pham_id");
+    const baoHanhIdRaw = url.searchParams.get("bao_hanh_id");
+    const sanPhamId = sanPhamIdRaw === null ? null : Number(sanPhamIdRaw);
+    const baoHanhId = baoHanhIdRaw === null ? null : Number(baoHanhIdRaw);
+    if ((sanPhamId !== null && (!Number.isSafeInteger(sanPhamId) || sanPhamId < 1)) ||
+        (baoHanhId !== null && (!Number.isSafeInteger(baoHanhId) || baoHanhId < 1)) ||
+        (sanPhamId !== null && baoHanhId !== null)) {
+      return loi("Thông tin liên kết ảnh không hợp lệ.", 400);
+    }
+    if (sanPhamId !== null) {
+      if (!productImage) return loi("Ảnh bảo hành không thể gắn trực tiếp vào sản phẩm.", 400);
+      if (!await env.DB.prepare("SELECT id FROM san_pham WHERE id=?").bind(sanPhamId).first()) {
         return loi("Không tìm thấy sản phẩm để gắn ảnh.", 404);
       }
-      if (baoHanhId && !await env.DB.prepare("SELECT id FROM bao_hanh WHERE id=?").bind(Number(baoHanhId)).first()) {
-        await env.IMAGES.delete(key);
-        return loi("Không tìm thấy phiếu bảo hành để gắn ảnh.", 404);
+      const currentImages = await env.DB.prepare("SELECT COUNT(*) AS so_luong FROM hinh_anh WHERE san_pham_id=?")
+        .bind(sanPhamId).first();
+      if (Number(currentImages?.so_luong) >= MAX_PRODUCT_IMAGES) return loi("Sản phẩm không được có quá 5 ảnh.", 409);
+    }
+    if (baoHanhId !== null && !await env.DB.prepare("SELECT id FROM bao_hanh WHERE id=?").bind(baoHanhId).first()) {
+      return loi("Không tìm thấy phiếu bảo hành để gắn ảnh.", 404);
+    }
+    await env.IMAGES.put(key, data, { httpMetadata: { contentType: actualContentType } });
+    let savedImage;
+    let r2CleanupAttempted = false;
+    try {
+      if (sanPhamId !== null) {
+        savedImage = await env.DB.prepare(
+          `INSERT INTO hinh_anh(san_pham_id,bao_hanh_id,object_key,loai,noi_luu,kich_thuoc)
+           SELECT ?,NULL,?,?,?,? WHERE (SELECT COUNT(*) FROM hinh_anh WHERE san_pham_id=?)<?`
+        ).bind(sanPhamId, key, prefix, "r2", data.byteLength, sanPhamId, MAX_PRODUCT_IMAGES).run();
+        if (Number(savedImage.meta?.changes) !== 1) {
+          r2CleanupAttempted = true;
+          try{await env.IMAGES.delete(key)}
+          catch(cleanupError){
+            console.error("Không thể dọn ảnh R2 sau khi vượt giới hạn ảnh sản phẩm.", cleanupError);
+            throw new Error("Sản phẩm đã đủ 5 ảnh và không thể dọn tệp vừa tải lên khỏi R2.");
+          }
+          return loi("Sản phẩm không được có quá 5 ảnh.", 409);
+        }
+      } else {
+        savedImage = await env.DB.prepare("INSERT INTO hinh_anh(san_pham_id,bao_hanh_id,object_key,loai,noi_luu,kich_thuoc) VALUES(?,?,?,?,?,?)")
+          .bind(null, baoHanhId, key, prefix, "r2", data.byteLength).run();
       }
-      savedImage = await env.DB.prepare("INSERT INTO hinh_anh(san_pham_id,bao_hanh_id,object_key,loai,noi_luu,kich_thuoc) VALUES(?,?,?,?,?,?)")
-        .bind(sanPhamId ? Number(sanPhamId) : null, baoHanhId ? Number(baoHanhId) : null, key, prefix, "r2", bytes.byteLength).run();
     } catch (error) {
-      await env.IMAGES.delete(key);
+      if (!r2CleanupAttempted) {
+        r2CleanupAttempted = true;
+        try{await env.IMAGES.delete(key)}
+        catch(cleanupError){
+          console.error("Không thể dọn ảnh R2 sau khi lưu metadata thất bại.", cleanupError);
+          throw new Error("Không thể lưu metadata ảnh và không thể dọn tệp vừa tải lên khỏi R2.");
+        }
+      }
       throw error;
     }
-    return json({ id:savedImage.meta.last_row_id, object_key: key, url: `/api/hinh-anh/${encodeURIComponent(key)}` }, 201);
+    return json({ id:savedImage.meta.last_row_id, object_key: key, url: `/api/hinh-anh/${encodeURIComponent(key)}`, kich_thuoc: data.byteLength, mime_type: actualContentType }, 201);
   }
 
   if (path.startsWith("/api/hinh-anh/") && method === "GET") {

@@ -72,3 +72,18 @@
 - Migration 0008 áp dụng thành công trên D1 production; truy vấn xác nhận cột `loai_tong_hop` tồn tại và không còn migration chờ.
 - Commit `b3c398a` đã push lên `main` trước khi triển khai. Worker production deploy version `2367337c-2824-4554-a49e-39e28a882b0d`; Pages Production deployment `3cd7563f-bb28-4403-b728-0981fa3a98cc` từ commit `b3c398a`.
 - Worker `/api/health`, Pages `/`, `/nhap-hang` và Pages `/api/health` đều trả HTTP 200. Không tạo giao dịch hoặc dữ liệu kiểm thử trên D1/R2 production.
+
+## Báo giá PDF và logo HVDComputer (kiểm thử Preview 2026-12-03)
+
+- Preview `feature-product-intake-optim.hdvcomputer.pages.dev`: cả 8 trang ứng dụng đều tải logo chung thành công, có `alt="HVDComputer"`; ảnh gốc 1254×1254 px, hiển thị trong sidebar ở kích thước 40×40 px. Đã kiểm tra sidebar mở/thu gọn, Light/Dark và ngăn điều hướng mobile.
+- Báo giá nháp dùng sản phẩm Preview `SP00001` (Hàng mới, bảo hành 0 tháng), số lượng 2, đơn giá 30.000 đ; phí lắp ráp 1.000 đ, vận chuyển 2.000 đ, giảm giá 500 đ. Giao diện tính đúng tổng linh kiện 60.000 đ và thanh toán 62.500 đ; ảnh sản phẩm và logo tải thành công.
+- Luồng PDF trên trình duyệt tạo blob `application/pdf` hợp lệ (`%PDF-1.3`), 1 trang, có ánh xạ Unicode nhúng và tên file `Bao-gia-HVDComputer-20261203-155026.pdf`. Một phép thử bố cục với 36 dòng QA tạm thời tạo PDF hợp lệ 3 trang; không có URL ảnh sản phẩm cũng tạo được PDF nhờ ô thay thế. Dữ liệu QA không được lưu.
+- Bộ tự động hóa trình duyệt không phát sự kiện download kể cả với nút thử nghiệm tải đồng bộ; do đó không thể xác nhận tệp đã được ghi vào thư mục tải xuống bằng công cụ này. Chưa kiểm tra trực quan từng trang PDF nhiều trang hoặc in thực tế trên giấy A4.
+- Reload trang báo giá không tái hiện HTTP 409 đã thấy ở phiên kiểm tra trước. Không lưu báo giá, không tạo/sửa dữ liệu D1 hoặc R2 production.
+
+## Triển khai Production PDF báo giá và logo (2026-12-03)
+
+- Chủ dự án đã duyệt triển khai Production.
+- Pages Production deployment `7988e7e1-f09c-4c69-be10-84a509917499`, source commit `40db4a6`, môi trường Production, nhánh Pages `main`: https://hdvcomputer.pages.dev.
+- Chỉ triển khai frontend Pages; không thay đổi Worker, không chạy migration và không ghi dữ liệu D1/R2.
+- `npm test`: đạt 19/19. Pages `/`, `/bao-gia`, `/api/health`, Worker `/api/health`, logo PNG, PDFMake, VFS fonts và helper PDF đều trả HTTP 200; các tài nguyên tĩnh trả đúng MIME type.

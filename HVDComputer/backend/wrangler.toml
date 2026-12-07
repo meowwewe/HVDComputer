@@ -14,3 +14,20 @@ bucket_name = "hvdcomputer-images"
 [vars]
 COOKIE_NAME = "hvd_session"
 CORS_ORIGINS = "https://hdvcomputer.pages.dev,http://localhost:8080,http://127.0.0.1:8080"
+
+[env.preview]
+name = "hvdcomputer-api-preview"
+
+[env.preview.vars]
+COOKIE_NAME = "hvd_session"
+CORS_ORIGINS = "https://fix-production-regression-parity.hdvcomputer.pages.dev,http://localhost:8080,http://127.0.0.1:8080"
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "hvdcomputer-preview-db"
+database_id = "cbb856d2-dad8-4f58-b64f-ca2d4d6b0960"
+migrations_dir = "migrations"
+
+[[env.preview.r2_buckets]]
+binding = "IMAGES"
+bucket_name = "hvdcomputer-preview-images"
