@@ -1,0 +1,532 @@
+# HVDCOMPUTER – CHUẨN HÓA QUY TRÌNH PHÁT TRIỂN, SKILL VÀ TEMPLATE TÁI SỬ DỤNG
+
+## 1. Bối cảnh và mục tiêu
+
+Dự án HVDComputer hiện đã hoàn thiện khoảng 80% theo đánh giá của chủ dự án và có khả năng đưa vào sử dụng thực tế.
+
+Tôi muốn tổng hợp toàn bộ kinh nghiệm, quy trình, kiến trúc, phương pháp làm việc, SKILL, template và các bài học trong quá trình phát triển HVDComputer thành một bộ tài liệu Markdown (.md) hoàn chỉnh.
+
+Mục tiêu lâu dài là sử dụng bộ tài liệu này làm quy trình chuẩn để phát triển các dự án và website mới.
+
+Khi bắt đầu một dự án mới, tôi chỉ cần cung cấp:
+
+- Tên dự án.
+- Mục tiêu dự án.
+- Yêu cầu nghiệp vụ.
+- Danh sách chức năng.
+- Template giao diện hoặc hình ảnh tham khảo.
+- Yêu cầu đặc thù của dự án.
+
+Agent phải có khả năng dựa vào bộ quy trình và SKILL đã chuẩn hóa để phân tích, lập kế hoạch, xây dựng, kiểm thử và triển khai website có thể đưa vào sử dụng thực tế.
+
+## 2. Nghiên cứu lại toàn bộ dự án hiện tại
+
+Trước khi viết tài liệu, hãy kiểm tra và phân tích:
+
+- Toàn bộ mã nguồn HVDComputer.
+- Cấu trúc thư mục Frontend và Backend.
+- Lịch sử Git commit.
+- Các branch đã sử dụng.
+- Các file Markdown hiện có.
+- Các file cấu hình.
+- Các yêu cầu đã được ghi nhận trong quá trình phát triển.
+- Các SKILL đã thực sự sử dụng.
+- Các công cụ và thư viện đã sử dụng.
+- Các template giao diện.
+- Cấu trúc cơ sở dữ liệu D1.
+- Hệ thống API Cloudflare Workers.
+- Hệ thống lưu trữ hình ảnh R2.
+- Quy trình triển khai Cloudflare Pages.
+- Các lỗi đã gặp và phương pháp khắc phục.
+- Các chức năng đã hoàn thành và chưa hoàn thành.
+
+Không chỉ viết tài liệu lý thuyết chung chung. Nội dung phải được đúc kết từ quá trình phát triển thực tế của HVDComputer.
+
+Nếu không truy cập được lịch sử, SKILL hoặc tài liệu nào, phải ghi rõ phần chưa xác minh được. Không tự tạo thông tin rồi coi đó là kinh nghiệm thực tế.
+
+## 3. Xây dựng quy trình phát triển website chuẩn
+
+Tạo file `docs/MASTER_WORKFLOW.md`.
+
+Chuẩn hóa toàn bộ quy trình thành các giai đoạn:
+
+### Giai đoạn 1 – Tiếp nhận yêu cầu
+
+- Xác định mục tiêu dự án.
+- Xác định đối tượng sử dụng.
+- Phân tích nghiệp vụ.
+- Xác định Input, Output.
+- Xác định phạm vi dự án.
+- Xác định các chức năng chính.
+- Xác định tiêu chí nghiệm thu.
+
+### Giai đoạn 2 – Phân tích và lập kế hoạch
+
+- Phân tích yêu cầu chức năng.
+- Phân tích yêu cầu phi chức năng.
+- Xây dựng danh sách Module.
+- Xây dựng User Story.
+- Xác định thứ tự ưu tiên.
+- Chia nhỏ nhiệm vụ.
+- Xây dựng kế hoạch thực hiện.
+
+### Giai đoạn 3 – Thiết kế hệ thống
+
+- Lựa chọn công nghệ phù hợp.
+- Thiết kế kiến trúc hệ thống.
+- Thiết kế Frontend và Backend.
+- Thiết kế Database.
+- Thiết kế API.
+- Thiết kế xác thực và phân quyền.
+- Thiết kế lưu trữ hình ảnh và file.
+- Thiết kế phương án triển khai.
+
+### Giai đoạn 4 – Thiết kế UI/UX
+
+- Phân tích template giao diện được cung cấp.
+- Xây dựng Design System.
+- Xác định màu sắc, font chữ và khoảng cách.
+- Thiết kế Sidebar và Header.
+- Thiết kế Dashboard.
+- Thiết kế biểu mẫu và bảng dữ liệu.
+- Thiết kế biểu đồ.
+- Thiết kế Responsive.
+- Thiết kế Light Mode và Dark Mode nếu cần.
+- Xây dựng các thành phần giao diện dùng chung.
+
+### Giai đoạn 5 – Khởi tạo dự án
+
+- Khởi tạo Git repository.
+- Thiết lập cấu trúc thư mục.
+- Thiết lập môi trường phát triển.
+- Thiết lập biến môi trường.
+- Thiết lập Database.
+- Thiết lập Backend.
+- Thiết lập Frontend.
+- Thiết lập môi trường Development, Preview và Production.
+
+### Giai đoạn 6 – Phát triển chức năng
+
+- Phát triển theo từng Module.
+- Xây dựng API.
+- Kết nối Frontend với Backend.
+- Kiểm tra và xác thực dữ liệu.
+- Xử lý lỗi.
+- Kiểm thử từng chức năng.
+- Commit sau khi hoàn thành từng nhóm công việc.
+- Cập nhật tài liệu và tiến độ.
+
+### Giai đoạn 7 – Tối ưu hệ thống
+
+- Tối ưu Performance.
+- Tối ưu UI/UX.
+- Tối ưu Database.
+- Tối ưu API.
+- Tối ưu hình ảnh.
+- Tối ưu Cache.
+- Tối ưu bảo mật.
+- Loại bỏ mã nguồn dư thừa.
+
+### Giai đoạn 8 – Kiểm thử
+
+- Functional Testing.
+- Integration Testing.
+- Regression Testing.
+- API Testing.
+- Responsive Testing.
+- Security Testing.
+- Performance Testing.
+- User Acceptance Testing.
+
+### Giai đoạn 9 – Triển khai
+
+- Kiểm tra mã nguồn mới nhất.
+- Commit và push GitHub.
+- Triển khai Preview.
+- Kiểm tra Preview.
+- Nghiệm thu.
+- Triển khai Production.
+- Kiểm tra lại Production.
+- Xây dựng phương án Rollback.
+
+### Giai đoạn 10 – Bảo trì và phát triển
+
+- Theo dõi lỗi hệ thống.
+- Theo dõi hiệu năng.
+- Sao lưu dữ liệu.
+- Quản lý phiên bản.
+- Tiếp nhận yêu cầu thay đổi.
+- Kiểm thử hồi quy.
+- Cập nhật tài liệu.
+- Phát triển tính năng mới.
+
+Mỗi giai đoạn phải có:
+
+- Mục tiêu.
+- Đầu vào.
+- Đầu ra.
+- Các bước thực hiện.
+- Công cụ sử dụng.
+- SKILL liên quan.
+- Checklist.
+- Tiêu chí hoàn thành.
+- Điều kiện chuyển sang giai đoạn tiếp theo.
+- Các lỗi thường gặp và cách phòng tránh.
+
+## 4. Xây dựng bộ tài liệu kỹ thuật
+
+Tạo hoặc cập nhật các file sau:
+
+### `docs/PROJECT_ARCHITECTURE.md`
+
+- Kiến trúc hệ thống.
+- Sơ đồ Frontend, Backend, Database và Storage.
+- Luồng dữ liệu.
+- Cấu trúc thư mục.
+- Vai trò từng thành phần.
+- Công nghệ đã sử dụng.
+- Lý do lựa chọn công nghệ.
+- Khả năng mở rộng.
+- Phương án thay thế công nghệ cho dự án khác.
+
+### `docs/DEVELOPMENT_GUIDE.md`
+
+- Quy chuẩn lập trình.
+- Quy tắc đặt tên.
+- Quy tắc tổ chức mã nguồn.
+- Quy tắc xây dựng API.
+- Quy tắc xử lý lỗi.
+- Quy tắc quản lý biến môi trường.
+- Quy tắc tái sử dụng Component.
+- Quy tắc quản lý Git.
+
+### `docs/UI_UX_GUIDELINES.md`
+
+- Design System.
+- Màu sắc.
+- Typography.
+- Spacing.
+- Sidebar.
+- Header.
+- Card.
+- Button.
+- Input.
+- Table.
+- Modal.
+- Toast.
+- Skeleton Loading.
+- Empty State.
+- Biểu đồ.
+- Responsive.
+- Dark Mode.
+- Accessibility.
+
+Phân biệt rõ quy chuẩn giao diện có thể tái sử dụng và nhận diện thương hiệu riêng của HVDComputer.
+
+### `docs/DATABASE_GUIDE.md`
+
+- Phân tích dữ liệu.
+- Thiết kế ERD.
+- Primary Key và Foreign Key.
+- Index.
+- Unique Constraint.
+- Migration.
+- Transaction.
+- Toàn vẹn dữ liệu.
+- Bảo toàn lịch sử giao dịch.
+- Backup và Restore.
+- Tối ưu truy vấn.
+- Các lưu ý riêng khi sử dụng Cloudflare D1.
+
+### `docs/SECURITY_GUIDE.md`
+
+- Authentication.
+- Authorization.
+- Session và Token.
+- CORS.
+- SQL Injection.
+- XSS.
+- CSRF.
+- Rate Limiting.
+- Security Headers.
+- Bảo mật file upload.
+- Bảo vệ thông tin khách hàng.
+- Quản lý Secret.
+- Nhật ký hệ thống.
+
+### `docs/DEPLOYMENT_GUIDE.md`
+
+- Quy trình GitHub.
+- Quy trình quản lý Branch.
+- Commit và Push.
+- Cloudflare Pages.
+- Cloudflare Workers.
+- Cloudflare D1.
+- Cloudflare R2.
+- Preview Deployment.
+- Production Deployment.
+- Biến môi trường.
+- Database Migration.
+- Rollback.
+- Kiểm tra sau triển khai.
+
+### `docs/TEST_CHECKLIST.md`
+
+Xây dựng checklist kiểm thử có thể tái sử dụng cho mọi website, bao gồm:
+
+- Chức năng.
+- Giao diện.
+- Trải nghiệm người dùng.
+- API.
+- Database.
+- Bảo mật.
+- Hiệu năng.
+- Responsive.
+- Regression.
+- Deployment.
+- Nghiệm thu.
+
+### `docs/LESSONS_LEARNED.md`
+
+Tổng hợp các lỗi thực tế đã gặp trong quá trình xây dựng HVDComputer.
+
+Mỗi lỗi cần trình bày:
+
+- Mô tả vấn đề.
+- Biểu hiện.
+- Nguyên nhân đã xác minh.
+- Phương pháp khắc phục.
+- Kết quả.
+- Cách phòng tránh trong dự án mới.
+
+Đặc biệt rà soát các vấn đề:
+
+- Chức năng đã sửa bị mất sau khi deploy.
+- Sai phiên bản giữa GitHub và Cloudflare.
+- Trùng mã sản phẩm.
+- Trùng sê-ri.
+- Lỗi kiểm tra sản phẩm trùng.
+- Lỗi upload hình ảnh.
+- Dung lượng ảnh lớn.
+- Sai lệch tồn kho.
+- Xóa sản phẩm ảnh hưởng lịch sử giao dịch.
+- Lỗi giao diện và khoảng trắng dư thừa.
+- Lỗi hiển thị dữ liệu.
+- Lỗi xuất PDF.
+
+Phân biệt lỗi đã xác minh với lỗi mới chỉ được nghi ngờ hoặc chưa kiểm tra.
+
+## 5. Tổng hợp và chuẩn hóa toàn bộ SKILL
+
+Tạo file `docs/SKILLS.md`.
+
+Kiểm tra toàn bộ SKILL mà Agent thực sự đã sử dụng hoặc có bằng chứng được sử dụng trong quá trình phát triển HVDComputer.
+
+Đối với mỗi SKILL, ghi rõ:
+
+- Tên SKILL.
+- Phiên bản nếu xác định được.
+- Nguồn SKILL.
+- Đường dẫn SKILL.
+- Mục đích sử dụng.
+- Khi nào cần gọi SKILL.
+- Cú pháp hoặc cách kích hoạt.
+- Đầu vào.
+- Đầu ra.
+- Công cụ phụ thuộc.
+- Quy trình sử dụng.
+- Ví dụ áp dụng thực tế.
+- Các lưu ý.
+- Khả năng tái sử dụng.
+- Giới hạn của SKILL.
+
+Rà soát các nhóm năng lực:
+
+- Phân tích yêu cầu.
+- Lập kế hoạch dự án.
+- Thiết kế kiến trúc.
+- Thiết kế UI/UX.
+- Frontend Development.
+- Backend Development.
+- Database Design.
+- API Development.
+- Cloudflare Development.
+- Git và GitHub.
+- Debugging.
+- Testing.
+- Performance Optimization.
+- Security.
+- Deployment.
+- Documentation.
+- PDF Generation.
+
+Đây là danh sách nhóm năng lực cần rà soát, không được mặc định tất cả đều là SKILL đã sử dụng.
+
+Nếu SKILL có nội dung được phép lưu trữ và tái sử dụng, chuẩn hóa thành cấu trúc:
+
+`skills/<ten-skill>/SKILL.md`
+
+Mỗi SKILL phải có hướng dẫn rõ ràng để Agent có thể sử dụng trong dự án mới.
+
+Không sao chép SKILL nội bộ, nội dung bị giới hạn quyền sử dụng, thông tin xác thực hoặc hướng dẫn hệ thống không được phép công khai.
+
+Nếu thiếu SKILL cần thiết, có thể đề xuất SKILL mới nhưng phải đánh dấu là SKILL đề xuất, không phải SKILL đã sử dụng.
+
+## 6. Xây dựng bộ template tái sử dụng
+
+Tạo thư mục `templates/` gồm:
+
+- `PROJECT_REQUIREMENTS.md`: Mẫu yêu cầu dự án.
+- `PROJECT_PLAN.md`: Mẫu kế hoạch phát triển.
+- `UI_TEMPLATE.md`: Mẫu yêu cầu thiết kế giao diện.
+- `DATABASE_TEMPLATE.md`: Mẫu thiết kế Database.
+- `API_TEMPLATE.md`: Mẫu tài liệu API.
+- `AGENT_PROMPT_TEMPLATE.md`: Mẫu câu lệnh khởi tạo dự án.
+- `DEPLOYMENT_CHECKLIST.md`: Mẫu kiểm tra triển khai.
+
+Các template phải sử dụng biến thay thế như:
+
+- PROJECT_NAME
+- PROJECT_DESCRIPTION
+- PROJECT_OBJECTIVES
+- TARGET_USERS
+- PROJECT_MODULES
+- BUSINESS_REQUIREMENTS
+- UI_TEMPLATE
+- FRONTEND_STACK
+- BACKEND_STACK
+- DATABASE
+- STORAGE
+- HOSTING
+- DOMAIN
+- SECURITY_REQUIREMENTS
+- ACCEPTANCE_CRITERIA
+
+Không hardcode tên HVDComputer hoặc các nghiệp vụ bán linh kiện máy tính trong template dùng chung.
+
+## 7. Chuẩn hóa AGENTS.md
+
+Tạo hoặc cập nhật file `AGENTS.md` tại thư mục gốc.
+
+File này phải là tài liệu định hướng để Agent đọc trước khi bắt đầu công việc.
+
+Quy định Agent phải:
+
+1. Đọc tài liệu yêu cầu.
+2. Đọc MASTER_WORKFLOW.md.
+3. Đọc SKILLS.md.
+4. Lựa chọn SKILL phù hợp.
+5. Kiểm tra mã nguồn hiện tại.
+6. Lập kế hoạch trước khi chỉnh sửa.
+7. Thực hiện theo từng nhiệm vụ.
+8. Không làm mất chức năng đã hoàn thành.
+9. Kiểm thử sau khi chỉnh sửa.
+10. Cập nhật tài liệu.
+11. Commit và push GitHub.
+12. Chỉ triển khai Production khi có quyền thực hiện và đạt tiêu chí nghiệm thu.
+
+Phân biệt quy tắc bắt buộc và quy tắc khuyến nghị.
+
+Không ghi đè các quy tắc quan trọng đang tồn tại trong AGENTS.md.
+
+## 8. Xây dựng hướng dẫn khởi tạo dự án mới
+
+Tạo file `START_NEW_PROJECT.md` tại thư mục gốc.
+
+Hướng dẫn cách sử dụng bộ tài liệu này cho một website hoàn toàn mới.
+
+Quy trình sử dụng:
+
+1. Sao chép bộ tài liệu và template.
+2. Cung cấp tên và yêu cầu dự án.
+3. Cung cấp template giao diện.
+4. Yêu cầu Agent đọc AGENTS.md.
+5. Yêu cầu Agent lựa chọn SKILL.
+6. Phân tích và lập kế hoạch.
+7. Thiết kế kiến trúc.
+8. Phát triển từng Module.
+9. Kiểm thử.
+10. Triển khai.
+11. Nghiệm thu.
+12. Bảo trì.
+
+Bổ sung câu lệnh mẫu hoàn chỉnh để tôi có thể sử dụng ngay khi bắt đầu dự án mới.
+
+## 9. Tiêu chuẩn chất lượng tài liệu
+
+- Toàn bộ tài liệu sử dụng Markdown (.md).
+- Mã hóa UTF-8.
+- Nội dung chính bằng tiếng Việt.
+- Thuật ngữ kỹ thuật tiếng Anh được giữ nguyên khi cần.
+- Trình bày rõ ràng, có mục lục.
+- Có checklist Markdown.
+- Có bảng biểu.
+- Có sơ đồ Mermaid khi phù hợp.
+- Có ví dụ thực tế.
+- Có liên kết tương đối giữa các tài liệu.
+- Không trùng lặp nội dung không cần thiết.
+- Không chứa mật khẩu, API Key, Token hoặc Secret.
+- Không chứa thông tin cá nhân của khách hàng.
+- Không ghi nhận chức năng chưa hoàn thành là đã hoàn thành.
+
+Tách rõ ba nhóm nội dung:
+
+1. Quy trình dùng chung cho mọi dự án.
+2. Hướng dẫn riêng cho công nghệ Cloudflare.
+3. Kinh nghiệm và nghiệp vụ riêng của HVDComputer.
+
+## 10. Quy tắc an toàn
+
+Đây là nhiệm vụ chuẩn hóa tài liệu, không phải nhiệm vụ phát triển chức năng.
+
+- Không chỉnh sửa logic nghiệp vụ.
+- Không chỉnh sửa giao diện website.
+- Không thay đổi API đang hoạt động.
+- Không thay đổi Database D1.
+- Không xóa dữ liệu R2.
+- Không thay đổi cấu hình Production.
+- Không làm mất các file tài liệu hiện có.
+- Không tạo commit chứa Secret.
+- Không force push.
+
+Nếu cần cập nhật tài liệu hiện có, hãy hợp nhất nội dung và bảo toàn các yêu cầu quan trọng.
+
+## 11. Commit và push GitHub
+
+Sau khi hoàn thành toàn bộ tài liệu:
+
+1. Kiểm tra Git status.
+2. Kiểm tra nội dung và liên kết giữa các file Markdown.
+3. Kiểm tra tài liệu không chứa thông tin nhạy cảm.
+4. Kiểm tra không có mã nguồn nghiệp vụ bị thay đổi ngoài phạm vi.
+5. Cập nhật README.md để giới thiệu bộ tài liệu mới.
+6. Commit toàn bộ file Markdown được tạo hoặc cập nhật.
+7. Push lên GitHub repository HVDComputer.
+8. Xác minh commit đã xuất hiện trên GitHub.
+
+Commit message:
+
+`docs: standardize reusable website development workflow, skills and templates`
+
+Không cần deploy website cho thay đổi tài liệu. Nếu GitHub đang tự động kích hoạt Cloudflare Production khi push main, hãy sử dụng nhánh tài liệu riêng và báo cáo để tránh triển khai ngoài phạm vi.
+
+## 12. Báo cáo kết quả cuối cùng
+
+Báo cáo đầy đủ:
+
+- Tổng số file Markdown đã tạo.
+- Tổng số file Markdown đã cập nhật.
+- Cấu trúc thư mục tài liệu.
+- Danh sách SKILL thực tế đã xác minh.
+- Danh sách SKILL đề xuất.
+- Danh sách template.
+- Các bài học kinh nghiệm đã tổng hợp.
+- Các nội dung chưa xác minh được.
+- Các chức năng còn thiếu của HVDComputer.
+- Kết quả kiểm tra tài liệu.
+- Git branch.
+- Git Commit ID.
+- Đường dẫn GitHub.
+- Trạng thái push.
+
+Mục tiêu cuối cùng là xây dựng một bộ Website Development Playbook hoàn chỉnh, có thể tái sử dụng cho nhiều dự án mới mà không cần xây dựng lại quy trình từ đầu.

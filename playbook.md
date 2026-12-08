@@ -10,7 +10,7 @@
 ## Bộ tài liệu
 
 1. Đọc [AGENTS.md](./AGENTS.md) để biết quy tắc làm việc bắt buộc và ràng buộc của repository.
-2. Theo [quy trình tổng thể](./docs/MASTER_WORKFLOW.md).
+2. Theo [quy trình tổng thể](./docs/QUY_TRINH.md).
 3. Dùng [SKILLS.md](./docs/SKILLS.md) để chọn nội dung đã xác minh; SKILL đề xuất không có nghĩa đã cài hoặc được phép gọi.
 4. Chọn template cần thiết trong [templates/](./templates/):
    - [PROJECT_REQUIREMENTS.md](./templates/PROJECT_REQUIREMENTS.md)
