@@ -8,7 +8,7 @@
 
 ## Eight primary pages
 
-- [ ] Overview (`/`)
+- [ ] Overview (`/`): category doughnut, period filters, returned quantities, legend toggles, empty state, light/dark and mobile.
 - [ ] Products (`/san-pham`): search/filter, image compression/editing, confirmed permanent deletion with stock present.
 - [ ] Categories (`/danh-muc`)
 - [ ] Product Intake (`/nhap-hang`): immediate next code, 10 MiB input cap, WebP dimensions/size limits, serials, intake history.

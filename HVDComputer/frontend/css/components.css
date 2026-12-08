@@ -491,6 +491,83 @@
   height: 240px;
 }
 
+.bieu-do-wrap.dashboard-category-chart {
+  height: 168px;
+}
+
+.dashboard-category-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 4px;
+  max-height: 72px;
+  margin-top: 6px;
+  overflow: auto;
+  padding: 2px;
+}
+
+.dashboard-category-legend-item {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 4px 5px;
+  border: 1px solid var(--mau-vien);
+  border-radius: 7px;
+  background: var(--mau-the);
+  color: var(--mau-chu);
+  cursor: pointer;
+  text-align: left;
+}
+
+.dashboard-category-legend-item:focus-visible {
+  outline: 2px solid var(--mau-chu-dao);
+  outline-offset: 1px;
+}
+
+.dashboard-category-legend-item[aria-pressed="false"] {
+  opacity: .55;
+}
+
+.dashboard-category-legend-item.danh-muc-ban-chay-nhat {
+  border-color: var(--mau-chu-dao);
+}
+
+.dashboard-category-color {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  margin-top: 3px;
+  border-radius: 50%;
+  background: var(--category-color);
+}
+
+.dashboard-category-label {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.dashboard-category-name {
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.dashboard-category-label small {
+  color: var(--mau-chu-phu);
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.dashboard-category-badge {
+  margin-left: 4px;
+  color: var(--mau-chu-dao);
+  font-size: 9px;
+  font-style: normal;
+  white-space: nowrap;
+}
+
 .dashboard-lists {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }

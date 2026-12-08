@@ -160,6 +160,14 @@
     height: 260px;
   }
 
+  .bieu-do-wrap.dashboard-category-chart {
+    height: 160px;
+  }
+
+  .dashboard-category-legend {
+    max-height: 80px;
+  }
+
   .card,
   .the-thong-ke {
     padding: 14px;

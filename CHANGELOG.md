@@ -1,6 +1,7 @@
 # Nhật ký thay đổi
 
 ## Chưa phát hành
+- Thay card tồn kho cũ/mới trên Tổng quan bằng biểu đồ vòng danh mục bán chạy, có bộ lọc thời gian, đổi trả thuần, chú giải tương tác và trạng thái rỗng/lỗi.
 - Loại bỏ trường thông số kỹ thuật khỏi sản phẩm, báo giá, API và schema D1; migration `0011_xoa_thong_so_ky_thuat.sql` đã áp dụng trên Preview và Production.
 - Hợp nhất tối ưu nhập hàng, cấp mã sản phẩm không tái sử dụng, nén ảnh trước khi tải R2 và logo chính thức với các thay đổi mới về báo giá và xóa sản phẩm.
 - Báo giá không hiển thị mã sản phẩm; PDF không chứa mã hoặc ảnh sản phẩm.

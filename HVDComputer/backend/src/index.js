@@ -116,6 +116,39 @@ const MAX_MA_SAN_PHAM_SQL = `COALESCE(MAX(CASE
   THEN CAST(substr(ma,3) AS INTEGER)
   ELSE 0 END),0)`;
 
+const DASHBOARD_CATEGORY_SALES_SQL = `WITH returned_units AS (
+  SELECT ct.chi_tiet_don_hang_id,SUM(ct.so_luong) AS so_luong_tra
+  FROM chi_tiet_doi_tra ct
+  JOIN doi_tra r ON r.id=ct.doi_tra_id
+  WHERE r.trang_thai='hoan_thanh'
+  GROUP BY ct.chi_tiet_don_hang_id
+), eligible_sales AS (
+  SELECT COALESCE(NULLIF(TRIM(c.san_pham_danh_muc_snapshot),''),dm.ten) AS danh_muc,
+    CASE WHEN c.so_luong>COALESCE(r.so_luong_tra,0)
+      THEN c.so_luong-COALESCE(r.so_luong_tra,0) ELSE 0 END AS so_luong
+  FROM chi_tiet_don_hang c
+  JOIN don_hang d ON d.id=c.don_hang_id
+  LEFT JOIN san_pham s ON s.id=c.san_pham_id
+  LEFT JOIN danh_muc dm ON dm.id=s.danh_muc_id
+  LEFT JOIN returned_units r ON r.chi_tiet_don_hang_id=c.id
+  WHERE d.trang_thai IN ('hoan_thanh','hoan_tien_mot_phan') AND d.ngay BETWEEN ? AND ?
+), category_totals AS (
+  SELECT danh_muc,SUM(so_luong) AS so_luong
+  FROM eligible_sales
+  WHERE danh_muc IS NOT NULL AND so_luong>0
+  GROUP BY danh_muc
+), totals AS (
+  SELECT COALESCE(SUM(so_luong),0) AS tong_linh_kien_ban,
+    COALESCE(SUM(CASE WHEN danh_muc IS NOT NULL THEN so_luong ELSE 0 END),0) AS tong_linh_kien_theo_danh_muc
+  FROM eligible_sales
+)
+SELECT c.danh_muc,c.so_luong,t.tong_linh_kien_ban,t.tong_linh_kien_theo_danh_muc,0 AS is_summary
+FROM category_totals c CROSS JOIN totals t
+UNION ALL
+SELECT NULL,NULL,t.tong_linh_kien_ban,t.tong_linh_kien_theo_danh_muc,1
+FROM totals t WHERE NOT EXISTS (SELECT 1 FROM category_totals)
+ORDER BY is_summary,so_luong DESC,danh_muc`;
+
 function loiHetMaSanPham() {
   return loi(`Đã dùng hết mã SP${GIOI_HAN_MA_SAN_PHAM}. Cần thống nhất cách mở rộng định dạng trước khi tiếp tục.`, 409);
 }
@@ -220,7 +253,7 @@ async function handle(request, env) {
       return loi("Khoảng ngày tổng quan không hợp lệ.", 400);
     }
     const { tu_ngay: tuNgay, den_ngay: denNgay } = dates;
-    const [doanhThu, von, giaVonTon, ton, don, khach, tonCanhBao, sanPhamMoi, sanPhamCu, chart, banChay, donGan, nhapGan, tonLau] = await Promise.all([
+    const [doanhThu, von, giaVonTon, ton, don, khach, tonCanhBao, sanPhamMoi, sanPhamCu, chart, banChay, donGan, nhapGan, tonLau, categorySales] = await Promise.all([
       env.DB.prepare("SELECT COALESCE(SUM(tong_thanh_toan),0) tong FROM don_hang WHERE trang_thai IN ('hoan_thanh','hoan_tien_mot_phan') AND ngay BETWEEN ? AND ?").bind(tuNgay, denNgay).first(),
       env.DB.prepare("SELECT COALESCE(SUM(tong_von),0) tong FROM don_hang WHERE trang_thai IN ('hoan_thanh','hoan_tien_mot_phan') AND ngay BETWEEN ? AND ?").bind(tuNgay, denNgay).first(),
       env.DB.prepare(`SELECT
@@ -253,8 +286,11 @@ async function handle(request, env) {
       ).bind(tuNgay,denNgay).all(),
       env.DB.prepare("SELECT d.ma,d.ngay,d.tong_thanh_toan,COALESCE(k.ho_ten,d.ten_khach) ten_khach FROM don_hang d LEFT JOIN khach_hang k ON k.id=d.khach_hang_id WHERE d.trang_thai IN ('hoan_thanh','hoan_tien_mot_phan') AND d.ngay BETWEEN ? AND ? ORDER BY d.id DESC LIMIT 5").bind(tuNgay, denNgay).all(),
       env.DB.prepare("SELECT ma,ngay,tong_tien,nguoi_ban FROM phieu_nhap WHERE trang_thai='hoan_thanh' AND ngay BETWEEN ? AND ? ORDER BY id DESC LIMIT 5").bind(tuNgay, denNgay).all(),
-      env.DB.prepare("SELECT ma,ten,ton_kho,ngay_cap_nhat FROM san_pham WHERE ton_kho>0 ORDER BY ngay_cap_nhat ASC LIMIT 10").all()
+      env.DB.prepare("SELECT ma,ten,ton_kho,ngay_cap_nhat FROM san_pham WHERE ton_kho>0 ORDER BY ngay_cap_nhat ASC LIMIT 10").all(),
+      env.DB.prepare(DASHBOARD_CATEGORY_SALES_SQL).bind(tuNgay,denNgay).all()
     ]);
+    const categorySalesRows = categorySales.results || [];
+    const categorySummary = categorySalesRows[0] || {};
     return json({
       tu_ngay: tuNgay, den_ngay: denNgay,
       doanh_thu: doanhThu?.tong || 0, gia_von: giaVonTon?.tong || 0,
@@ -262,6 +298,9 @@ async function handle(request, env) {
       ton_kho: ton?.tong || 0, so_don: don?.tong || 0, so_khach: khach?.tong || 0,
       canh_bao_ton: tonCanhBao?.tong || 0, linh_kien_moi: sanPhamMoi?.tong || 0,
       linh_kien_cu: sanPhamCu?.tong || 0, bieu_do: chart.results || [],
+      danh_muc_ban_chay: categorySalesRows.filter(row => row.danh_muc != null),
+      tong_linh_kien_ban: categorySummary.tong_linh_kien_ban || 0,
+      tong_linh_kien_theo_danh_muc: categorySummary.tong_linh_kien_theo_danh_muc || 0,
       ban_chay: banChay.results || [], don_gan: donGan.results || [],
       nhap_gan: nhapGan.results || [], ton_lau: tonLau.results || []
     }, 200, headers);

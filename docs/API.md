@@ -57,7 +57,7 @@ Request khởi tạo quản trị:
 
 `POST /ban-hang` nhận `san_pham` với `san_pham_id`, `so_luong`, tùy chọn `linh_kien_id` và `gia_ban_luc_ban`. Backend luôn xác minh giá hiện hành, tồn lô/cá thể, giá vốn và thời hạn bảo hành; giá đã đổi trả 409 để giao diện xác nhận lại. Có thể gửi `khach_hang_id` để liên kết khách đã có hoặc tên/điện thoại để tìm/tạo khách trong cùng batch với đơn. Trường hợp trùng điện thoại nhưng khác tên cần xác nhận rõ bằng `xac_nhan_khach_hang_id`.
 
-`GET /tong-quan` nhận `khoang=ngay|tuan|thang|nam`; khoảng tùy chọn dùng `khoang=tuy_chon&tu_ngay=YYYY-MM-DD&den_ngay=YYYY-MM-DD`. Ngày và biên tuần được tính theo múi giờ Việt Nam; tuần bắt đầu thứ Hai. Chỉ đơn hoàn thành và hoàn tiền một phần được tính vào doanh thu.
+`GET /tong-quan` nhận `khoang=ngay|tuan|thang|nam`; khoảng tùy chọn dùng `khoang=tuy_chon&tu_ngay=YYYY-MM-DD&den_ngay=YYYY-MM-DD`. Ngày và biên tuần được tính theo múi giờ Việt Nam; tuần bắt đầu thứ Hai. Chỉ đơn hoàn thành và hoàn tiền một phần được tính vào doanh thu. `danh_muc_ban_chay` tổng hợp số lượng bán thuần theo tên danh mục snapshot (ưu tiên) hoặc danh mục sản phẩm hiện còn; trừ số lượng đổi trả đã hoàn tất, loại đơn đã hủy/hoàn tiền toàn bộ và bỏ qua dòng thiếu dữ liệu danh mục. Không dùng tồn kho. `tong_linh_kien_ban` và `tong_linh_kien_theo_danh_muc` lần lượt cho biết tổng số lượng bán thuần và phần có thể phân loại. Tỷ lệ trên biểu đồ lấy số lượng từng danh mục chia cho tổng số lượng bán thuần; vì vậy tỷ lệ các danh mục có thể cộng lại dưới 100% khi thiếu thông tin lịch sử danh mục.
 
 Để dọn ảnh đã upload nhưng chưa gắn vào hồ sơ, dùng `DELETE /hinh-anh/{id}?anh_tam=1`; API từ chối xóa ảnh đã liên kết.
 
