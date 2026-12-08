@@ -87,3 +87,10 @@
 - Pages Production deployment `7988e7e1-f09c-4c69-be10-84a509917499`, source commit `40db4a6`, môi trường Production, nhánh Pages `main`: https://hdvcomputer.pages.dev.
 - Chỉ triển khai frontend Pages; không thay đổi Worker, không chạy migration và không ghi dữ liệu D1/R2.
 - `npm test`: đạt 19/19. Pages `/`, `/bao-gia`, `/api/health`, Worker `/api/health`, logo PNG, PDFMake, VFS fonts và helper PDF đều trả HTTP 200; các tài nguyên tĩnh trả đúng MIME type.
+
+## Mốc kiểm tra repository cho playbook (2026-12-08)
+
+- `npm test` trong `HVDComputer/backend`: đạt 37/37 test trên source ở commit `467de34`; hai dòng `Error: simulated ... failure` trong output là failure injection có chủ đích của tests R2/D1 cleanup, không làm test thất bại.
+- Đã rà `AGENTS.md`, README, docs, cấu hình Pages/Worker, migration list, commit/branch history, test inventory và checkpoint history để tổng hợp playbook.
+- Wrangler Pages project được liệt kê `Git Provider: No`; `.github/workflows/deploy.yml` chạy `npm ci` và backend tests trên push `main`, không deploy Cloudflare.
+- Đây là kiểm tra backend/repository cho thay đổi tài liệu, không phải chạy lại test UI, migration, Preview, Production, security audit hoặc performance benchmark. Các giới hạn và khoảng trống được ghi trong [PROJECT_ARCHITECTURE.md](./PROJECT_ARCHITECTURE.md) và [LESSONS_LEARNED.md](./LESSONS_LEARNED.md).
