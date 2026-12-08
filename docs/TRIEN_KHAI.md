@@ -47,17 +47,13 @@ Preview dùng tài nguyên riêng, không dùng D1/R2 Production:
 - Worker: `hvdcomputer-api-preview`.
 - Pages branch URL: `https://fix-production-regression-pa.hdvcomputer.pages.dev` (Cloudflare rút ngắn alias từ tên branch); biến Preview `API_BASE_URL` trỏ Worker Preview.
 
-Migration ledger đã được kiểm tra chỉ đọc: Production có cả `0010_gioi_han_ma_san_pham.sql` và `0010_hard_delete_products.sql`; Preview có migration giới hạn mã và còn thiếu migration xóa sản phẩm. Giữ nguyên tên migration đã áp dụng; chỉ áp dụng migration còn thiếu trên D1 Preview rồi deploy Worker Preview trước Pages Preview:
+Migration ledger đã được kiểm tra: hai migration `0010_*.sql` đều đã áp dụng trên cả Production và Preview. Migration `0011_xoa_thong_so_ky_thuat.sql` hiện cũng đã áp dụng trên cả hai D1. Giữ nguyên tên các migration đã áp dụng; không sửa hai migration `0010`:
 
-```powershell
-cd HVDComputer\backend
-npx wrangler d1 migrations apply hvdcomputer-preview-db --remote --env preview
-npx wrangler deploy --env preview
-cd ..\frontend
-npx wrangler pages deploy . --project-name hdvcomputer --branch fix/production-regression-parity
-```
+Preview đã kiểm tra `/api/health`, các trang chính, schema D1 và trạng thái migration. Worker Preview version `c5cc64e1-8656-4a47-a2b7-fb81d45a358f`; Pages Preview `https://fix-production-regression-pa.hdvcomputer.pages.dev`.
 
-Kiểm tra `/api/health`, xác thực phiên đăng nhập Preview, mã dự kiến/cấp mã, retry idempotency, tồn kho/sê-ri, upload byte ảnh nén và metadata R2/D1. Không áp dụng migration hoặc deploy Worker/Pages lên Production và không dùng dữ liệu Production làm dữ liệu thử cho đến khi chủ dự án duyệt Preview.
+Production đã kiểm tra `/api/health`, các trang chính, schema D1 và `PRAGMA foreign_key_check`. Worker version `e56b6a1a-cbe8-41f8-bcc1-b936ae50dad9`; Pages deployment `https://dffe597b.hdvcomputer.pages.dev`, alias `https://hdvcomputer.pages.dev`.
+
+Không áp dụng migration hoặc deploy Worker/Pages lên Production nếu chưa có duyệt rõ ràng. Không dùng dữ liệu Production làm dữ liệu thử.
 
 Production đã deploy và kiểm tra:
 

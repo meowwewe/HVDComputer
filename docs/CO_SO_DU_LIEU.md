@@ -1,6 +1,6 @@
 # Cơ sở dữ liệu
 
-Database: `hvdcomputer-db`. Các migration nằm tại `HVDComputer/backend/migrations/`. Giữ nguyên đúng tên hai migration `0010_gioi_han_ma_san_pham.sql` và `0010_hard_delete_products.sql`: cả hai đã được áp dụng Production; Preview đã có migration giới hạn mã và còn chờ migration xóa sản phẩm.
+Database: `hvdcomputer-db`. Các migration nằm tại `HVDComputer/backend/migrations/`. Giữ nguyên đúng tên hai migration `0010_gioi_han_ma_san_pham.sql` và `0010_hard_delete_products.sql`: cả hai đã được áp dụng trên Production và Preview.
 
 Bảng chính: tai_khoan, phien_dang_nhap, danh_muc, san_pham, linh_kien, ton_kho_lo, bo_dem_ma, hinh_anh, khach_hang, phieu_nhap, chi_tiet_phieu_nhap, don_hang, chi_tiet_don_hang, bao_gia, chi_tiet_bao_gia, bao_hanh, lich_su_bao_hanh, lich_su_ton, doi_tra, cai_dat, anh_r2_can_don.
 
@@ -13,5 +13,7 @@ Migration 0009 lưu snapshot sê-ri trên từng dòng bán để hóa đơn và
 Migration `0010_gioi_han_ma_san_pham.sql` đồng bộ `bo_dem_ma` lên ít nhất mã số `SP` lớn nhất còn trong `san_pham` và thêm trigger chặn bộ đếm sản phẩm vượt 99999. Mã dự kiến không được lưu giữ; cấp mã chính thức và ghi nhận phiếu nhập/tồn kho diễn ra nguyên tử trong D1 batch. Xóa sản phẩm không giảm bộ đếm nên mã cũ không được cấp lại.
 
 Migration `0010_hard_delete_products.sql` bổ sung vai trò tài khoản và snapshot mã/tên/danh mục/tình trạng trên lịch sử nhập, bán, tồn, cá thể, lô và bảo hành. Các tham chiếu lịch sử tới `san_pham` được chuyển nullable để xóa cứng sản phẩm mà vẫn giữ nguyên dòng giao dịch, giá vốn, sê-ri, phiếu đổi trả và báo giá. Khi xóa, tồn lô được đưa về 0, cá thể sẵn sàng không còn bán được; bộ đếm mã không giảm. `anh_r2_can_don` lưu các object R2 cần thử xóa lại sau khi sản phẩm đã được xóa khỏi D1. Các bảng được dựng lại với `PRAGMA defer_foreign_keys` trong transaction, giữ ID, dữ liệu và các ràng buộc khóa ngoại; migration kết thúc bằng kiểm tra lại ràng buộc.
+
+Migration `0011_xoa_thong_so_ky_thuat.sql` xóa cột `thong_so` khỏi `san_pham` và `chi_tiet_bao_gia` trên Preview và Production. Dữ liệu trong hai cột bị loại bỏ theo yêu cầu; API và giao diện mới không còn đọc hoặc ghi trường này. Giữ nguyên migration khởi tạo `0001`; migration `0011` đưa schema mới về cùng trạng thái không có hai cột.
 
 Các ràng buộc chính: tồn kho và tồn lô không âm, giá không âm, số lượng dương, duy nhất mã sản phẩm/khách hàng/sê-ri, mã dòng nhập và mã cá thể, khóa ngoại đối với giao dịch. Nhập/bán cập nhật sản phẩm, lô/cá thể, lịch sử và giao dịch trong D1 batch; không cập nhật tồn trực tiếp nếu không đồng thời điều chỉnh bản ghi tồn tương ứng.

@@ -93,7 +93,6 @@ function render(product){
         <div><small>Bảo hành</small><strong>${Number(product.bao_hanh_thang||0)} tháng</strong></div>
         <div><small>Trạng thái</small>${product.trang_thai==="dang_ban"?'<span class="nhan nhan-dang-ban">Đang bán</span>':'<span class="nhan nhan-ngung-ban">Ngừng bán</span>'}</div>
       </div>
-      <h3>Thông số kỹ thuật</h3><p>${esc(product.thong_so||"Chưa cập nhật")}</p>
       <h3>Ghi chú</h3><p>${esc(product.ghi_chu||"Không có ghi chú")}</p>
     </div></div></section>
     <section class="card">

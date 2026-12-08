@@ -40,7 +40,7 @@ class MockDB {
   }
 }
 
-test("nhập sản phẩm mới không cần thông số và không lưu thông số từ client", async () => {
+test("nhập sản phẩm mới hoạt động không cần cột thông số kỹ thuật", async () => {
   const db=new MockDB();
   const request=new Request("https://worker.test/api/nhap-hang",{
     method:"POST",
@@ -65,8 +65,7 @@ test("nhập sản phẩm mới không cần thông số và không lưu thông 
           bao_hanh_thang:12,
           ton_toi_thieu:0,
           ghi_chu:"",
-          anh_object_keys:["san-pham/test.webp"],
-          thong_so:{legacy:"ignored"}
+          anh_object_keys:["san-pham/test.webp"]
         }
       }]
     })
@@ -82,5 +81,5 @@ test("nhập sản phẩm mới không cần thông số và không lưu thông 
   assert.equal(result.thanh_cong,true);
   const insert=db.statements.find(statement=>statement.sql.includes("INSERT INTO san_pham("));
   assert.ok(insert);
-  assert.equal(insert.values[9],null);
+  assert.equal(insert.sql.toLowerCase().includes("thong_so"),false);
 });

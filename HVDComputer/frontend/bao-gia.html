@@ -200,7 +200,7 @@ function veXuat(subtotal,fee,discount,valid){
   document.querySelector("#exportDate").textContent=`Mã báo giá: ${editingQuote?.ma||"Bản nháp"} · Ngày giờ: ${HVD_CHUNG.ngay(form.elements.ngay.value)} ${time} (GMT+7)`;
   document.querySelector("#exportCustomer").textContent=`Khách hàng: ${name||"Khách lẻ"}${phone?" · "+phone:""}`;
   document.querySelector("#exportRows").innerHTML=quoteItems.map((item,index)=>{
-    const details=[item.thong_so,String(item.tinh_trang||"")==="cu"?"Hàng cũ":String(item.tinh_trang||"")==="moi"?"Hàng mới":""].filter(Boolean);
+    const details=[String(item.tinh_trang||"")==="cu"?"Hàng cũ":String(item.tinh_trang||"")==="moi"?"Hàng mới":""].filter(Boolean);
     return`<tr><td>${index+1}</td><td><div class="quote-product-name">${esc(item.ten_hang)}</div>${details.map(detail=>`<div class="quote-product-detail">${esc(detail)}</div>`).join("")}</td><td>${Number(item.bao_hanh_thang)||0} tháng</td><td>${Number(item.so_luong)}</td><td>${HVD_CHUNG.tien(Number(item.gia_ban))}</td><td>${HVD_CHUNG.tien(Number(item.gia_ban)*Number(item.so_luong))}</td></tr>`;
   }).join("")||'<tr><td colspan="6">Chưa có linh kiện được chọn.</td></tr>';
   const summary=[["Tổng tiền linh kiện",HVD_CHUNG.tien(subtotal)]];
@@ -243,7 +243,7 @@ function appendProduct(product){
     uid:crypto.randomUUID(),categoryKey:category.key,danh_muc_id:product.danh_muc_id,danh_muc:category.label,
     san_pham_id:product.id,ma:product.ma,ten_hang:product.ten,tinh_trang:product.tinh_trang,
     so_luong:1,gia_von:product.gia_nhap,gia_ban:product.gia_ban,bao_hanh_thang:product.bao_hanh_thang,
-    anh_dai_dien:product.anh_dai_dien||null,ngoai_hinh:product.ngoai_hinh||null,thong_so:product.thong_so||null
+    anh_dai_dien:product.anh_dai_dien||null,ngoai_hinh:product.ngoai_hinh||null
   });
   renderBuildRows();document.querySelector("#chonLinhKien").close();
 }
@@ -263,7 +263,7 @@ async function taiDanhSachLinhKien(){
     const result=await HVD_API.get("/api/san-pham?"+params.toString());if(current!==productRequest)return;
     products=result.du_lieu||[];productTotal=result.tong||0;
     document.querySelector("#productResults").innerHTML=products.map(item=>`<article class="product-option">
-      ${img(item.anh_dai_dien,item.ten)}<div><strong>${esc(item.ten)}</strong><p>${esc(item.ma)} · ${item.tinh_trang==="cu"?"Hàng cũ":"Hàng mới"} · ${inventoryState(item)}</p><p>${esc(item.thong_so||"")} · Bảo hành ${item.bao_hanh_thang} tháng · ${HVD_CHUNG.tien(item.gia_ban)}</p></div>
+      ${img(item.anh_dai_dien,item.ten)}<div><strong>${esc(item.ten)}</strong><p>${esc(item.ma)} · ${item.tinh_trang==="cu"?"Hàng cũ":"Hàng mới"} · ${inventoryState(item)}</p><p>Bảo hành ${item.bao_hanh_thang} tháng · ${HVD_CHUNG.tien(item.gia_ban)}</p></div>
       <button class="nut" type="button" data-select="${item.id}" ${item.trang_thai!=="dang_ban"?"disabled":""}>Chọn</button></article>`).join("")||'<p class="trang-thai-tai">Danh mục chưa có sản phẩm phù hợp.</p>';
     fallbackImages(document.querySelector("#productResults"));
     document.querySelector("#productPageLabel").textContent=productTotal?`Trang ${productPage} · ${productTotal} sản phẩm`:"Không có sản phẩm";
@@ -297,7 +297,7 @@ async function taiBaoGia(id,copy){
       return{uid:crypto.randomUUID(),categoryKey:category?.key||"legacy",danh_muc:line.danh_muc,
         san_pham_id:line.san_pham_id,ma:product?.ma||"",ten_hang:line.ten_hang,tinh_trang:product?.tinh_trang|| (line.ngoai_hinh==="cu"?"cu":"moi"),
         so_luong:line.so_luong,gia_von:line.gia_von,gia_ban:line.gia_ban,bao_hanh_thang:line.bao_hanh_thang,
-        anh_dai_dien:product?.hinh_anh?.[0]?.object_key||null,ngoai_hinh:line.ngoai_hinh,thong_so:line.thong_so,
+        anh_dai_dien:product?.hinh_anh?.[0]?.object_key||null,ngoai_hinh:line.ngoai_hinh,
         danh_muc_id:product?.danh_muc_id||null};
     });
     const form=document.querySelector("#form");
@@ -346,7 +346,7 @@ document.querySelector("#printQuote").onclick=async event=>{
       store,
       logoUrl:new URL("/assets/images/logo-hvdcomputer.png",location.origin).href,
       items:quoteItems.map(item=>({
-        ten:item.ten_hang,thongSo:item.thong_so||"",
+        ten:item.ten_hang,
         tinhTrang:item.tinh_trang==="cu"?"Hàng cũ":item.tinh_trang==="moi"?"Hàng mới":"",
         baoHanh:Number(item.bao_hanh_thang)||0,soLuong:Number(item.so_luong),donGia:Number(item.gia_ban)
       })),

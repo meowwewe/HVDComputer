@@ -71,7 +71,6 @@
     ]];
     for(const [index,item] of items.entries()){
       const productName=[{text:String(item.ten||""),style:"tenSanPham"}];
-      if(item.thongSo)productName.push({text:String(item.thongSo),style:"chiTietSanPham"});
       if(item.tinhTrang)productName.push({text:String(item.tinhTrang),style:"chiTietSanPham"});
       rows.push([
         {text:String(index+1),alignment:"center"},

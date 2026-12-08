@@ -2,6 +2,7 @@
 
 ## Product intake and codes
 
+- Do not store or expose a technical-specifications field for products or quote lines.
 - Show the next `SP00001`, `SP00002`, ... code as soon as the product-intake page opens; do not display “Tự sinh khi xác nhận”.
 - Allocate codes atomically when an intake is confirmed. Never duplicate or reuse a code, including after a product is deleted.
 - Keep the optimized intake layout and current stock, serial-number, warranty, and intake-history workflows.

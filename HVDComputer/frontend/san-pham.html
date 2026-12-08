@@ -86,7 +86,6 @@ document.querySelector(".noi-dung").insertAdjacentHTML("beforeend",`
   <label>Tình trạng<select name="tinh_trang" required><option value="moi">Hàng mới</option><option value="cu">Hàng cũ</option></select></label>
   <label>Giá bán (VNĐ)<input name="gia_ban" type="number" min="0" step="1" required></label>
   <label>Bảo hành mặc định (tháng)<input name="bao_hanh_thang" type="number" min="0" max="1200" step="1" required></label>
-  <label>Thông số kỹ thuật<textarea name="thong_so" maxlength="4000"></textarea></label>
   <label>Ngoại hình<textarea name="ngoai_hinh" maxlength="2000"></textarea></label>
   <label>Ghi chú<textarea name="ghi_chu" maxlength="2000"></textarea></label>
   <label>Trạng thái kinh doanh<select name="trang_thai"><option value="dang_ban">Đang bán</option><option value="ngung_ban">Ngừng bán</option></select></label>
@@ -285,7 +284,7 @@ async function moSua(id){
     const [item,categories]=await Promise.all([HVD_API.get(`/api/san-pham/${id}`),HVD_API.get("/api/danh-muc")]);
     const form=document.querySelector("#formEditProduct");
     form.elements.id.value=item.id;
-    for(const key of ["ten","thuong_hieu","tinh_trang","gia_ban","bao_hanh_thang","thong_so","ngoai_hinh","ghi_chu","trang_thai"])form.elements[key].value=item[key]??"";
+    for(const key of ["ten","thuong_hieu","tinh_trang","gia_ban","bao_hanh_thang","ngoai_hinh","ghi_chu","trang_thai"])form.elements[key].value=item[key]??"";
     form.elements.danh_muc_id.innerHTML='<option value="">Không chọn danh mục</option>'+categories.map(category=>`<option value="${category.id}">${esc(category.ten)}</option>`).join("");
     form.elements.danh_muc_id.value=item.danh_muc_id||"";
     productEditImages=item.hinh_anh||[];removedProductImages=new Set();renderEditImages();
