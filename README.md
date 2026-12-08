@@ -14,8 +14,8 @@ Hệ thống quản lý cửa hàng linh kiện máy tính cũ và mới. Reposi
 
 ## Website Development Playbook
 
-- Bắt đầu dự án mới: [START_NEW_PROJECT.md](./START_NEW_PROJECT.md).
-- Quy trình 10 giai đoạn: [docs/MASTER_WORKFLOW.md](./docs/MASTER_WORKFLOW.md).
+- Bắt đầu dự án mới: [playbook.md](./playbook.md).
+- Quy trình 10 giai đoạn: [docs/QUY_TRINH.md](./docs/QUY_TRINH.md).
 - Tài liệu kỹ thuật: [kiến trúc](./docs/PROJECT_ARCHITECTURE.md), [phát triển](./docs/DEVELOPMENT_GUIDE.md), [UI/UX](./docs/UI_UX_GUIDELINES.md), [database](./docs/DATABASE_GUIDE.md), [bảo mật](./docs/SECURITY_GUIDE.md), [triển khai](./docs/DEPLOYMENT_GUIDE.md).
 - [SKILLS.md](./docs/SKILLS.md) phân biệt SKILL đã xác minh (hiện chưa có bằng chứng về SKILL cụ thể đã dùng) với các đề xuất.
 - [Checklist kiểm thử dùng chung](./docs/TEST_CHECKLIST.md) khác với checklist tám trang HVDComputer ở [`TEST_CHECKLIST.md`](./TEST_CHECKLIST.md).

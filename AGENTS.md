@@ -16,7 +16,7 @@
 
 ### Required
 
-- Before work, read the task's source requirements, this file, [docs/MASTER_WORKFLOW.md](docs/MASTER_WORKFLOW.md), [docs/SKILLS.md](docs/SKILLS.md), and the directly relevant project documents.
+- Before work, read the task's source requirements, this file, [docs/QUY_TRINH.md](docs/QUY_TRINH.md), [docs/SKILLS.md](docs/SKILLS.md), and the directly relevant project documents.
 - Inspect the current Git status/branch, recent history, affected source, API/schema/configuration, and existing tests before editing. Preserve unrelated user changes.
 - Write a concise task checklist before multi-file work. Keep scope surgical and preserve completed behavior and data.
 - Treat repository evidence as the source of truth. Label assumptions, proposals, and unverified claims; never claim a feature, test, skill, backup, push, or deployment without evidence.

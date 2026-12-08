@@ -73,7 +73,7 @@ Ràng buộc bảo mật, privacy, accessibility, locale, timezone và chi phí:
 [CHI TIẾT]
 
 Quy trình bắt buộc:
-1. Đọc AGENTS.md, docs/MASTER_WORKFLOW.md, docs/SKILLS.md và tài liệu dự án liên quan.
+1. Đọc AGENTS.md, docs/QUY_TRINH.md, docs/SKILLS.md và tài liệu dự án liên quan.
 2. Kiểm tra Git status/branch/history, cấu trúc, cấu hình, schema và test hiện tại trước khi thay đổi.
 3. Phân biệt nội dung đã xác minh, giả định, câu hỏi mở và đề xuất SKILL.
 4. Lập kế hoạch theo User Story; hỏi tôi trước quyết định đáng kể về dữ liệu, quyền, chi phí, kiến trúc hoặc phạm vi.

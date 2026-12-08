@@ -28,7 +28,7 @@ Bạn đang làm việc trên dự án hiện có **{{PROJECT_NAME}}**.
 
 ## Quy tắc bắt buộc
 
-1. Đọc `AGENTS.md`, yêu cầu dự án, `docs/MASTER_WORKFLOW.md` và `docs/SKILLS.md` nếu có.
+1. Đọc `AGENTS.md`, yêu cầu dự án, `docs/QUY_TRINH.md` và `docs/SKILLS.md` nếu có.
 2. Xác minh repository, branch, trạng thái làm việc, cấu hình, schema và test trước khi chỉnh.
 3. Phân biệt sự thật đã xác minh, giả định và câu hỏi mở; xin quyết định khi ảnh hưởng dữ liệu, chi phí, quyền hoặc phạm vi đáng kể.
 4. Lập checklist công việc ngắn; thay đổi tối thiểu, không làm mất tính năng ngoài phạm vi.

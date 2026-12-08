@@ -11,7 +11,7 @@
 
 ## Bắt đầu từ repository hiện hữu
 
-1. Đọc [AGENTS.md](../AGENTS.md), yêu cầu dự án và phần phù hợp của [MASTER_WORKFLOW.md](./MASTER_WORKFLOW.md).
+1. Đọc [AGENTS.md](../AGENTS.md), yêu cầu dự án và phần phù hợp của [QUY_TRINH.md](./QUY_TRINH.md).
 2. Kiểm tra `git status`, branch, log gần đây, cấu hình và test.
 3. Tìm prior art bằng tìm kiếm hẹp theo symbol/route; theo luồng gọi qua FE, API, schema và test.
 4. Ghi rõ tiêu chí chấp nhận, giả định và phạm vi; không tạo ứng dụng mới để thay ứng dụng hiện tại.
