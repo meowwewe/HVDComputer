@@ -858,7 +858,6 @@ async function handle(request, env) {
           const baoHanh = Number(duLieuMoi.bao_hanh_thang || 0);
           const tonToiThieu = Number(duLieuMoi.ton_toi_thieu ?? 0);
           const thuongHieu = duLieuMoi.thuong_hieu ?? "";
-          const thongSo = duLieuMoi.thong_so ?? "";
           const ghiChu = duLieuMoi.ghi_chu ?? "";
           if (!ten || ten.length > 200 || !["moi","cu"].includes(tinhTrang)) return loi("Tên và tình trạng sản phẩm mới không hợp lệ.", 400);
           if (!Number.isSafeInteger(giaBan) || giaBan < 0 || !Number.isSafeInteger(baoHanh) || baoHanh < 0) {
@@ -866,7 +865,6 @@ async function handle(request, env) {
           }
           if (!Number.isSafeInteger(tonToiThieu) || tonToiThieu < 0 ||
               typeof thuongHieu !== "string" || thuongHieu.length > 120 ||
-              typeof thongSo !== "string" || thongSo.length > 1000 ||
               typeof ghiChu !== "string" || ghiChu.length > 1000) {
             return loi("Thông tin sản phẩm mới vượt quá giới hạn hoặc không hợp lệ.", 400);
           }
@@ -876,7 +874,7 @@ async function handle(request, env) {
           }
           const danhTinh = JSON.stringify([
             danhMucId,tinhTrang,chuanHoaTenTimKiem(ten),
-            chuanHoaTenTimKiem(thuongHieu),chuanHoaTenTimKiem(thongSo)
+            chuanHoaTenTimKiem(thuongHieu)
           ]);
           if (x.ma_du_kien != null && !/^SP\d{5}$/.test(String(x.ma_du_kien))) {
             return loi("Mã sản phẩm dự kiến không hợp lệ.", 400);
@@ -888,15 +886,13 @@ async function handle(request, env) {
           khoaSanPham = `new:${danhTinh}`;
           if (!sanPhamMoi.has(khoaSanPham)) {
             const ungVienTrung = await env.DB.prepare(
-              "SELECT ma,ten,thuong_hieu,thong_so FROM san_pham WHERE danh_muc_id=? AND tinh_trang=?"
+              "SELECT ma,ten,thuong_hieu FROM san_pham WHERE danh_muc_id=? AND tinh_trang=?"
             ).bind(danhMucId,tinhTrang).all();
             const tenDaChuanHoa = chuanHoaTenTimKiem(ten);
             const thuongHieuDaChuanHoa = chuanHoaTenTimKiem(thuongHieu);
-            const thongSoDaChuanHoa = chuanHoaTenTimKiem(thongSo);
             const trungTen = (ungVienTrung.results || []).find(item =>
               chuanHoaTenTimKiem(item.ten) === tenDaChuanHoa &&
-              chuanHoaTenTimKiem(item.thuong_hieu) === thuongHieuDaChuanHoa &&
-              chuanHoaTenTimKiem(item.thong_so) === thongSoDaChuanHoa
+              chuanHoaTenTimKiem(item.thuong_hieu) === thuongHieuDaChuanHoa
             );
             if (trungTen) {
               return loi(`Sản phẩm đã tồn tại (${trungTen.ma}); hãy chọn sản phẩm đó trong danh sách gợi ý.`, 409);
@@ -907,7 +903,7 @@ async function handle(request, env) {
               tinh_trang:tinhTrang,ton_kho:0,gia_nhap:0,gia_ban:giaBan,
               ton_toi_thieu:tonToiThieu,
               bao_hanh_thang:baoHanh,
-              thong_so:thongSo.trim() || null,
+              thong_so:null,
               ngoai_hinh:null,
               ghi_chu:ghiChu.trim() || null
             };

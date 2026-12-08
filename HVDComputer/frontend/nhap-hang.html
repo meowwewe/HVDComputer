@@ -27,6 +27,9 @@
     .ma-du-kien{font-variant-numeric:tabular-nums;font-weight:650}
     .dong-tong{display:flex;justify-content:flex-end;gap:18px;flex-wrap:wrap}
     .nut-them-dong{margin-top:12px}
+    #them.nut-them-dong{border-color:#2563EB;border-radius:8px;background:#2563EB;color:#FFFFFF;transition:background-color 150ms}
+    #them.nut-them-dong:hover:not(:disabled){border-color:#1D4ED8;background:#1D4ED8}
+    #them.nut-them-dong:active:not(:disabled){border-color:#1E40AF;background:#1E40AF}
     .phan-trang{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}
     dialog{width:min(760px,calc(100% - 24px));max-height:85vh;overflow:auto;border:1px solid var(--vien);border-radius:12px;background:var(--panel);color:var(--chu)}
     @media(min-width:561px) and (max-width:1100px){.form-nhap{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -54,7 +57,6 @@ HVD_CHUNG.khung("Nhập hàng",`
       <label>Đơn giá bán (VNĐ)<input id="giaBan" type="number" min="0" step="1" value="0" required></label>
       <label>Bảo hành (tháng)<input id="baoHanh" type="number" min="0" step="1" value="0" required></label>
       <label>Tồn tối thiểu<input id="tonToiThieu" type="number" min="0" step="1" value="0"></label>
-      <label>Thông số kỹ thuật<input id="thongSo" maxlength="1000"></label>
       <label>Ngày nhập<input name="ngay" type="text" inputmode="numeric" placeholder="dd/MM/yyyy" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" required></label>
       <label>Người bán / nhà cung cấp<input name="nguoi_ban" maxlength="160"></label>
       <label>Điện thoại<input name="dien_thoai" inputmode="tel" maxlength="40"></label>
@@ -228,7 +230,7 @@ function veGio(){
 function veGoiYSanPham(items){
   const input=document.querySelector("#tenMoi"),list=document.querySelector("#goiYSanPham");
   list.innerHTML=items.map(item=>`<button type="button" role="option" aria-selected="false" data-product-id="${item.id}">
-    <strong>${esc(item.ten)}</strong><small>${esc(item.ma)} · ${esc(item.danh_muc||"Chưa phân loại")} · ${esc(item.thuong_hieu||"Chưa rõ thương hiệu")} · ${item.tinh_trang==="moi"?"Hàng mới":"Hàng cũ"} · ${Number(item.ton_kho)} tồn${item.thong_so?` · ${esc(item.thong_so)}`:""}</small>
+    <strong>${esc(item.ten)}</strong><small>${esc(item.ma)} · ${esc(item.danh_muc||"Chưa phân loại")} · ${esc(item.thuong_hieu||"Chưa rõ thương hiệu")} · ${item.tinh_trang==="moi"?"Hàng mới":"Hàng cũ"} · ${Number(item.ton_kho)} tồn</small>
   </button>`).join("");
   list.hidden=!items.length;input.setAttribute("aria-expanded",String(items.length>0));
 }
@@ -258,7 +260,6 @@ function capSanPhamCo(item=products.find(product=>product.id===selectedProductId
   document.querySelector("#baoHanh").value=String(item.bao_hanh_thang||0);
   document.querySelector("#giaBan").value=String(item.gia_ban||0);
   document.querySelector("#tonToiThieu").value=String(item.ton_toi_thieu||0);
-  document.querySelector("#thongSo").value=item.thong_so||"";
   document.querySelector("#ghiChuMoi").value=item.ghi_chu||"";
 }
 async function taiMaDuKien(){
@@ -288,7 +289,7 @@ async function taiMaDuKien(){
 }
 function capNhatSanPhamDuocChon(){
   const item=products.find(product=>product.id===selectedProductId),isExisting=Boolean(item);
-  for(const id of ["#danhMucMoi","#thuongHieuMoi","#tinhTrang","#giaBan","#tonToiThieu","#thongSo","#ghiChuMoi","#anhSanPham"])
+  for(const id of ["#danhMucMoi","#thuongHieuMoi","#tinhTrang","#giaBan","#tonToiThieu","#ghiChuMoi","#anhSanPham"])
     document.querySelector(id).disabled=isExisting;
   document.querySelector("#giaBan").readOnly=isExisting;
   document.querySelector("#maMoi").value=item?.ma||maDuKien[cart.filter(line=>line.san_pham_moi).length]||"Đang lấy mã...";
@@ -315,7 +316,6 @@ function datLaiTruongSanPham(xoaTen=true){
   document.querySelector("#baoHanh").value="0";
   document.querySelector("#giaBan").value="0";
   document.querySelector("#tonToiThieu").value="0";
-  document.querySelector("#thongSo").value="";
   document.querySelector("#ghiChuMoi").value="";
   document.querySelector("#soLuong").value="1";
   document.querySelector("#seri").value="";
@@ -330,8 +330,7 @@ function chuanHoaTen(value){return value.normalize("NFD").replace(/[\u0300-\u036
 function cungMotSanPham(a,b){
   return Number(a.danh_muc_id)===Number(b.danh_muc_id)&&a.tinh_trang===b.tinh_trang&&
     chuanHoaTen(a.ten||"")===chuanHoaTen(b.ten||"")&&
-    chuanHoaTen(a.thuong_hieu||"")===chuanHoaTen(b.thuong_hieu||"")&&
-    chuanHoaTen(a.thong_so||"")===chuanHoaTen(b.thong_so||"");
+    chuanHoaTen(a.thuong_hieu||"")===chuanHoaTen(b.thuong_hieu||"");
 }
 async function themDong(){
   if(uploading||imageProcessing.form)return;
@@ -349,10 +348,10 @@ async function themDong(){
     if(!maDuKienHienTai){HVD_CHUNG.thongBao("Chưa lấy được mã sản phẩm dự kiến. Hãy thử lại trước khi thêm sản phẩm mới.",true);return}
     const name=document.querySelector("#tenMoi").value.trim(),category=Number(document.querySelector("#danhMucMoi").value),salePrice=Number(document.querySelector("#giaBan").value);
     const minStock=Number(document.querySelector("#tonToiThieu").value||0),brand=document.querySelector("#thuongHieuMoi").value.trim();
-    const specs=document.querySelector("#thongSo").value.trim(),note=document.querySelector("#ghiChuMoi").value.trim();
+    const note=document.querySelector("#ghiChuMoi").value.trim();
     files=imageSelections.form.slice();
     if(!name||name.length>200||!Number.isSafeInteger(category)||category<1||!Number.isSafeInteger(salePrice)||salePrice<0||
-      !Number.isSafeInteger(minStock)||minStock<0||brand.length>120||specs.length>1000||note.length>1000){
+      !Number.isSafeInteger(minStock)||minStock<0||brand.length>120||note.length>1000){
       HVD_CHUNG.thongBao("Kiểm tra tên, danh mục, giá bán và thông tin sản phẩm mới.",true);return;
     }
     if(!files.length){HVD_CHUNG.thongBao("Vui lòng chọn ít nhất 1 ảnh sản phẩm",true);return}
@@ -366,12 +365,12 @@ async function themDong(){
     newProduct={
       ten:name,danh_muc_id:category,thuong_hieu:brand,
       tinh_trang:tinhTrang,gia_ban:salePrice,bao_hanh_thang:warranty,
-      ton_toi_thieu:minStock,thong_so:specs,ghi_chu:note,anh_object_keys:[],tep:files
+      ton_toi_thieu:minStock,ghi_chu:note,anh_object_keys:[],tep:files
     };
     const exactExisting=matches.filter(item=>cungMotSanPham(item,newProduct));
     if(exactExisting.length){
       products=matches;veGoiYSanPham(matches);document.querySelector("#tenMoi").focus();
-      HVD_CHUNG.thongBao("Đã có sản phẩm cùng danh mục, tình trạng và thông số. Hãy chọn đúng sản phẩm trong gợi ý.",true);return;
+      HVD_CHUNG.thongBao("Đã có sản phẩm cùng danh mục, tình trạng, tên và thương hiệu. Hãy chọn đúng sản phẩm trong gợi ý.",true);return;
     }
     if(cart.some(item=>item.san_pham_moi&&cungMotSanPham(item.san_pham_moi,newProduct))){
       HVD_CHUNG.thongBao("Sản phẩm này đã có trong phiếu; hãy thêm số lượng hoặc bỏ dòng cũ trước.",true);return;
