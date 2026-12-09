@@ -1,6 +1,7 @@
 # Nhật ký thay đổi
 
 ## Chưa phát hành
+- Đặt phân trang trang Sản phẩm ở mức 10 sản phẩm mỗi trang.
 - Sửa xác nhận nhập hàng để không kiểm tra các trường giá đã được chuyển vào dòng hàng; cảnh báo dòng đang soạn, giữ dữ liệu/idempotency khi lỗi và xác thực ngày nhập rõ ràng.
 - Bổ sung sửa sê-ri theo ID cá thể, kiểm tra trùng ở Worker, phân quyền hiệu chỉnh cá thể đã bán/có bảo hành và nhật ký giá trị cũ/mới; không sửa snapshot giao dịch hoặc chính sách bảo hành.
 - Đổi nhãn `con_bhh` thành Hàng lướt trên giao diện, giữ nguyên mã lưu/API và các snapshot lịch sử; không đổi dữ liệu hoặc thời hạn bảo hành.

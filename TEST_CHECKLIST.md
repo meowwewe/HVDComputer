@@ -10,11 +10,12 @@
 - [x] Validate `0013_sua_so_seri_audit.sql` on an isolated SQLite fixture and Preview; preserve pre-existing row counts, create the audit table, and verify export restore integrity/FKs.
 - [ ] Apply pending migrations to an isolated database containing linked product, intake, stock-lot, sale, warranty, and quote rows; verify preserved IDs/values, expected condition checks/indexes/triggers, and `PRAGMA foreign_key_check`.
 - [x] Verify only `moi`, `con_bhh`, and `cu` are accepted as product conditions; unsupported API values are rejected.
+- [x] Confirm the Products page requests 10 products per page while full product export remains at 100.
 
 ## Eight primary pages
 
 - [ ] Overview (`/`): category doughnut, period filters, returned quantities, legend toggles, empty state, light/dark and mobile; three condition quantities add up to current stock.
-- [ ] Products (`/san-pham`): search/filter, separate condition counts including Hàng lướt, serial edit by individual unit, image compression/editing, confirmed permanent deletion with stock present.
+- [ ] Products (`/san-pham`): 10 products per page and previous/next navigation, search/filter, separate condition counts including Hàng lướt, serial edit by individual unit, image compression/editing, confirmed permanent deletion with stock present.
 - [ ] Categories (`/danh-muc`)
 - [ ] Product Intake (`/nhap-hang`): all three condition choices, successful add-then-confirm without re-entering prices, unfinished-draft warning, homogeneous/mixed receipt summaries, immediate next code, 10 MiB input cap, WebP dimensions/size limits, serials, intake history.
 - [ ] Sales (`/ban-hang`): filter/select all three conditions and retain the selected condition in sale/warranty history.

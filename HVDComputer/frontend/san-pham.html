@@ -112,7 +112,7 @@ document.querySelector(".noi-dung").insertAdjacentHTML("beforeend",`
   <div class="hanh-dong-bo-loc"><button id="cancelDeleteProduct" class="nut phu" type="button">Hủy bỏ</button><button id="confirmDeleteProduct" class="nut nut-xoa-vinh-vien" type="button">Xác nhận xóa</button></div>
 </div></dialog>`);
 
-const kichThuoc=20;
+const kichThuoc=10;
 const paramsBanDau=new URLSearchParams(location.search);
 let page=Math.max(1,Number(paramsBanDau.get("trang"))||1),total=0,danhSach=[];
 let isAdmin=false,deleteProductId=null;
