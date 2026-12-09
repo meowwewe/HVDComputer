@@ -16,6 +16,8 @@
 - [ ] Quotes (`/bao-gia`): preview omits product code; PDF omits product codes and images; official logo renders.
 - [ ] Warranty (`/bao-hanh`): existing history remains available.
 - [ ] Customers (`/khach-hang`)
+- [ ] On all eight pages, mobile inputs/selects/textareas use at least 16px, avoid horizontal page overflow, and retain user-controlled zoom.
+- [ ] Currency inputs show `0` as placeholder, group thousands while typing without losing caret, and send integer values; totals, charts, invoices, and quote PDF show Vietnamese grouping.
 
 ## Preview-only data checks
 

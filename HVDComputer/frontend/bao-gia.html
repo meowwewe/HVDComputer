@@ -98,9 +98,9 @@ HVD_CHUNG.khung("Báo giá Build PC",`
     <h3>Chọn linh kiện theo danh mục</h3>
     <div id="buildList" class="build-list"></div>
     <div class="form-nhap">
-      <label>Phí lắp ráp<input name="phi_lap_rap" type="number" min="0" step="1" value="0"></label>
-      <label>Phí vận chuyển<input name="phi_van_chuyen" type="number" min="0" step="1" value="0"></label>
-      <label>Giảm giá<input name="giam_gia" type="number" min="0" step="1" value="0"></label>
+      <label>Phí lắp ráp<input name="phi_lap_rap" type="text" inputmode="numeric" data-tien placeholder="0"></label>
+      <label>Phí vận chuyển<input name="phi_van_chuyen" type="text" inputmode="numeric" data-tien placeholder="0"></label>
+      <label>Giảm giá<input name="giam_gia" type="text" inputmode="numeric" data-tien placeholder="0"></label>
       <label>Ghi chú / chính sách<textarea name="ghi_chu" maxlength="1500"></textarea></label>
     </div>
     <div class="build-totals"><span>Tổng linh kiện: <strong id="tongHang">0 đ</strong></span><span>Tổng thanh toán: <strong id="tongTien">0 đ</strong></span></div>
@@ -136,6 +136,7 @@ HVD_CHUNG.khung("Báo giá Build PC",`
   <button id="closePicker" class="nut phu" type="button">Đóng</button>
 </dialog>`);
 document.querySelector('[name="ngay"]').value=HVD_CHUNG.homNay();
+HVD_CHUNG.bindTien();
 function esc(value){return HVD_CHUNG.esc(value)}
 function norm(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("vi").trim()}
 function categoryForName(name){
@@ -182,9 +183,11 @@ async function taiThongTinCuaHang(){
 function inventoryState(item){return item.ton_kho>0?`Còn ${item.ton_kho} trong kho`:"Hết hàng — báo giá không giữ tồn"}
 function totals(){
   const subtotal=quoteItems.reduce((sum,item)=>sum+item.gia_ban*item.so_luong,0);
-  const fee=Number(document.querySelector('[name="phi_lap_rap"]').value||0)+Number(document.querySelector('[name="phi_van_chuyen"]').value||0);
-  const discount=Number(document.querySelector('[name="giam_gia"]').value||0);
-  const valid=[fee,discount].every(value=>Number.isSafeInteger(value)&&value>=0)&&discount<=subtotal+fee;
+  const feeInputs=[document.querySelector('[name="phi_lap_rap"]'),document.querySelector('[name="phi_van_chuyen"]')];
+  const discountInput=document.querySelector('[name="giam_gia"]');
+  const fee=feeInputs.reduce((sum,input)=>sum+HVD_CHUNG.soTien(input.value),0);
+  const discount=HVD_CHUNG.soTien(discountInput.value);
+  const valid=[...feeInputs,discountInput].every(input=>input.validity.valid)&&[fee,discount].every(value=>Number.isSafeInteger(value)&&value>=0)&&discount<=subtotal+fee;
   document.querySelector("#tongHang").textContent=HVD_CHUNG.tien(subtotal);
   document.querySelector("#tongTien").textContent=HVD_CHUNG.tien(valid?subtotal+fee-discount:0);
   document.querySelector("#quoteStatus").textContent=valid?"":"Giảm giá và phí phải là số nguyên không âm; giảm giá không vượt tổng.";
@@ -204,7 +207,7 @@ function veXuat(subtotal,fee,discount,valid){
     return`<tr><td>${index+1}</td><td><div class="quote-product-name">${esc(item.ten_hang)}</div>${details.map(detail=>`<div class="quote-product-detail">${esc(detail)}</div>`).join("")}</td><td>${Number(item.bao_hanh_thang)||0} tháng</td><td>${Number(item.so_luong)}</td><td>${HVD_CHUNG.tien(Number(item.gia_ban))}</td><td>${HVD_CHUNG.tien(Number(item.gia_ban)*Number(item.so_luong))}</td></tr>`;
   }).join("")||'<tr><td colspan="6">Chưa có linh kiện được chọn.</td></tr>';
   const summary=[["Tổng tiền linh kiện",HVD_CHUNG.tien(subtotal)]];
-  const assembly=Number(form.elements.phi_lap_rap.value||0),shipping=Number(form.elements.phi_van_chuyen.value||0);
+  const assembly=HVD_CHUNG.soTien(form.elements.phi_lap_rap.value),shipping=HVD_CHUNG.soTien(form.elements.phi_van_chuyen.value);
   if(assembly)summary.push(["Phí lắp ráp",HVD_CHUNG.tien(assembly)]);
   if(shipping)summary.push(["Phí vận chuyển",HVD_CHUNG.tien(shipping)]);
   if(discount)summary.push(["Giảm giá",`− ${HVD_CHUNG.tien(discount)}`]);
@@ -302,15 +305,20 @@ async function taiBaoGia(id,copy){
     });
     const form=document.querySelector("#form");
     form.elements.ten_khach.value=quote.ten_khach||"";form.elements.dien_thoai.value=quote.dien_thoai||"";
-    form.elements.ngay.value=quote.ngay;form.elements.phi_lap_rap.value=quote.phi_lap_rap;form.elements.phi_van_chuyen.value=quote.phi_van_chuyen;
-    form.elements.giam_gia.value=quote.giam_gia;form.elements.ghi_chu.value=quote.ghi_chu||"";
+    form.elements.ngay.value=quote.ngay;
+    HVD_CHUNG.ganTien(form.elements.phi_lap_rap,quote.phi_lap_rap);
+    HVD_CHUNG.ganTien(form.elements.phi_van_chuyen,quote.phi_van_chuyen);
+    HVD_CHUNG.ganTien(form.elements.giam_gia,quote.giam_gia);
+    form.elements.ghi_chu.value=quote.ghi_chu||"";
     renderBuildRows();form.scrollIntoView({behavior:"smooth"});
   }catch(error){HVD_CHUNG.thongBao(error.message,true)}
 }
 document.querySelector("#form").onsubmit=async event=>{
   event.preventDefault();const result=totals();if(!result.valid||!quoteItems.length)return;
   const button=document.querySelector("#saveQuote"),form=Object.fromEntries(new FormData(event.currentTarget));
-  form.phi_lap_rap=Number(form.phi_lap_rap)||0;form.phi_van_chuyen=Number(form.phi_van_chuyen)||0;form.giam_gia=Number(form.giam_gia)||0;
+  form.phi_lap_rap=HVD_CHUNG.soTien(form.phi_lap_rap);
+  form.phi_van_chuyen=HVD_CHUNG.soTien(form.phi_van_chuyen);
+  form.giam_gia=HVD_CHUNG.soTien(form.giam_gia);
   form.san_pham=quoteItems.map(({uid,categoryKey,anh_dai_dien,tinh_trang,...item})=>({...item,danh_muc:item.danh_muc||categoryRows.find(row=>row.category.key===categoryKey)?.tenThucTe||categoriesBuild.find(category=>category.key===categoryKey)?.label,ngoai_hinh:tinh_trang}));
   button.disabled=true;
   try{
@@ -351,8 +359,8 @@ document.querySelector("#printQuote").onclick=async event=>{
         baoHanh:Number(item.bao_hanh_thang)||0,soLuong:Number(item.so_luong),donGia:Number(item.gia_ban)
       })),
       tongLinhKien:amounts.subtotal,
-      phiLapRap:Number(form.elements.phi_lap_rap.value||0),
-      phiVanChuyen:Number(form.elements.phi_van_chuyen.value||0),
+      phiLapRap:HVD_CHUNG.soTien(form.elements.phi_lap_rap.value),
+      phiVanChuyen:HVD_CHUNG.soTien(form.elements.phi_van_chuyen.value),
       giamGia:amounts.discount,
       tongThanhToan:amounts.total,
       ghiChu:String(form.elements.ghi_chu.value||"").trim()

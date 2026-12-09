@@ -23,6 +23,60 @@
     tu_choi_bao_hanh:"Từ chối bảo hành",da_sua_chua:"Đã sửa chữa",da_doi_linh_kien:"Đã đổi linh kiện"
   };
   const giaTriChuaNhan = new Set();
+  const dinhDangTien=new Intl.NumberFormat("vi-VN",{maximumFractionDigits:0});
+  function soTien(value){
+    if(value===null||value===undefined||String(value).trim()==="")return 0;
+    const text=String(value).trim();
+    const digits=/^\d+$/.test(text)?text:/^\d{1,3}(?:\.\d{3})+$/.test(text)?text.replace(/\./g,""):null;
+    if(digits===null)return NaN;
+    const amount=Number(digits);
+    return Number.isSafeInteger(amount)?amount:NaN;
+  }
+  function dinhDangOInputTien(input){
+    const raw=String(input.value??""),start=input.selectionStart,end=input.selectionEnd;
+    if(raw.includes("-")){
+      input.value="";
+      input.setCustomValidity("Chỉ chấp nhận số nguyên không âm.");
+      input.setAttribute("aria-invalid","true");
+      if(start!==null)input.setSelectionRange(0,0);
+      return;
+    }
+    const rawDigits=raw.replace(/\D/g,""),digits=rawDigits.replace(/^0+(?=\d)/,"");
+    if(!digits){
+      input.value="";
+      input.setCustomValidity("");
+      input.removeAttribute("aria-invalid");
+      if(start!==null)input.setSelectionRange(0,0);
+      return;
+    }
+    const amount=Number(digits);
+    if(!Number.isSafeInteger(amount)){
+      input.setCustomValidity("Giá trị phải là số nguyên không âm trong giới hạn hỗ trợ.");
+      input.setAttribute("aria-invalid","true");
+      return;
+    }
+    input.setCustomValidity("");
+    input.removeAttribute("aria-invalid");
+    const formatted=dinhDangTien.format(amount);
+    const removedLeading=rawDigits.length-digits.length;
+    const positionAfter=(digitCount)=>{
+      if(digitCount<=0)return 0;
+      let seen=0;
+      for(let index=0;index<formatted.length;index++){
+        if(/\d/.test(formatted[index])&&++seen>=digitCount)return index+1;
+      }
+      return formatted.length;
+    };
+    input.value=formatted;
+    if(start!==null){
+      const startDigits=raw.slice(0,start).replace(/\D/g,"").length;
+      const endDigits=raw.slice(0,end).replace(/\D/g,"").length;
+      input.setSelectionRange(
+        positionAfter(Math.max(0,startDigits-removedLeading)),
+        positionAfter(Math.max(0,endDigits-removedLeading))
+      );
+    }
+  }
   window.HVD_CHUNG={
     menu,
     esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))},
@@ -49,7 +103,22 @@
       document.body.appendChild(e);
       setTimeout(()=>e.remove(),3500);
     },
-    tien(n){return new Intl.NumberFormat("vi-VN",{maximumFractionDigits:0}).format(Number(n||0))+" đ"},
+    dinhDangSoTien(n){return dinhDangTien.format(Number(n||0))},
+    soTien,
+    dinhDangOInputTien,
+    ganTien(input,value){
+      input.value=value===null||value===undefined||value===""?"":String(value);
+      dinhDangOInputTien(input);
+    },
+    bindTien(root=document){
+      root.querySelectorAll("[data-tien]").forEach(input=>{
+        if(input.dataset.tienDaGan)return;
+        input.dataset.tienDaGan="true";
+        input.addEventListener("input",()=>dinhDangOInputTien(input));
+        dinhDangOInputTien(input);
+      });
+    },
+    tien(n){return this.dinhDangSoTien(n)+" đ"},
     ngay(s){if(!s)return "";const d=new Date(s);return isNaN(d)?String(s):d.toLocaleDateString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})},
     homNay(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Ho_Chi_Minh"}).format(new Date())},
     khung(tieuDe,noiDung){

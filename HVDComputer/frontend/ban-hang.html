@@ -51,7 +51,7 @@ HVD_CHUNG.khung("Bán hàng",`
   <h2>Đơn hàng hiện tại</h2>
   <div class="bang-boc"><table><thead><tr><th>Sản phẩm / sê-ri</th><th>SL</th><th>Bảo hành</th><th>Đơn giá</th><th>Giảm giá dòng</th><th>Thành tiền</th><th></th></tr></thead><tbody id="gioHang"></tbody></table></div>
   <div class="pos-totals"><div><span>Tạm tính</span><strong id="tongTruocGiam">0 đ</strong></div><div><span>Giảm giá từng dòng</span><strong id="giamDong">0 đ</strong></div>
-    <label>Giảm giá đơn hàng (VNĐ)<input id="giamGia" type="number" min="0" step="1" value="0"></label>
+    <label>Giảm giá đơn hàng (VNĐ)<input id="giamGia" type="text" inputmode="numeric" data-tien placeholder="0"></label>
     <div class="pos-grand-total"><span>Tổng thanh toán</span><strong id="tongThanhToan">0 đ</strong></div>
   </div>
   <p id="trangThaiTong" class="trang-thai-tai" role="status"></p>
@@ -91,6 +91,7 @@ HVD_CHUNG.khung("Bán hàng",`
 </script>
 <script>
 document.querySelector('[name="ngay"]').value=HVD_CHUNG.homNay();
+HVD_CHUNG.bindTien();
 document.querySelector("#form").dataset.idempotencyKey=crypto.randomUUID();
 document.querySelector("#tuNgay").value="";document.querySelector("#denNgay").value="";
 function esc(value){return HVD_CHUNG.esc(value)}
@@ -103,12 +104,13 @@ function veGio(){
     <td><strong>${esc(item.ten)}</strong><br><small>${esc(item.so_seri||"Không có sê-ri")}</small></td>
     <td>${item.linh_kien_id?1:`<input data-qty="${index}" type="number" min="1" max="${item.ton_theo_lo}" value="${item.so_luong}" aria-label="Số lượng ${esc(item.ten)}" style="width:82px">`}</td>
     <td>${esc(item.bao_hanh_hien_thi||"Theo lô")}</td><td>${HVD_CHUNG.tien(item.gia_ban_luc_ban)}</td>
-    <td><input data-discount="${index}" type="number" min="0" max="${item.so_luong*item.gia_ban_luc_ban}" step="1" value="${Number(item.giam_gia||0)}" aria-label="Giảm giá dòng ${esc(item.ten)}" style="width:110px"></td>
+    <td><input data-discount="${index}" type="text" inputmode="numeric" data-tien placeholder="0" value="${Number(item.giam_gia||0)?HVD_CHUNG.dinhDangSoTien(item.giam_gia):""}" aria-label="Giảm giá dòng ${esc(item.ten)}" style="width:110px"></td>
     <td>${HVD_CHUNG.tien(item.so_luong*item.gia_ban_luc_ban-Number(item.giam_gia||0))}</td>
     <td><button class="nut do" type="button" data-remove="${index}" aria-label="Bỏ ${esc(item.ten)}">Bỏ</button></td></tr>`).join("")||'<tr><td colspan="7">Chưa chọn sản phẩm</td></tr>';
-  const total=tongHang(),lineDiscount=tongGiamDong(),discount=Number(document.querySelector("#giamGia").value||0);
-  const validLines=cart.every(item=>Number.isSafeInteger(Number(item.giam_gia||0))&&Number(item.giam_gia||0)>=0&&Number(item.giam_gia||0)<=item.so_luong*item.gia_ban_luc_ban);
-  const validDiscount=Number.isSafeInteger(discount)&&discount>=0&&discount<=total-lineDiscount;
+  HVD_CHUNG.bindTien(rows);
+  const total=tongHang(),lineDiscount=tongGiamDong(),discountInput=document.querySelector("#giamGia"),discount=HVD_CHUNG.soTien(discountInput.value);
+  const validLines=[...rows.querySelectorAll("[data-discount]")].every(input=>input.validity.valid)&&cart.every(item=>Number.isSafeInteger(Number(item.giam_gia||0))&&Number(item.giam_gia||0)>=0&&Number(item.giam_gia||0)<=item.so_luong*item.gia_ban_luc_ban);
+  const validDiscount=discountInput.validity.valid&&Number.isSafeInteger(discount)&&discount>=0&&discount<=total-lineDiscount;
   document.querySelector("#tongTruocGiam").textContent=HVD_CHUNG.tien(total);
   document.querySelector("#giamDong").textContent=HVD_CHUNG.tien(lineDiscount);
   document.querySelector("#tongThanhToan").textContent=HVD_CHUNG.tien(validDiscount&&validLines?total-lineDiscount-discount:0);
@@ -116,10 +118,10 @@ function veGio(){
   document.querySelector("#submit").disabled=!cart.length||!validDiscount||!validLines;
   rows.querySelectorAll("[data-remove]").forEach(button=>button.onclick=()=>{cart.splice(Number(button.dataset.remove),1);veGio()});
   rows.querySelectorAll("[data-discount]").forEach(input=>input.onchange=()=>{
-    const item=cart[Number(input.dataset.discount)],discount=Number(input.value);
-    if(!Number.isSafeInteger(discount)||discount<0||discount>item.so_luong*item.gia_ban_luc_ban){
+    const item=cart[Number(input.dataset.discount)],discount=HVD_CHUNG.soTien(input.value);
+    if(!input.validity.valid||!Number.isSafeInteger(discount)||discount<0||discount>item.so_luong*item.gia_ban_luc_ban){
       HVD_CHUNG.thongBao("Giảm giá dòng phải nằm trong khoảng từ 0 đến thành tiền dòng.",true);
-      input.value=Number(item.giam_gia||0);return;
+      HVD_CHUNG.ganTien(input,item.giam_gia||"");return;
     }
     item.giam_gia=discount;veGio();
   });
@@ -309,7 +311,7 @@ document.querySelector("#form").onsubmit=async event=>{
   event.preventDefault();if(!cart.length)return;
   const form=event.currentTarget,button=document.querySelector("#submit");
   const body=Object.fromEntries(new FormData(form));body.san_pham=cart.map(item=>({san_pham_id:item.san_pham_id,so_luong:item.so_luong,linh_kien_id:item.linh_kien_id||null,gia_ban_luc_ban:item.gia_ban_luc_ban,giam_gia:Number(item.giam_gia||0)}));
-  body.giam_gia=Number(document.querySelector("#giamGia").value||0);
+  body.giam_gia=HVD_CHUNG.soTien(document.querySelector("#giamGia").value);
   const selectedId=document.querySelector("#tenKhach").dataset.customerId;if(selectedId)body.khach_hang_id=Number(selectedId);
   button.disabled=true;button.textContent="Đang hoàn thành đơn hàng…";
   try{
@@ -317,7 +319,7 @@ document.querySelector("#form").onsubmit=async event=>{
     HVD_CHUNG.thongBao(`Đã hoàn thành đơn ${result.ma}`);
     cart=[];form.reset();form.dataset.idempotencyKey=crypto.randomUUID();form.elements.ngay.value=HVD_CHUNG.homNay();
     document.querySelector("#tenKhach").dataset.customerId="";document.querySelector("#goiYKhach").innerHTML="";
-    document.querySelector("#giamGia").value="0";veGio();await Promise.all([napDonHang(),taiSanPham()]);
+    document.querySelector("#giamGia").value="";veGio();await Promise.all([napDonHang(),taiSanPham()]);
   }catch(error){HVD_CHUNG.thongBao(error.message,true)}
   finally{button.textContent="Hoàn thành đơn hàng";veGio()}
 };

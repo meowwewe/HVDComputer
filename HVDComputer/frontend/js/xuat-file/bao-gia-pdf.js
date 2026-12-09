@@ -7,7 +7,7 @@
   }
 
   function dinhDangTien(value){
-    return `${new Intl.NumberFormat("vi-VN",{maximumFractionDigits:0}).format(value)} đ`;
+    return HVD_CHUNG.tien(value);
   }
 
   function docDataUrl(blob){

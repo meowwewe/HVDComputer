@@ -34,6 +34,8 @@
 - [ ] Điều hướng, breadcrumb, active state, modal và focus.
 - [ ] Bảng dài, tìm kiếm, filter, sort, phân trang, reset filter.
 - [ ] Số tiền, ngày, timezone, đơn vị và text tiếng Việt.
+- [ ] Trên mobile, input/select/textarea tối thiểu 16px; focus không tự zoom, nhưng người dùng vẫn pinch zoom được.
+- [ ] Ô tiền dùng placeholder thay cho số 0 mặc định; nhập/xóa ở đầu, giữa và cuối, dán giá trị có dấu chấm; payload API là số nguyên an toàn.
 - [ ] Font/icon/image tải lỗi có fallback rõ ràng.
 - [ ] Responsive ở desktop, tablet và mobile; không tràn ngang.
 - [ ] Light/Dark nếu sản phẩm hỗ trợ; contrast và state color.

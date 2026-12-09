@@ -719,6 +719,11 @@ textarea:focus {
   box-shadow: 0 0 0 3px rgba(37, 99, 235, .14);
 }
 
+input[aria-invalid="true"] {
+  border-color: var(--mau-loi);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mau-loi) 18%, transparent);
+}
+
 input::placeholder,
 textarea::placeholder {
   color: #94a3b8;

@@ -65,7 +65,7 @@ HVD_CHUNG.khung("Sản phẩm",`
     <label>Trạng thái kinh doanh<select id="locTrangThai"><option value="dang_ban">Đang bán</option><option value="ngung_ban">Ngừng bán</option><option value="tat_ca">Tất cả</option></select></label>
     <label>Tình trạng tồn<select id="locTon"><option value="">Mọi mức tồn</option><option value="con">Còn hàng</option><option value="thap">Sắp hết hàng</option><option value="het">Hết hàng</option></select></label>
     <label>Sắp xếp<select id="sapXep"><option value="ngay_nhap">Ngày nhập mới nhất</option><option value="ten">Tên A–Z</option><option value="gia_tang">Giá bán tăng dần</option><option value="gia_giam">Giá bán giảm dần</option><option value="ton">Tồn kho thấp nhất</option></select></label>
-    <div><span class="trang-thai-tai">Khoảng giá (VNĐ)</span><div class="khoang-gia"><input id="giaTu" type="number" min="0" step="1000" placeholder="Từ"><input id="giaDen" type="number" min="0" step="1000" placeholder="Đến"></div></div>
+    <div><span class="trang-thai-tai">Khoảng giá (VNĐ)</span><div class="khoang-gia"><input id="giaTu" type="text" inputmode="numeric" data-tien placeholder="0"><input id="giaDen" type="text" inputmode="numeric" data-tien placeholder="0"></div></div>
     <div class="hanh-dong-bo-loc"><button id="datLai" class="nut phu" type="button">Đặt lại bộ lọc</button><div class="view-toggle" role="group" aria-label="Cách hiển thị sản phẩm"><button class="nut phu" id="viewGrid" type="button" aria-pressed="false">Lưới</button><button class="nut phu" id="viewTable" type="button" aria-pressed="true">Bảng</button></div><button id="xuatExcel" class="nut phu" type="button">Xuất Excel</button></div>
   </div>
 </section>
@@ -84,7 +84,7 @@ document.querySelector(".noi-dung").insertAdjacentHTML("beforeend",`
   <label>Danh mục<select name="danh_muc_id"><option value="">Không chọn danh mục</option></select></label>
   <label>Thương hiệu<input name="thuong_hieu" maxlength="120"></label>
   <label>Tình trạng<select name="tinh_trang" required><option value="moi">Hàng mới</option><option value="cu">Hàng cũ</option></select></label>
-  <label>Giá bán (VNĐ)<input name="gia_ban" type="number" min="0" step="1" required></label>
+  <label>Giá bán (VNĐ)<input name="gia_ban" type="text" inputmode="numeric" data-tien placeholder="0" required></label>
   <label>Bảo hành mặc định (tháng)<input name="bao_hanh_thang" type="number" min="0" max="1200" step="1" required></label>
   <label>Ngoại hình<textarea name="ngoai_hinh" maxlength="2000"></textarea></label>
   <label>Ghi chú<textarea name="ghi_chu" maxlength="2000"></textarea></label>
@@ -126,11 +126,15 @@ const controls={
 for(const [key,input] of Object.entries(controls)){
   if(paramsBanDau.has(key))input.value=paramsBanDau.get(key);
 }
+HVD_CHUNG.bindTien();
 function esc(value){return HVD_CHUNG.esc(value)}
 function thongSoGiaTri(value){return new Intl.NumberFormat("vi-VN").format(Number(value||0))}
 function taoBoLoc(){
   const params=new URLSearchParams();
-  for(const [key,input] of Object.entries(controls))if(input.value)params.set(key,input.value);
+  for(const [key,input] of Object.entries(controls))if(input.value){
+    const isCurrency=input.hasAttribute("data-tien"),value=isCurrency?HVD_CHUNG.soTien(input.value):input.value;
+    if(!isCurrency||Number.isSafeInteger(value))params.set(key,String(value));
+  }
   params.set("trang",String(page));params.set("kich_thuoc",String(kichThuoc));
   return params;
 }
@@ -285,6 +289,7 @@ async function moSua(id){
     const form=document.querySelector("#formEditProduct");
     form.elements.id.value=item.id;
     for(const key of ["ten","thuong_hieu","tinh_trang","gia_ban","bao_hanh_thang","ngoai_hinh","ghi_chu","trang_thai"])form.elements[key].value=item[key]??"";
+    HVD_CHUNG.dinhDangOInputTien(form.elements.gia_ban);
     form.elements.danh_muc_id.innerHTML='<option value="">Không chọn danh mục</option>'+categories.map(category=>`<option value="${category.id}">${esc(category.ten)}</option>`).join("");
     form.elements.danh_muc_id.value=item.danh_muc_id||"";
     productEditImages=item.hinh_anh||[];removedProductImages=new Set();renderEditImages();
@@ -387,7 +392,7 @@ document.querySelector("#formEditProduct").onsubmit=async event=>{
   const data=Object.fromEntries(new FormData(form).entries());
   const id=data.id;
   delete data.id;
-  data.danh_muc_id=data.danh_muc_id||null;data.gia_ban=Number(data.gia_ban);data.bao_hanh_thang=Number(data.bao_hanh_thang);
+  data.danh_muc_id=data.danh_muc_id||null;data.gia_ban=HVD_CHUNG.soTien(data.gia_ban);data.bao_hanh_thang=Number(data.bao_hanh_thang);
   savingProductEdit=true;
   form.querySelectorAll("input,select,textarea,button").forEach(control=>{control.disabled=true});
   kiemTraSoAnhMoi();document.querySelector("#editProductError").textContent="Đang lưu sản phẩm…";

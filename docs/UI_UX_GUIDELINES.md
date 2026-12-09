@@ -63,6 +63,8 @@ Các nguyên tắc dưới đây áp dụng cho nhiều website; mã màu, logo 
 ## Responsive, theme và accessibility
 
 - Kiểm tra tối thiểu màn hình rộng, tablet, điện thoại hẹp; HVDComputer hiện có breakpoint quanh 1024px, 767px và 560px trong stylesheet.
+- Trên mobile, input/select/textarea có cỡ chữ tối thiểu 16px để tránh Safari tự zoom khi focus; không khóa pinch zoom trong viewport.
+- Trường tiền dùng text + `inputmode="numeric"`, placeholder `0`, helper tiền dùng chung và giữ caret khi định dạng; API nhận số nguyên không có dấu phân cách.
 - Kiểm tra body scroll width, bảng dài, dialog, biểu mẫu nhiều cột, menu và vùng thao tác cảm ứng.
 - Theme đổi bằng class/body tokens; trạng thái phải giữ được sau điều hướng theo cơ chế hiện có.
 - Hỗ trợ `prefers-reduced-motion`; không dùng animation làm điều kiện duy nhất để hiểu trạng thái.
