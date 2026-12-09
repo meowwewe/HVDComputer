@@ -143,3 +143,10 @@
 - Pages Production deployment `a7f0a3e5-5d22-4b40-9416-a7f729c0580a`, nhánh `main`, source `02a925b`, URL chính `https://hdvcomputer.pages.dev`.
 - Worker và Pages proxy `/api/health` HTTP 200; CORS preflight từ Pages chính HTTP 204 với origin chính xác. Tám route chính `/`, `/san-pham`, `/danh-muc`, `/nhap-hang`, `/ban-hang`, `/bao-gia`, `/bao-hanh`, `/khach-hang` đều HTTP 200. Shared script Production chứa nhãn “Hàng lướt”, không còn nhãn “Còn BHH”.
 - Không đăng nhập hoặc tạo giao dịch thử trên Production; UAT các luồng cần xác thực chưa hoàn tất. Các kiểm thử UI/API trước release dùng browser local, API giả lập, D1 mock và SQLite cô lập.
+
+## Đặt phân trang trang Sản phẩm thành 10 (Production, 2026-12-09)
+
+- Trang Sản phẩm đổi từ 20 xuống 10 sản phẩm mỗi trang; `npm test` backend không chạy lại vì không có thay đổi backend. Kiểm tra cú pháp inline script và xác nhận query API dùng `kich_thuoc=10`; xuất toàn bộ sản phẩm tiếp tục dùng 100 mỗi truy vấn.
+- Commit `55473f4270364b4e15b62d375e89a31708ffeae0` đã được push lên `main` và `fix/intake-serial-like-new`.
+- Pages Production deployment `4937fbc5-6cff-492b-993b-b5c1dd54ba2d`, source `55473f4`. URL chính `/san-pham` và URL deployment đều HTTP 200, HTML có `const kichThuoc=10` và không còn `const kichThuoc=20`.
+- Không triển khai Worker, chạy migration hoặc thay đổi dữ liệu D1/R2.

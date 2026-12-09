@@ -165,3 +165,9 @@ Giữ file backup ngoài repository. Sau deploy, xác nhận Worker và Pages `/
 - Pages deployment `a7f0a3e5-5d22-4b40-9416-a7f729c0580a`, môi trường Production, nhánh `main`, source `02a925b`; alias chính `https://hdvcomputer.pages.dev`.
 - Worker và Pages proxy `/api/health` trả HTTP 200; CORS preflight từ Pages chính trả HTTP 204 và đúng `Access-Control-Allow-Origin`. Tám route chính `/`, `/san-pham`, `/danh-muc`, `/nhap-hang`, `/ban-hang`, `/bao-gia`, `/bao-hanh`, `/khach-hang` đều trả HTTP 200. Shared script có nhãn “Hàng lướt”, không còn “Còn BHH”.
 - Không đăng nhập hoặc tạo giao dịch thử trên Production; UAT nghiệp vụ cần xác thực chưa hoàn tất. Ba file yêu cầu `.md` untracked ở root được giữ nguyên, không stage; Pages chỉ tải thư mục `frontend`.
+
+#### Đặt phân trang Sản phẩm thành 10 (Production, 2026-12-09)
+
+- Commit `55473f4270364b4e15b62d375e89a31708ffeae0` đã được push lên `main` và nhánh `fix/intake-serial-like-new`.
+- Pages Production deployment `4937fbc5-6cff-492b-993b-b5c1dd54ba2d`, nhánh `main`, source `55473f4`; URL chính `https://hdvcomputer.pages.dev`.
+- Trang `/san-pham` và URL deployment đều HTTP 200, HTML đang phục vụ có `kichThuoc=10`. Không thay đổi Worker hoặc D1; xuất danh sách vẫn lấy 100 sản phẩm mỗi trang để ghép đầy đủ kết quả.
