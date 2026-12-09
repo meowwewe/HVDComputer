@@ -122,3 +122,13 @@
 - Test backend hiệu chỉnh sê-ri dùng mock D1; fixture SQLite xác minh câu lệnh UPDATE/audit và FK trên schema mới. Chưa chạy Preview có đăng nhập.
 - Nhãn giao diện `con_bhh` được kiểm tra là “Hàng lướt”; giữ nguyên giá trị kỹ thuật và màu xanh, không đổi snapshot, dữ liệu hay thời hạn/chính sách bảo hành.
 - Chưa backup Production cho đợt này, chưa áp dụng migration `0013` lên Preview/Production, chưa push/merge hoặc deploy. Chưa sử dụng SKILL; không có thao tác Production trong lượt kiểm thử này.
+
+## Sửa nhập hàng, sê-ri và nhãn Hàng lướt (Preview, 2026-12-09)
+
+- Commit `2c71ca2` (implementation) và `9551484` (Preview CORS allowlist) đã được push lên `fix/intake-serial-like-new`; nhánh gốc `main` tại thời điểm này là `d93bb0a`.
+- Trước migration, D1 Preview `hvdcomputer-preview-db` được export ngoài repository thành `hvdcomputer-preview-before-0013-20261209.sql` (26.082 bytes, SHA-256 `3C202E72B5E8E94B33FE95582611057ADEAAF2B3C8D74C45BCDB76253A95F1FA`). Restore thử đạt `integrity_check=ok`, `foreign_key_check` rỗng, 29 bảng.
+- Migration `0013_sua_so_seri_audit.sql` đã áp dụng trên D1 Preview; Wrangler xác nhận không còn migration chờ và bảng audit tồn tại. `PRAGMA foreign_key_check` trên Preview trả rỗng. D1 từ chối lệnh remote `PRAGMA integrity_check` với `SQLITE_AUTH`; export sau migration được restore cô lập, `integrity_check=ok`, `foreign_key_check` rỗng. So sánh export trước/sau cho thấy không đổi row count của các bảng dữ liệu cũ; chỉ migration ledger tăng một dòng và bảng audit mới được thêm.
+- Worker Preview `hvdcomputer-api-preview`, version `9b1b5674-f0b2-4a18-baf0-8eded874d9ba`; health HTTP 200.
+- Pages Preview deployment `122b0744` tại `https://fix-intake-serial-like-new.hdvcomputer.pages.dev`, thực hiện từ commit local `9551484`; Pages `/api/health` HTTP 200 qua proxy. CORS preflight từ URL branch trả HTTP 204 và `Access-Control-Allow-Origin` khớp.
+- Không có tài khoản Preview được dùng để kiểm thử thao tác cần đăng nhập; chưa hoàn tất UAT nghiệp vụ qua Worker/D1 trực tiếp. Các kiểm thử nhập hàng trên browser dùng API giả lập, test serial backend dùng D1 mock và SQLite fixture.
+- Chưa tạo backup Production cho đợt này, chưa áp dụng `0013` lên Production, chưa merge/push `main`, chưa deploy Production. Không dùng Production làm dữ liệu thử.

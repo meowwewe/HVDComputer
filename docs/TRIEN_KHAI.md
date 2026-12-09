@@ -47,7 +47,7 @@ Preview dùng tài nguyên riêng, không dùng D1/R2 Production:
 - Worker: `hvdcomputer-api-preview`.
 - Pages branch URL: `https://fix-production-regression-pa.hdvcomputer.pages.dev` (Cloudflare rút ngắn alias từ tên branch); biến Preview `API_BASE_URL` trỏ Worker Preview.
 
-Tại lần kiểm tra ngày 2026-12-09, hai migration `0010_*.sql` và `0011_xoa_thong_so_ky_thuat.sql` đã áp dụng trên cả Production và Preview; migration `0012_con_bhh_product_condition.sql` đã áp dụng trên Preview nhưng còn chờ trên Production. Giữ nguyên tên các migration đã áp dụng; không sửa hai migration `0010`:
+Tại lần kiểm tra ngày 2026-12-09, hai migration `0010_*.sql`, `0011_xoa_thong_so_ky_thuat.sql` và `0012_con_bhh_product_condition.sql` đã áp dụng trên Production và Preview. `0013_sua_so_seri_audit.sql` đã áp dụng trên Preview, còn chờ Production. Giữ nguyên tên các migration đã áp dụng; không sửa hai migration `0010`:
 
 Trước đợt cập nhật Còn BHH, Preview đã kiểm tra `/api/health`, các trang chính, schema D1 và trạng thái migration. Worker Preview version `c5cc64e1-8656-4a47-a2b7-fb81d45a358f`; Pages Preview `https://fix-production-regression-pa.hdvcomputer.pages.dev`.
 
@@ -97,6 +97,16 @@ npx wrangler pages deploy . --project-name hdvcomputer
 Sau deploy, kiểm tra `/api/health` trên Worker và Pages, tải trang Sản phẩm/Chi tiết sản phẩm, rồi kiểm tra đăng nhập và tra cứu. Không dùng phiếu nhập thử trên D1 production.
 
 Triển khai hoàn tất: Worker version `b73002df-ddbd-4ae7-81e8-d3ba97d6edf5`; Pages production source `74f8801` tại https://hdvcomputer.pages.dev. Các URL sạch `/san-pham` và `/chi-tiet-san-pham?id=...` cùng API health đã trả HTTP 200.
+
+#### Sửa nhập hàng, sê-ri và nhãn Hàng lướt trên Preview (2026-12-09)
+
+- Nhánh `fix/intake-serial-like-new`; commit implementation `2c71ca2`, commit allowlist Preview `9551484`.
+- Trước migration, backup D1 Preview được lưu ngoài repository: `hvdcomputer-preview-before-0013-20261209.sql` (26.082 bytes, SHA-256 `3C202E72B5E8E94B33FE95582611057ADEAAF2B3C8D74C45BCDB76253A95F1FA`). Restore thử trong SQLite cô lập đạt integrity/FK.
+- Migration `0013_sua_so_seri_audit.sql` đã áp dụng; Wrangler xác nhận không còn migration chờ. `PRAGMA foreign_key_check` từ D1 Preview trả rỗng. D1 từ chối remote `PRAGMA integrity_check` với `SQLITE_AUTH`; bản export sau migration khôi phục cô lập đạt `integrity_check=ok`, `foreign_key_check` rỗng và không đổi row count các bảng dữ liệu cũ.
+- Worker Preview version `9b1b5674-f0b2-4a18-baf0-8eded874d9ba`; Pages Preview deployment `122b0744`, branch URL `https://fix-intake-serial-like-new.hdvcomputer.pages.dev`.
+- Worker và Pages proxy `/api/health` HTTP 200; CORS preflight cho URL branch HTTP 204 và cho phép đúng origin.
+- Pages project không có Git Provider; Pages được deploy bằng Wrangler CLI từ commit local `9551484`. Wrangler cảnh báo có ba file yêu cầu untracked ở root; các file đó không nằm trong thư mục Pages được upload và không được stage.
+- Chưa có tài khoản Preview để kiểm thử authenticated workflows. Production chưa được backup hoặc thay đổi trong đợt này.
 
 ### Cập nhật các nhóm giao dịch và Build PC
 

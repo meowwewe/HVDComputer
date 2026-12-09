@@ -7,6 +7,7 @@
 - [x] Run `git diff --check` and confirm no unresolved merge markers remain.
 - [x] Test serial edits by stable unit ID: ready-unit updates, duplicate rejection, role checks for sold/warranty-linked units, audit history, and unchanged transaction snapshots.
 - [ ] Test intake confirmation after adding a valid line, an incomplete draft warning, invalid shared fields, retry preservation, and duplicate-submit protection against a live Preview API.
+- [x] Validate `0013_sua_so_seri_audit.sql` on an isolated SQLite fixture and Preview; preserve pre-existing row counts, create the audit table, and verify export restore integrity/FKs.
 - [ ] Apply pending migrations to an isolated database containing linked product, intake, stock-lot, sale, warranty, and quote rows; verify preserved IDs/values, expected condition checks/indexes/triggers, and `PRAGMA foreign_key_check`.
 - [x] Verify only `moi`, `con_bhh`, and `cu` are accepted as product conditions; unsupported API values are rejected.
 
@@ -28,6 +29,7 @@
 - [ ] Verify product-code allocation is monotonic and does not reuse a deleted code.
 - [ ] Verify an in-stock product can be deleted after confirmation and historical purchase, sales, and warranty details remain visible.
 - [ ] Verify R2 image uploads contain the compressed WebP output, not the original file.
-- [ ] Verify `/api/health`, login, and the Preview API origin.
+- [x] Verify Preview `/api/health`, feature-branch CORS, and migration status.
+- [ ] Verify Preview login and authenticated workflows with an owner-provided test account.
 
 Do not run the Preview data checks against Production. Do not deploy Production until the owner explicitly approves it.
