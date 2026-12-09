@@ -110,3 +110,15 @@
 - Worker Production version `63d069eb-1e6a-45ad-8dc0-d8b4522ad7c0`; Pages Production deployment `dd52ebf4-bce8-4d0d-b888-0eb9cb2f29b5`, nhánh `main`, source `2efdb5f`, URL `https://dd52ebf4.hdvcomputer.pages.dev` (alias chính https://hdvcomputer.pages.dev).
 - Worker và Pages `/api/health` trả HTTP 200; CORS preflight từ Pages chính trả HTTP 204 và cho phép đúng origin. Tám trang chính cùng trang chi tiết sản phẩm trả HTTP 200; HTML sản phẩm có lựa chọn và nhãn `Còn BHH`.
 - Không đăng nhập hoặc tạo giao dịch thử trên Production. Luồng nghiệp vụ cần phiên đăng nhập chưa được kiểm thử sau deploy; xác minh Production ở đây bao gồm migration/dữ liệu, health, CORS và nội dung trang tĩnh.
+
+## Sửa nhập hàng, sê-ri và nhãn Hàng lướt (local, 2026-12-09)
+
+- Nguyên nhân lỗi xác nhận giá đã được tái hiện: sau khi thêm dòng, các ô giá `required` bị reset trong form; browser chặn submit bằng native constraint validation trước khi handler có thể dùng dữ liệu đã lưu trong giỏ hàng. Thêm `novalidate` và validation nghiệp vụ riêng để form chỉ kiểm tra dòng hàng đã thêm cùng thông tin chung.
+- `npm test` trong `HVDComputer/backend`: đạt 55/55. Hai dòng `Error: simulated ... failure` là failure injection có chủ đích của test dọn R2/D1; runner hoàn tất thành công.
+- `node --check` Worker, test sê-ri, JavaScript dùng chung và inline script trên tám trang chính cùng trang chi tiết sản phẩm: đạt. `git diff --check`: đạt.
+- SQLite cô lập chạy toàn bộ migrations tới `0013_sua_so_seri_audit.sql`; integrity check `ok`, foreign-key check rỗng. Fixture kiểm tra D1-style update + audit: đổi sê-ri thành công có một bản ghi audit; update stale không ghi audit; CHECK từ chối audit no-op.
+- Trình duyệt local rà tám trang ở desktop 1365px và mobile 390px, light/dark: không có page overflow; input/select/textarea trên mobile từ 16px; không phát sinh uncaught page error trong lần rà. Đây là kiểm tra bố cục với API local chưa chạy, không phải UAT nghiệp vụ có dữ liệu.
+- Luồng nhập được kiểm tra trên trang local bằng trạng thái sản phẩm và API giả lập: thêm dòng giá nhập 1.000.000; các ô giá được reset và `form.checkValidity()` là false; bấm xác nhận vẫn gọi POST giả lập một lần với `don_gia: 1000000`, rồi dọn giỏ. Dòng đang soạn chưa thêm hiển thị cảnh báo và không gửi phiếu. Chưa xác minh retry, gửi lặp, nhiều dòng hoặc API Worker/D1 trực tiếp.
+- Test backend hiệu chỉnh sê-ri dùng mock D1; fixture SQLite xác minh câu lệnh UPDATE/audit và FK trên schema mới. Chưa chạy Preview có đăng nhập.
+- Nhãn giao diện `con_bhh` được kiểm tra là “Hàng lướt”; giữ nguyên giá trị kỹ thuật và màu xanh, không đổi snapshot, dữ liệu hay thời hạn/chính sách bảo hành.
+- Chưa backup Production cho đợt này, chưa áp dụng migration `0013` lên Preview/Production, chưa push/merge hoặc deploy. Chưa sử dụng SKILL; không có thao tác Production trong lượt kiểm thử này.

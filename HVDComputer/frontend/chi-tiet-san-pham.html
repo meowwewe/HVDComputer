@@ -116,8 +116,11 @@ function render(product){
     const serialId=button.dataset.saveSerial,input=document.querySelector(`[data-serial-value="${serialId}"]`);
     button.disabled=true;
     try{
-      await HVD_API.put(`/api/san-pham/${product.id}/ca-the/${serialId}`,{so_seri:input.value});
-      HVD_CHUNG.thongBao("Đã cập nhật sê-ri");await tai();
+      const result=await HVD_API.put(`/api/san-pham/${product.id}/ca-the/${serialId}`,{so_seri:input.value});
+      HVD_CHUNG.thongBao(result.can_hieu_chinh_lich_su
+        ?"Đã hiệu chỉnh sê-ri. Hóa đơn giữ sê-ri gốc; có thể tra cứu bảo hành bằng sê-ri cũ hoặc mới."
+        :"Đã cập nhật sê-ri.");
+      await tai();
     }catch(error){HVD_CHUNG.thongBao(error.message,true)}finally{button.disabled=false}
   });
   document.querySelectorAll("[data-tab]").forEach(button=>button.onclick=()=>{

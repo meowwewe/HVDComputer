@@ -467,7 +467,7 @@ async function handle(request, env) {
       if (!row) return loi("Không tìm thấy sản phẩm.", 404);
       const anh = await env.DB.prepare("SELECT * FROM hinh_anh WHERE san_pham_id=? ORDER BY id").bind(id).all();
       const caThe = await env.DB.prepare(
-        `SELECT l.id,l.san_pham_id,l.so_seri,l.ngoai_hinh,l.gia_von,l.trang_thai,l.bao_hanh_thang,l.san_pham_tinh_trang_snapshot,
+        `SELECT l.id,l.san_pham_id,l.ma_ca_the,l.so_seri,l.ngoai_hinh,l.gia_von,l.trang_thai,l.bao_hanh_thang,l.san_pham_tinh_trang_snapshot,
           p.ngay AS ngay_nhap,p.nguon_nhap,p.nguoi_ban,p.dien_thoai,p.thanh_toan,
           c.don_gia AS gia_nhap_thuc_te
          FROM linh_kien l
@@ -505,6 +505,15 @@ async function handle(request, env) {
          LEFT JOIN khach_hang k ON k.id=d.khach_hang_id
          WHERE c.san_pham_id=? ORDER BY d.id DESC LIMIT 100`
       ).bind(id).all();
+      const lichSuSuaSoSeri = auth.vai_tro === "quan_tri"
+        ? await env.DB.prepare(
+          `SELECT h.id,h.linh_kien_id,l.ma_ca_the,h.so_seri_cu,h.so_seri_moi,h.ngay_tao,t.ho_ten AS nguoi_sua
+           FROM lich_su_sua_so_seri h
+           JOIN linh_kien l ON l.id=h.linh_kien_id
+           LEFT JOIN tai_khoan t ON t.id=h.tai_khoan_id
+           WHERE l.san_pham_id=? ORDER BY h.id DESC LIMIT 100`
+        ).bind(id).all()
+        : { results: [] };
       const serialsReady = (caThe.results || []).filter(item => item.trang_thai === "san_sang").length;
       return json({
         ...row,
@@ -514,7 +523,8 @@ async function handle(request, env) {
         ton_cac_lo: tonCacLo.results || [],
         lich_su: lichSu.results || [],
         lich_su_nhap: lichSuNhap.results || [],
-        lich_su_ban: lichSuBan.results || []
+        lich_su_ban: lichSuBan.results || [],
+        lich_su_sua_so_seri: lichSuSuaSoSeri.results || []
       });
     }
     if (["PUT","PATCH"].includes(method) && parts.length === 3) {
@@ -645,19 +655,44 @@ async function handle(request, env) {
       }
       const serial = String(b.so_seri || "").trim() || null;
       const unitId = Number(parts[4]);
-      const unit = await env.DB.prepare("SELECT id FROM linh_kien WHERE id=? AND san_pham_id=?").bind(unitId,id).first();
+      if (!Number.isSafeInteger(unitId) || unitId < 1) return loi("Mã cá thể không hợp lệ.", 400);
+      const unit = await env.DB.prepare("SELECT id,so_seri,trang_thai FROM linh_kien WHERE id=? AND san_pham_id=?").bind(unitId,id).first();
       if (!unit) return loi("Không tìm thấy linh kiện của sản phẩm.", 404);
+      const history = await env.DB.prepare(
+        `SELECT
+          EXISTS(SELECT 1 FROM chi_tiet_don_hang WHERE linh_kien_id=?) AS da_ban,
+          EXISTS(SELECT 1 FROM bao_hanh WHERE linh_kien_id=?) AS co_bao_hanh`
+      ).bind(unitId,unitId).first();
+      const canHieuChinhLichSu = unit.trang_thai !== "san_sang" || Boolean(history?.da_ban || history?.co_bao_hanh);
+      if (canHieuChinhLichSu && auth.vai_tro !== "quan_tri") {
+        return loi("Chỉ quản trị viên được hiệu chỉnh sê-ri của cá thể đã bán hoặc có hồ sơ bảo hành.", 403);
+      }
+      if (serial === unit.so_seri) {
+        return json({ da_cap_nhat: true, so_seri: serial, can_hieu_chinh_lich_su: canHieuChinhLichSu });
+      }
       if (serial) {
         const duplicate = await env.DB.prepare("SELECT id FROM linh_kien WHERE so_seri=? AND id<>?").bind(serial,unitId).first();
         if (duplicate) return loi("Sê-ri đã được sử dụng cho linh kiện khác.", 409);
       }
       try {
-        await env.DB.prepare("UPDATE linh_kien SET so_seri=? WHERE id=? AND san_pham_id=?").bind(serial,unitId,id).run();
+        const results = await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE linh_kien SET so_seri=? WHERE id=? AND san_pham_id=? AND so_seri IS ?"
+          ).bind(serial,unitId,id,unit.so_seri),
+          env.DB.prepare(
+            `INSERT INTO lich_su_sua_so_seri(linh_kien_id,so_seri_cu,so_seri_moi,tai_khoan_id)
+             SELECT id,?,?,? FROM linh_kien
+             WHERE id=? AND san_pham_id=? AND so_seri IS ? AND changes()=1`
+          ).bind(unit.so_seri,serial,auth.tai_khoan_id,unitId,id,serial)
+        ]);
+        if (Number(results[0]?.meta?.changes) !== 1 || Number(results[1]?.meta?.changes) !== 1) {
+          return loi("Sê-ri đã được thay đổi đồng thời; hãy tải lại sản phẩm rồi thử lại.", 409);
+        }
       } catch (error) {
         if (String(error.message).includes("UNIQUE constraint failed")) return loi("Sê-ri đã được sử dụng cho linh kiện khác.", 409);
         throw error;
       }
-      return json({ da_cap_nhat: true });
+      return json({ da_cap_nhat: true, so_seri: serial, can_hieu_chinh_lich_su: canHieuChinhLichSu });
     }
     if (parts.length === 3 && method === "DELETE") {
       if (auth.vai_tro !== "quan_tri") return loi("Chỉ quản trị viên được xóa sản phẩm.", 403);
@@ -1616,7 +1651,7 @@ async function handle(request, env) {
       const serial = "CASE WHEN c.da_chup_snapshot_so_seri=1 THEN c.so_seri_luc_ban ELSE l.so_seri END";
       const match = {
         dien_thoai: { sql: "(k.dien_thoai_chuan LIKE ? OR COALESCE(k.dien_thoai,d.dien_thoai) LIKE ? OR d.dien_thoai LIKE ?)", values: [`%${phone}%`,`%${q}%`,`%${phone84}%`] },
-        so_seri: { sql: `(${serial}=? OR ${serial} LIKE ?)`, values: [q,`${q}%`] },
+        so_seri: { sql: `(${serial}=? OR ${serial} LIKE ? OR l.so_seri=? OR l.so_seri LIKE ?)`, values: [q,`${q}%`,q,`${q}%`] },
         ten_khach: ftsNameQuery
           ? { sql: "b.khach_hang_id IN (SELECT rowid FROM khach_hang_ten_fts WHERE khach_hang_ten_fts MATCH ?)", values: [ftsNameQuery] }
           : { sql: "0", values: [] },
@@ -1633,10 +1668,11 @@ async function handle(request, env) {
           values = match[criteria].values;
         }
       }
-      const exactOrder = criteria === "so_seri" ? `CASE WHEN ${serial}=? THEN 0 ELSE 1 END,` :
+      const exactOrder = criteria === "so_seri" ? `CASE WHEN ${serial}=? OR l.so_seri=? THEN 0 ELSE 1 END,` :
         criteria === "ma_bao_hanh" ? "CASE WHEN b.ma=? THEN 0 ELSE 1 END," : "";
-      const orderValues = criteria === "so_seri" ? [q] : criteria === "ma_bao_hanh" ? [q] : [];
+      const orderValues = criteria === "so_seri" ? [q,q] : criteria === "ma_bao_hanh" ? [q] : [];
       const select = `SELECT DISTINCT b.*,COALESCE(s.ten,b.san_pham_ten_snapshot,'Sản phẩm đã xóa') AS ten_san_pham,${serial} AS so_seri,
+        l.so_seri AS so_seri_hien_tai,
         k.ho_ten AS ten_khach,COALESCE(k.dien_thoai,d.dien_thoai) AS dien_thoai,d.ma AS ma_don,d.ngay AS ngay_mua
         ${joins} ${where}`;
       const rows = await env.DB.prepare(`${select}

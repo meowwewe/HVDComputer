@@ -1,6 +1,10 @@
 # Nhật ký thay đổi
 
 ## Chưa phát hành
+- Sửa xác nhận nhập hàng để không kiểm tra các trường giá đã được chuyển vào dòng hàng; cảnh báo dòng đang soạn, giữ dữ liệu/idempotency khi lỗi và xác thực ngày nhập rõ ràng.
+- Bổ sung sửa sê-ri theo ID cá thể, kiểm tra trùng ở Worker, phân quyền hiệu chỉnh cá thể đã bán/có bảo hành và nhật ký giá trị cũ/mới; không sửa snapshot giao dịch hoặc chính sách bảo hành.
+- Đổi nhãn `con_bhh` thành Hàng lướt trên giao diện, giữ nguyên mã lưu/API và các snapshot lịch sử; không đổi dữ liệu hoặc thời hạn bảo hành.
+- Thêm migration `0013_sua_so_seri_audit.sql` cho nhật ký hiệu chỉnh sê-ri.
 - Bổ sung tình trạng độc lập Còn BHH bên cạnh Hàng mới/Hàng cũ cho API, D1, nhập hàng, tồn kho, bán hàng, báo giá, bảo hành, khách hàng và thống kê; thêm migration `0012_con_bhh_product_condition.sql`.
 - Thay card tồn kho cũ/mới trên Tổng quan bằng biểu đồ vòng danh mục bán chạy, có bộ lọc thời gian, đổi trả thuần, chú giải tương tác và trạng thái rỗng/lỗi.
 - Loại bỏ trường thông số kỹ thuật khỏi sản phẩm, báo giá, API và schema D1; migration `0011_xoa_thong_so_ky_thuat.sql` đã áp dụng trên Preview và Production.

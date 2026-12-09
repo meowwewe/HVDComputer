@@ -9,8 +9,9 @@
 
 ## Product condition
 
-- Product condition has exactly three values: `moi` (Hàng mới), `con_bhh` (Còn BHH), and `cu` (Hàng cũ).
-- Treat Còn BHH as an independent condition; do not infer warranty duration or policy from its label.
+- Product condition has exactly three values: `moi` (Hàng mới), `con_bhh` (Hàng lướt), and `cu` (Hàng cũ).
+- Keep `con_bhh` as the stored/API value for compatibility; show Hàng lướt as its current label.
+- Treat Hàng lướt as an independent condition; do not infer warranty duration or policy from its label.
 - Validate the condition in the Worker and D1, and retain the condition snapshot on transaction and warranty history.
 - Keep condition filters, statistics, and labels consistent across product, intake, sales, quote, warranty, customer, and overview screens.
 

@@ -15,7 +15,7 @@
     dang_ban:"Đang bán",ngung_ban:"Ngừng bán",san_sang:"Trong kho",da_ban:"Đã bán",
     con_hang:"Còn hàng",het_hang:"Hết hàng",con_han:"Còn hạn",het_han:"Hết hạn",
     tien_mat:"Tiền mặt",chuyen_khoan:"Chuyển khoản",luu:"Đã lưu",da_chuyen:"Đã chuyển thành đơn",
-    dang_su_dung:"Đang sử dụng",ngung_su_dung:"Ngừng sử dụng",moi:"Hàng mới",con_bhh:"Còn BHH",cu:"Hàng cũ",hon_hop:"Hỗn hợp",
+    dang_su_dung:"Đang sử dụng",ngung_su_dung:"Ngừng sử dụng",moi:"Hàng mới",con_bhh:"Hàng lướt",cu:"Hàng cũ",hon_hop:"Hỗn hợp",
     nhap:"Nhập hàng",ban:"Bán hàng",doi_tra:"Đổi trả",dieu_chinh:"Điều chỉnh tồn",
     "Cho tiep nhan":"Chờ tiếp nhận","cho_tiep_nhan":"Chờ tiếp nhận","Chờ tiếp nhận":"Chờ tiếp nhận","Đã tiếp nhận":"Đã tiếp nhận",
     "Đang kiểm tra":"Đang kiểm tra","Đang xử lý":"Đang xử lý","Đã sửa chữa":"Đã sửa chữa",
@@ -92,7 +92,7 @@
       if(["hoan_tien","hoan_tien_mot_phan","cho_xu_ly","dang_xu_ly","dang_kiem_tra","cho_tiep_nhan","ton_thap","ton_duoi_muc","ngung_su_dung"].includes(state)||state==="đang kiểm tra")return"nhan-cho-xu-ly";
       if(["da_huy","ngung_ban","het_han","het_hang","tu_choi_bao_hanh"].includes(state)||state==="từ chối bảo hành")return"nhan-loi";
       if(state==="moi")return"nhan-moi";
-      if(state==="con_bhh")return"nhan-con-bhh";
+      if(state==="con_bhh")return"nhan-hang-luot";
       if(state==="cu")return"nhan-cu";
       return"";
     },

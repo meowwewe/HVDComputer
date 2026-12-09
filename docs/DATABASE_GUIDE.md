@@ -22,9 +22,10 @@
 - D1 là SQLite managed database. Migration nằm tại `HVDComputer/backend/migrations/`; bindings và tên database nằm trong `wrangler.toml`.
 - Các nhóm bảng hiện có gồm tài khoản/phiên/giới hạn đăng nhập; danh mục/sản phẩm/ảnh; cá thể/lô và bộ đếm mã; khách hàng; phiếu nhập/chi tiết; đơn bán/chi tiết; bảo hành/lịch sử; báo giá/chi tiết; đổi trả/chi tiết; lịch sử tồn; settings; hàng đợi cleanup R2.
 - Xem cột và quan hệ chi tiết tại [CO_SO_DU_LIEU.md](./CO_SO_DU_LIEU.md); danh sách route đọc/ghi tại [API.md](./API.md).
-- Migration hiện trạng: `0001_khoi_tao.sql` đến `0009_serial_snapshot_warranty_search.sql`, hai file `0010_gioi_han_ma_san_pham.sql` và `0010_hard_delete_products.sql`, `0011_xoa_thong_so_ky_thuat.sql`, rồi `0012_con_bhh_product_condition.sql`. Hai migration mang prefix `0010` là tên lịch sử có thật và phải giữ nguyên; dùng migration ledger, không tự suy diễn thứ tự từ prefix số.
+- Migration hiện trạng: `0001_khoi_tao.sql` đến `0009_serial_snapshot_warranty_search.sql`, hai file `0010_gioi_han_ma_san_pham.sql` và `0010_hard_delete_products.sql`, `0011_xoa_thong_so_ky_thuat.sql`, `0012_con_bhh_product_condition.sql`, rồi `0013_sua_so_seri_audit.sql`. Hai migration mang prefix `0010` là tên lịch sử có thật và phải giữ nguyên; dùng migration ledger, không tự suy diễn thứ tự từ prefix số.
 - `0011_xoa_thong_so_ky_thuat.sql` được tạo theo yêu cầu loại bỏ các cột `thong_so`; không coi migration đó là ví dụ migration không mất dữ liệu.
 - `0012_con_bhh_product_condition.sql` mở rộng các CHECK enum tình trạng, dựng lại bảng có ràng buộc mà không đổi ID/dữ liệu và thêm snapshot tình trạng cho dòng báo giá; trước khi apply cần kiểm thử với dữ liệu đại diện và kiểm tra FK/index/trigger.
+- `0013_sua_so_seri_audit.sql` thêm audit thay đổi sê-ri gắn với cá thể và tài khoản; không thay dữ liệu giao dịch hoặc chính sách bảo hành.
 
 ### ERD mức domain
 

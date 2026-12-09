@@ -805,9 +805,9 @@ tbody tr:hover {
   color: #166534;
 }
 
-.nhan-con-bhh {
+.nhan-hang-luot {
   background: #dbeafe;
-  color: #1d4ed8;
+  color: #2563eb;
 }
 
 .nhan-cu {
@@ -826,7 +826,7 @@ body.toi .nhan-moi {
   color: #dcfce7;
 }
 
-body.toi .nhan-con-bhh {
+body.toi .nhan-hang-luot {
   background: #1e3a8a;
   color: #dbeafe;
 }

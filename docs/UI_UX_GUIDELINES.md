@@ -19,7 +19,7 @@ Các nguyên tắc dưới đây áp dụng cho nhiều website; mã màu, logo 
 - Bảng cần tiêu đề cột rõ, định dạng đơn vị, responsive và cách thể hiện dữ liệu rỗng.
 - Form cần label bền vững, hint/error gắn với field, thứ tự tab hợp lý, xác nhận thao tác phá hủy.
 - Dùng trạng thái màu kèm chữ/icon, không chỉ dựa vào màu sắc.
-- Với tình trạng sản phẩm HVDComputer, hiển thị đúng ba nhãn Hàng mới, Còn BHH và Hàng cũ; dùng màu riêng có tương phản ở light/dark và không suy diễn chính sách bảo hành từ nhãn.
+- Với tình trạng sản phẩm HVDComputer, hiển thị đúng ba nhãn Hàng mới, Hàng lướt và Hàng cũ; `con_bhh` vẫn là mã lưu/API tương thích. Dùng màu riêng có tương phản ở light/dark và không suy diễn chính sách bảo hành từ nhãn.
 - Không hiển thị giá vốn, secret, thông tin khách hoặc dữ liệu nội bộ cho đối tượng không có quyền.
 
 ## Design System tham chiếu HVDComputer

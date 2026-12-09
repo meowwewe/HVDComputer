@@ -39,6 +39,9 @@ dialog::backdrop{background:#10182899}
 .anh-xem-truoc img{width:60px;height:60px;object-fit:cover;border:1px solid var(--vien);border-radius:8px}
 .anh-xem-truoc small{max-width:112px;color:var(--muted);font-size:11px;text-align:center;overflow-wrap:anywhere}
 .anh-xem-truoc button{padding:4px 8px;font-size:12px}
+.serial-edit-list{display:grid;gap:8px}.serial-edit-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,1fr) auto;align-items:end;gap:8px;padding:10px;border:1px solid var(--vien);border-radius:8px}
+.serial-edit-row small{color:var(--muted)}.serial-edit-history{margin-top:10px}
+@media(max-width:560px){.serial-edit-row{grid-template-columns:1fr}.serial-edit-row button{width:100%}}
 @media(max-width:1100px){.thong-ke-san-pham{grid-template-columns:repeat(4,minmax(0,1fr))}.bo-loc-san-pham label{flex:1 1 145px}}
 @media(max-width:650px){.thong-ke-san-pham{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bo-loc-san-pham label,.bo-loc-san-pham label:first-child{flex:1 1 calc(50% - 8px);min-width:0}.bo-loc-san-pham label:first-child{flex-basis:100%}.hanh-dong-bo-loc{width:100%}.phan-trang{align-items:flex-start;flex-wrap:wrap}}
 @media(max-width:380px){.the-thong-ke{padding:9px 10px}.bo-loc-san-pham label,.bo-loc-san-pham label:first-child{flex-basis:100%}.hanh-dong-bo-loc>*{flex:1 1 auto}}
@@ -51,7 +54,7 @@ HVD_CHUNG.khung("Sản phẩm",`
   <article class="the-thong-ke"><h2>Tổng số sản phẩm</h2><strong id="stat-san-pham">—</strong></article>
   <article class="the-thong-ke"><h2>Tổng số lượng tồn kho</h2><strong id="stat-ton">—</strong></article>
   <article class="the-thong-ke"><h2>Hàng mới</h2><strong id="stat-moi">—</strong></article>
-  <article class="the-thong-ke"><h2>Còn BHH</h2><strong id="stat-con-bhh">—</strong></article>
+  <article class="the-thong-ke"><h2>Hàng lướt</h2><strong id="stat-con-bhh">—</strong></article>
   <article class="the-thong-ke"><h2>Hàng cũ</h2><strong id="stat-cu">—</strong></article>
   <article class="the-thong-ke"><h2>Sản phẩm hết hàng</h2><strong id="stat-het">—</strong></article>
   <article class="the-thong-ke"><h2>Giá vốn tồn kho</h2><strong id="stat-von">—</strong></article>
@@ -61,7 +64,7 @@ HVD_CHUNG.khung("Sản phẩm",`
     <label>Tìm sản phẩm<input id="tim" type="search" placeholder="Tên, mã sản phẩm hoặc sê-ri"></label>
     <label>Danh mục<select id="locDanhMuc"><option value="">Tất cả danh mục</option></select></label>
     <label>Thương hiệu<select id="locThuongHieu"><option value="">Tất cả thương hiệu</option></select></label>
-    <label>Tình trạng<select id="locTinh"><option value="">Tất cả tình trạng</option><option value="moi">Hàng mới</option><option value="con_bhh">Còn BHH</option><option value="cu">Hàng cũ</option></select></label>
+    <label>Tình trạng<select id="locTinh"><option value="">Tất cả tình trạng</option><option value="moi">Hàng mới</option><option value="con_bhh">Hàng lướt</option><option value="cu">Hàng cũ</option></select></label>
     <label>Trạng thái kinh doanh<select id="locTrangThai"><option value="dang_ban">Đang bán</option><option value="ngung_ban">Ngừng bán</option><option value="tat_ca">Tất cả</option></select></label>
     <label>Tình trạng tồn<select id="locTon"><option value="">Mọi mức tồn</option><option value="con">Còn hàng</option><option value="thap">Sắp hết hàng</option><option value="het">Hết hàng</option></select></label>
     <label>Sắp xếp<select id="sapXep"><option value="ngay_nhap">Ngày nhập mới nhất</option><option value="ten">Tên A–Z</option><option value="gia_tang">Giá bán tăng dần</option><option value="gia_giam">Giá bán giảm dần</option><option value="ton">Tồn kho thấp nhất</option></select></label>
@@ -83,9 +86,10 @@ document.querySelector(".noi-dung").insertAdjacentHTML("beforeend",`
   <label>Tên sản phẩm<input name="ten" maxlength="200" required></label>
   <label>Danh mục<select name="danh_muc_id"><option value="">Không chọn danh mục</option></select></label>
   <label>Thương hiệu<input name="thuong_hieu" maxlength="120"></label>
-  <label>Tình trạng<select name="tinh_trang" required><option value="moi">Hàng mới</option><option value="con_bhh">Còn BHH</option><option value="cu">Hàng cũ</option></select></label>
+  <label>Tình trạng<select name="tinh_trang" required><option value="moi">Hàng mới</option><option value="con_bhh">Hàng lướt</option><option value="cu">Hàng cũ</option></select></label>
   <label>Giá bán (VNĐ)<input name="gia_ban" type="text" inputmode="numeric" data-tien placeholder="0" required></label>
   <label>Bảo hành mặc định (tháng)<input name="bao_hanh_thang" type="number" min="0" max="1200" step="1" required></label>
+  <section><h3>Sê-ri theo từng cá thể</h3><p class="trang-thai-tai">Sửa sê-ri gắn với từng mã cá thể; không đổi mã cá thể, tồn kho, giá hoặc thời hạn bảo hành. Sản phẩm quản lý theo lô không cần sê-ri.</p><div id="serialEditList" class="serial-edit-list"></div><div id="serialEditHistory"></div></section>
   <label>Ngoại hình<textarea name="ngoai_hinh" maxlength="2000"></textarea></label>
   <label>Ghi chú<textarea name="ghi_chu" maxlength="2000"></textarea></label>
   <label>Trạng thái kinh doanh<select name="trang_thai"><option value="dang_ban">Đang bán</option><option value="ngung_ban">Ngừng bán</option></select></label>
@@ -293,10 +297,40 @@ async function moSua(id){
     HVD_CHUNG.dinhDangOInputTien(form.elements.gia_ban);
     form.elements.danh_muc_id.innerHTML='<option value="">Không chọn danh mục</option>'+categories.map(category=>`<option value="${category.id}">${esc(category.ten)}</option>`).join("");
     form.elements.danh_muc_id.value=item.danh_muc_id||"";
+    renderSerialEdits(item);
     productEditImages=item.hinh_anh||[];removedProductImages=new Set();renderEditImages();
     document.querySelector("#editProductError").textContent="";
     document.querySelector("#editProduct").showModal();
   }catch(error){HVD_CHUNG.thongBao("Không thể tải dữ liệu sản phẩm: "+error.message,true)}
+}
+function renderSerialEdits(item){
+  const units=item.ca_the||[],target=document.querySelector("#serialEditList");
+  target.innerHTML=units.map(unit=>`<div class="serial-edit-row">
+    <div><strong>${esc(unit.ma_ca_the||`Cá thể #${unit.id}`)}</strong><br><small>${esc(HVD_CHUNG.nhanTrangThai(unit.trang_thai))}${unit.trang_thai==="san_sang"?" · Chưa bán":" · Đã có giao dịch"}</small></div>
+    <label>Sê-ri (Serial)<input type="text" data-edit-serial="${Number(unit.id)}" value="${esc(unit.so_seri||"")}" maxlength="100" placeholder="Không có sê-ri"></label>
+    <button class="nut phu" type="button" data-save-serial-edit="${Number(unit.id)}" ${unit.trang_thai!=="san_sang"&&!isAdmin?"disabled":""}>Cập nhật sê-ri</button>
+  </div>`).join("")||'<p class="trang-thai-tai">Không có cá thể riêng; sản phẩm này được theo dõi theo lô.</p>';
+  const history=item.lich_su_sua_so_seri||[];
+  document.querySelector("#serialEditHistory").innerHTML=history.length?`<details class="serial-edit-history"><summary>Lịch sử hiệu chỉnh sê-ri (${history.length})</summary><div class="bang-boc"><table><thead><tr><th>Mã cá thể</th><th>Sê-ri cũ</th><th>Sê-ri mới</th><th>Người sửa</th><th>Thời điểm</th></tr></thead><tbody>${history.map(change=>`<tr><td>${esc(change.ma_ca_the)}</td><td>${esc(change.so_seri_cu||"Không có")}</td><td>${esc(change.so_seri_moi||"Không có")}</td><td>${esc(change.nguoi_sua||"—")}</td><td>${esc(change.ngay_tao||"")}</td></tr>`).join("")}</tbody></table></div></details>`:"";
+  target.querySelectorAll("[data-save-serial-edit]").forEach(button=>button.onclick=()=>luuSerial(Number(button.dataset.saveSerialEdit),button));
+}
+const serialEditsInProgress=new Set();
+async function luuSerial(unitId,button){
+  if(serialEditsInProgress.has(unitId))return;
+  const input=document.querySelector(`[data-edit-serial="${unitId}"]`),productId=document.querySelector("#formEditProduct").elements.id.value;
+  if(!input||!productId)return;
+  serialEditsInProgress.add(unitId);button.disabled=true;
+  try{
+    const result=await HVD_API.put(`/api/san-pham/${productId}/ca-the/${unitId}`,{so_seri:input.value});
+    input.value=result.so_seri||"";
+    HVD_CHUNG.thongBao(result.can_hieu_chinh_lich_su
+      ?"Đã hiệu chỉnh sê-ri. Hóa đơn giữ sê-ri gốc; có thể tra cứu bảo hành bằng sê-ri cũ hoặc mới."
+      :"Đã cập nhật sê-ri.");
+    try{renderSerialEdits(await HVD_API.get(`/api/san-pham/${productId}`))}
+    catch(error){HVD_CHUNG.thongBao("Đã lưu sê-ri nhưng không thể tải lại danh sách: "+error.message,true)}
+    await tai();
+  }catch(error){HVD_CHUNG.thongBao(error.message,true)}
+  finally{serialEditsInProgress.delete(unitId);button.disabled=false}
 }
 function renderEditImages(){
   const target=document.querySelector("#editImages");
