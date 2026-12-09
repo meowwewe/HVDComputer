@@ -63,7 +63,18 @@ Không áp dụng migration hoặc deploy Worker/Pages lên Production nếu ch�
 - Worker `hvdcomputer-api-preview` version `dcdcdd96-bdcb-4b08-8b12-8456d5cefd19`.
 - Pages deployment `f9d5293f-3a85-4c8b-a60d-fa895a1f0184`, môi trường Preview, nhánh `fix-production-regression-pa`, source `6cb4d7f`. Branch URL chính thức: https://fix-production-regression-pa.hdvcomputer.pages.dev.
 - Worker và Pages `/api/health` trả HTTP 200; CORS cho branch URL trả đúng `Access-Control-Allow-Origin`. Alias deployment tự sinh chưa được cho phép trong CORS; dùng branch URL chính thức cho Preview.
-- Preview chưa được kiểm thử nghiệp vụ có đăng nhập. Production chưa thay đổi; cần backup Production có kiểm tra khôi phục trước khi áp dụng migration `0012` và deploy.
+- Preview chưa được kiểm thử nghiệp vụ có đăng nhập.
+
+#### Bổ sung tình trạng Còn BHH trên Production (2026-12-09)
+
+- Chủ dự án đã yêu cầu deploy Production trong yêu cầu tính năng.
+- Trước thay đổi, đã export D1 Production ra ngoài repository: `hvdcomputer-db-before-0012-20261209.sql`, 33.914 bytes, SHA-256 `F7DC1A0DC4FB2736E60611C2721B0C76BB4BA2687FDF67F05C8682B874DACE49`.
+- Khôi phục backup trong SQLite cô lập đạt `integrity_check=ok`, `foreign_key_check` rỗng. Chỉ mục FTS5 dẫn xuất được dựng lại từ bảng khách hàng; sau đó migration `0012` được chạy trên bản sao, integrity/FK và CHECK đạt, các số dòng chính được giữ nguyên.
+- Production D1 `hvdcomputer-db`: migration `0012_con_bhh_product_condition.sql` đã áp dụng; Wrangler xác nhận không còn migration chờ. `PRAGMA foreign_key_check` rỗng trước và sau migration. Các bảng `san_pham`, `phieu_nhap`, `ton_kho_lo`, `chi_tiet_bao_gia` vẫn lần lượt có 8, 10, 2, 0 dòng như bản sao lưu.
+- Worker Production version `63d069eb-1e6a-45ad-8dc0-d8b4522ad7c0`.
+- Pages deployment `dd52ebf4-bce8-4d0d-b888-0eb9cb2f29b5`, môi trường Production, nhánh `main`, source commit `2efdb5f7a250064bc5f68d3721b411995626c25b`; URL deployment `https://dd52ebf4.hdvcomputer.pages.dev`, alias chính `https://hdvcomputer.pages.dev`.
+- Worker và Pages `/api/health` HTTP 200; CORS preflight từ Pages chính HTTP 204 với origin được phép. Tám trang chính và trang chi tiết sản phẩm HTTP 200; trang Sản phẩm có bộ lọc/nhãn `Còn BHH`.
+- Không đăng nhập hoặc tạo giao dịch thử trên Production. Luồng nghiệp vụ có xác thực chưa được kiểm thử sau deploy. Wrangler Pages cảnh báo worktree có các file yêu cầu untracked; deployment được gắn source commit `2efdb5f` và chỉ tải thư mục frontend.
 
 Production đã deploy và kiểm tra:
 
