@@ -47,7 +47,7 @@ Preview dùng tài nguyên riêng, không dùng D1/R2 Production:
 - Worker: `hvdcomputer-api-preview`.
 - Pages branch URL: `https://fix-production-regression-pa.hdvcomputer.pages.dev` (Cloudflare rút ngắn alias từ tên branch); biến Preview `API_BASE_URL` trỏ Worker Preview.
 
-Tại lần kiểm tra ngày 2026-12-09, hai migration `0010_*.sql`, `0011_xoa_thong_so_ky_thuat.sql` và `0012_con_bhh_product_condition.sql` đã áp dụng trên Production và Preview. `0013_sua_so_seri_audit.sql` đã áp dụng trên Preview, còn chờ Production. Giữ nguyên tên các migration đã áp dụng; không sửa hai migration `0010`:
+Tại lần kiểm tra ngày 2026-12-09, các migration `0010_*.sql`, `0011_xoa_thong_so_ky_thuat.sql`, `0012_con_bhh_product_condition.sql` và `0013_sua_so_seri_audit.sql` đã áp dụng trên Production và Preview; Wrangler xác nhận không còn migration chờ. Giữ nguyên tên các migration đã áp dụng; không sửa hai migration `0010`:
 
 Trước đợt cập nhật Còn BHH, Preview đã kiểm tra `/api/health`, các trang chính, schema D1 và trạng thái migration. Worker Preview version `c5cc64e1-8656-4a47-a2b7-fb81d45a358f`; Pages Preview `https://fix-production-regression-pa.hdvcomputer.pages.dev`.
 
@@ -106,7 +106,7 @@ Triển khai hoàn tất: Worker version `b73002df-ddbd-4ae7-81e8-d3ba97d6edf5`;
 - Worker Preview version `9b1b5674-f0b2-4a18-baf0-8eded874d9ba`; Pages Preview deployment `122b0744`, branch URL `https://fix-intake-serial-like-new.hdvcomputer.pages.dev`.
 - Worker và Pages proxy `/api/health` HTTP 200; CORS preflight cho URL branch HTTP 204 và cho phép đúng origin.
 - Pages project không có Git Provider; Pages được deploy bằng Wrangler CLI từ commit local `9551484`. Wrangler cảnh báo có ba file yêu cầu untracked ở root; các file đó không nằm trong thư mục Pages được upload và không được stage.
-- Chưa có tài khoản Preview để kiểm thử authenticated workflows. Production chưa được backup hoặc thay đổi trong đợt này.
+- Chưa có tài khoản Preview để kiểm thử authenticated workflows. Tại thời điểm triển khai Preview, Production chưa được thay đổi; đợt Production rollout sau đó được ghi ở cuối tài liệu.
 
 ### Cập nhật các nhóm giao dịch và Build PC
 
@@ -154,3 +154,14 @@ Giữ file backup ngoài repository. Sau deploy, xác nhận Worker và Pages `/
 - Deploy thủ công từ nhánh `feature/product-intake-optimization`; không merge hoặc push vào GitHub `main`.
 - Thay đổi này chỉ cập nhật frontend. Không deploy Worker, không chạy migration và không ghi dữ liệu D1/R2.
 - Worker/Pages API health, trang `/bao-gia`, logo PNG, PDFMake, VFS fonts và helper PDF đã trả HTTP 200 sau deploy.
+
+#### Sửa nhập hàng, sê-ri và nhãn Hàng lướt (Production, 2026-12-09)
+
+- Sau khi Preview được triển khai và kiểm tra, nhánh `fix/intake-serial-like-new` được fast-forward lên `main`; remote và local `main` xác nhận cùng commit `02a925b983a547d9b711bf753dacbd374b52cf77`.
+- Backup D1 Production được lưu ngoài repository: `hvdcomputer-prod-before-0013-20261209.sql` (52.332 bytes, SHA-256 `D1466F8253CBC83B39AA765E6A02CB62D39C7A502DE89D68F4A662B17BD2A57B`). Wrangler không export toàn DB do FTS5; backup dùng filter 24 bảng thường, giữ 26 index/8 trigger thường, dựng lại FTS5 dẫn xuất và ba trigger đồng bộ khách hàng. Restore fixture đạt `integrity_check=ok`, FTS integrity-check và `foreign_key_check` rỗng.
+- Trên restore fixture, migration `0013_sua_so_seri_audit.sql` giữ nguyên row counts của 23 bảng hiện có, tăng migration ledger đúng một dòng và tạo audit table rỗng.
+- D1 Production `hvdcomputer-db`: áp dụng `0013_sua_so_seri_audit.sql`; Wrangler xác nhận không còn migration chờ, bảng `lich_su_sua_so_seri` tồn tại và `PRAGMA foreign_key_check` rỗng. So sánh live Production với backup sau migration: row counts của 23 bảng hiện có không đổi; ledger +1, audit table 0 dòng.
+- Worker Production version `a1e39c91-6d2d-4965-926d-31a5884463c5`. Wrangler cảnh báo có nhiều environment vì config có Preview; dry-run xác nhận binding đúng top-level Production D1 `hvdcomputer-db` và R2 `hvdcomputer-images`.
+- Pages deployment `a7f0a3e5-5d22-4b40-9416-a7f729c0580a`, môi trường Production, nhánh `main`, source `02a925b`; alias chính `https://hdvcomputer.pages.dev`.
+- Worker và Pages proxy `/api/health` trả HTTP 200; CORS preflight từ Pages chính trả HTTP 204 và đúng `Access-Control-Allow-Origin`. Tám route chính `/`, `/san-pham`, `/danh-muc`, `/nhap-hang`, `/ban-hang`, `/bao-gia`, `/bao-hanh`, `/khach-hang` đều trả HTTP 200. Shared script có nhãn “Hàng lướt”, không còn “Còn BHH”.
+- Không đăng nhập hoặc tạo giao dịch thử trên Production; UAT nghiệp vụ cần xác thực chưa hoàn tất. Ba file yêu cầu `.md` untracked ở root được giữ nguyên, không stage; Pages chỉ tải thư mục `frontend`.

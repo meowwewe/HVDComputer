@@ -121,14 +121,25 @@
 - Luồng nhập được kiểm tra trên trang local bằng trạng thái sản phẩm và API giả lập: thêm dòng giá nhập 1.000.000; các ô giá được reset và `form.checkValidity()` là false; bấm xác nhận vẫn gọi POST giả lập một lần với `don_gia: 1000000`, rồi dọn giỏ. Dòng đang soạn chưa thêm hiển thị cảnh báo và không gửi phiếu. Chưa xác minh retry, gửi lặp, nhiều dòng hoặc API Worker/D1 trực tiếp.
 - Test backend hiệu chỉnh sê-ri dùng mock D1; fixture SQLite xác minh câu lệnh UPDATE/audit và FK trên schema mới. Chưa chạy Preview có đăng nhập.
 - Nhãn giao diện `con_bhh` được kiểm tra là “Hàng lướt”; giữ nguyên giá trị kỹ thuật và màu xanh, không đổi snapshot, dữ liệu hay thời hạn/chính sách bảo hành.
-- Chưa backup Production cho đợt này, chưa áp dụng migration `0013` lên Preview/Production, chưa push/merge hoặc deploy. Chưa sử dụng SKILL; không có thao tác Production trong lượt kiểm thử này.
+- Tại thời điểm hoàn tất kiểm thử local, chưa backup/áp dụng migration `0013` hoặc deploy Production. Kết quả Preview/Production tiếp theo được ghi ở các mục bên dưới. Không sử dụng SKILL.
 
 ## Sửa nhập hàng, sê-ri và nhãn Hàng lướt (Preview, 2026-12-09)
 
-- Commit `2c71ca2` (implementation) và `9551484` (Preview CORS allowlist) đã được push lên `fix/intake-serial-like-new`; nhánh gốc `main` tại thời điểm này là `d93bb0a`.
+- Commit `2c71ca2` (implementation) và `9551484` (Preview CORS allowlist) đã được push lên `fix/intake-serial-like-new`; `main` tại thời điểm triển khai Preview là `d93bb0a`.
 - Trước migration, D1 Preview `hvdcomputer-preview-db` được export ngoài repository thành `hvdcomputer-preview-before-0013-20261209.sql` (26.082 bytes, SHA-256 `3C202E72B5E8E94B33FE95582611057ADEAAF2B3C8D74C45BCDB76253A95F1FA`). Restore thử đạt `integrity_check=ok`, `foreign_key_check` rỗng, 29 bảng.
 - Migration `0013_sua_so_seri_audit.sql` đã áp dụng trên D1 Preview; Wrangler xác nhận không còn migration chờ và bảng audit tồn tại. `PRAGMA foreign_key_check` trên Preview trả rỗng. D1 từ chối lệnh remote `PRAGMA integrity_check` với `SQLITE_AUTH`; export sau migration được restore cô lập, `integrity_check=ok`, `foreign_key_check` rỗng. So sánh export trước/sau cho thấy không đổi row count của các bảng dữ liệu cũ; chỉ migration ledger tăng một dòng và bảng audit mới được thêm.
 - Worker Preview `hvdcomputer-api-preview`, version `9b1b5674-f0b2-4a18-baf0-8eded874d9ba`; health HTTP 200.
 - Pages Preview deployment `122b0744` tại `https://fix-intake-serial-like-new.hdvcomputer.pages.dev`, thực hiện từ commit local `9551484`; Pages `/api/health` HTTP 200 qua proxy. CORS preflight từ URL branch trả HTTP 204 và `Access-Control-Allow-Origin` khớp.
 - Không có tài khoản Preview được dùng để kiểm thử thao tác cần đăng nhập; chưa hoàn tất UAT nghiệp vụ qua Worker/D1 trực tiếp. Các kiểm thử nhập hàng trên browser dùng API giả lập, test serial backend dùng D1 mock và SQLite fixture.
-- Chưa tạo backup Production cho đợt này, chưa áp dụng `0013` lên Production, chưa merge/push `main`, chưa deploy Production. Không dùng Production làm dữ liệu thử.
+- Sau xác nhận Preview, ba commit đã được fast-forward/push lên `main`; Production rollout được ghi bên dưới. Không dùng Production làm dữ liệu thử.
+
+## Sửa nhập hàng, sê-ri và nhãn Hàng lướt (Production, 2026-12-09)
+
+- Commit `02a925b983a547d9b711bf753dacbd374b52cf77` đã được fast-forward lên `main` và xác minh trùng `origin/main`; nhánh Preview `fix/intake-serial-like-new` cũng trỏ tới commit này.
+- Backup D1 Production lưu ngoài repository: `hvdcomputer-prod-before-0013-20261209.sql` (52.332 bytes, SHA-256 `D1466F8253CBC83B39AA765E6A02CB62D39C7A502DE89D68F4A662B17BD2A57B`). Wrangler export thường bị chặn bởi FTS5; bản backup dùng export chọn 24 bảng thường, kèm 26 index và 8 trigger thường từ schema D1, dựng lại FTS5 dẫn xuất cùng 3 trigger đồng bộ từ `khach_hang`.
+- Restore thử của đúng file backup trong SQLite cô lập: `integrity_check=ok`, `foreign_key_check` rỗng, FTS5 `integrity-check` đạt; đủ 24 bảng dữ liệu thường. Migration `0013` chạy trên fixture, 23 bảng dữ liệu hiện có giữ nguyên số dòng, migration ledger tăng một dòng và bảng audit mới rỗng.
+- Production D1 `hvdcomputer-db`: migration `0013_sua_so_seri_audit.sql` đã áp dụng; Wrangler xác nhận không còn migration chờ, bảng `lich_su_sua_so_seri` tồn tại và `PRAGMA foreign_key_check` rỗng. Đối chiếu trực tiếp số dòng sau migration với backup: 23 bảng dữ liệu cũ không đổi, ledger +1 và audit table có 0 dòng.
+- Worker Production version `a1e39c91-6d2d-4965-926d-31a5884463c5`; dry-run xác nhận binding `hvdcomputer-db` và `hvdcomputer-images`. Wrangler báo cảnh báo cấu hình có nhiều environment khi deploy top-level, nhưng binding triển khai đúng Production.
+- Pages Production deployment `a7f0a3e5-5d22-4b40-9416-a7f729c0580a`, nhánh `main`, source `02a925b`, URL chính `https://hdvcomputer.pages.dev`.
+- Worker và Pages proxy `/api/health` HTTP 200; CORS preflight từ Pages chính HTTP 204 với origin chính xác. Tám route chính `/`, `/san-pham`, `/danh-muc`, `/nhap-hang`, `/ban-hang`, `/bao-gia`, `/bao-hanh`, `/khach-hang` đều HTTP 200. Shared script Production chứa nhãn “Hàng lướt”, không còn nhãn “Còn BHH”.
+- Không đăng nhập hoặc tạo giao dịch thử trên Production; UAT các luồng cần xác thực chưa hoàn tất. Các kiểm thử UI/API trước release dùng browser local, API giả lập, D1 mock và SQLite cô lập.

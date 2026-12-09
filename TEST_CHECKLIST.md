@@ -33,3 +33,12 @@
 - [ ] Verify Preview login and authenticated workflows with an owner-provided test account.
 
 Do not run the Preview data checks against Production. Do not deploy Production until the owner explicitly approves it.
+
+## Production release verification (2026-12-09)
+
+- [x] Fast-forward and push the verified Preview branch to `main`; confirm remote `main` matches release commit `02a925b983a547d9b711bf753dacbd374b52cf77`.
+- [x] Export and restore-test the Production D1 backup outside the repository; rebuild derived FTS5 and verify SQLite integrity, FTS integrity, and foreign keys.
+- [x] Apply migration `0013_sua_so_seri_audit.sql`; verify no pending migrations, audit table exists, foreign-key check is empty, 23 existing table row counts match the backup, migration ledger advances once, and audit table starts empty.
+- [x] Deploy Worker Production version `a1e39c91-6d2d-4965-926d-31a5884463c5` and Pages Production deployment `a7f0a3e5-5d22-4b40-9416-a7f729c0580a` from `main`.
+- [x] Verify Worker/Pages health, Production CORS, all eight primary route HTTP responses, and the deployed “Hàng lướt” label.
+- [ ] Complete authenticated business UAT with an authorized account; no Production transaction was created for release verification.
