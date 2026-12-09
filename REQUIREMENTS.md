@@ -7,6 +7,13 @@
 - Allocate codes atomically when an intake is confirmed. Never duplicate or reuse a code, including after a product is deleted.
 - Keep the optimized intake layout and current stock, serial-number, warranty, and intake-history workflows.
 
+## Product condition
+
+- Product condition has exactly three values: `moi` (Hàng mới), `con_bhh` (Còn BHH), and `cu` (Hàng cũ).
+- Treat Còn BHH as an independent condition; do not infer warranty duration or policy from its label.
+- Validate the condition in the Worker and D1, and retain the condition snapshot on transaction and warranty history.
+- Keep condition filters, statistics, and labels consistent across product, intake, sales, quote, warranty, customer, and overview screens.
+
 ## Product images
 
 - Accept JPEG, PNG, or WebP originals up to 10 MiB per image.

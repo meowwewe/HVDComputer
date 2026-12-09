@@ -805,11 +805,35 @@ tbody tr:hover {
   color: #166534;
 }
 
-.nhan-cu,
+.nhan-con-bhh {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.nhan-cu {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
 .nhan-ton-thap,
 .nhan-cho-xu-ly {
   background: #fef3c7;
   color: #92400e;
+}
+
+body.toi .nhan-moi {
+  background: #14532d;
+  color: #dcfce7;
+}
+
+body.toi .nhan-con-bhh {
+  background: #1e3a8a;
+  color: #dbeafe;
+}
+
+body.toi .nhan-cu {
+  background: #581c87;
+  color: #f3e8ff;
 }
 
 .nhan-ton-het,

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sản phẩm | HVDComputer</title><link rel="stylesheet" href="css/chung.css"><style>
-.thong-ke-san-pham{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.thong-ke-san-pham{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .the-thong-ke{min-width:0;min-height:84px;display:flex;flex-direction:column;justify-content:space-between;background:var(--panel);border:1px solid var(--vien);border-radius:10px;padding:10px 12px}
 .the-thong-ke h2{font-size:12px;line-height:1.3;font-weight:600;color:var(--muted);margin:0;overflow-wrap:anywhere}
 .the-thong-ke strong{font-size:clamp(16px,1.35vw,21px);line-height:1.2;color:var(--xanh);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -14,7 +14,6 @@
 .khoang-gia input{min-width:70px}
 .hanh-dong-bo-loc{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .nhan{display:inline-flex;align-items:center;border-radius:999px;padding:4px 9px;font-size:12px;font-weight:650;white-space:nowrap}
-.nhan-moi{background:#dbeafe;color:#1d4ed8}.nhan-cu{background:#ffedd5;color:#c2410c}
 .nhan-ton-du{background:#dcfce7;color:#15803d}.nhan-ton-thap{background:#ffedd5;color:#c2410c}.nhan-ton-het{background:#fee2e2;color:#b91c1c}
 .nhan-dang-ban{background:#dcfce7;color:#15803d}.nhan-ngung-ban{background:#e5e7eb;color:#4b5563}
 .anh-san-pham{width:52px;height:52px;object-fit:cover;border-radius:8px;background:var(--nen);display:block}
@@ -40,7 +39,7 @@ dialog::backdrop{background:#10182899}
 .anh-xem-truoc img{width:60px;height:60px;object-fit:cover;border:1px solid var(--vien);border-radius:8px}
 .anh-xem-truoc small{max-width:112px;color:var(--muted);font-size:11px;text-align:center;overflow-wrap:anywhere}
 .anh-xem-truoc button{padding:4px 8px;font-size:12px}
-@media(max-width:1100px){.thong-ke-san-pham{grid-template-columns:repeat(3,minmax(0,1fr))}.bo-loc-san-pham label{flex:1 1 145px}}
+@media(max-width:1100px){.thong-ke-san-pham{grid-template-columns:repeat(4,minmax(0,1fr))}.bo-loc-san-pham label{flex:1 1 145px}}
 @media(max-width:650px){.thong-ke-san-pham{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bo-loc-san-pham label,.bo-loc-san-pham label:first-child{flex:1 1 calc(50% - 8px);min-width:0}.bo-loc-san-pham label:first-child{flex-basis:100%}.hanh-dong-bo-loc{width:100%}.phan-trang{align-items:flex-start;flex-wrap:wrap}}
 @media(max-width:380px){.the-thong-ke{padding:9px 10px}.bo-loc-san-pham label,.bo-loc-san-pham label:first-child{flex-basis:100%}.hanh-dong-bo-loc>*{flex:1 1 auto}}
 </style></head>
@@ -51,8 +50,9 @@ HVD_CHUNG.khung("Sản phẩm",`
 <section class="thong-ke-san-pham" aria-label="Thống kê sản phẩm">
   <article class="the-thong-ke"><h2>Tổng số sản phẩm</h2><strong id="stat-san-pham">—</strong></article>
   <article class="the-thong-ke"><h2>Tổng số lượng tồn kho</h2><strong id="stat-ton">—</strong></article>
-  <article class="the-thong-ke"><h2>Linh kiện mới</h2><strong id="stat-moi">—</strong></article>
-  <article class="the-thong-ke"><h2>Linh kiện cũ</h2><strong id="stat-cu">—</strong></article>
+  <article class="the-thong-ke"><h2>Hàng mới</h2><strong id="stat-moi">—</strong></article>
+  <article class="the-thong-ke"><h2>Còn BHH</h2><strong id="stat-con-bhh">—</strong></article>
+  <article class="the-thong-ke"><h2>Hàng cũ</h2><strong id="stat-cu">—</strong></article>
   <article class="the-thong-ke"><h2>Sản phẩm hết hàng</h2><strong id="stat-het">—</strong></article>
   <article class="the-thong-ke"><h2>Giá vốn tồn kho</h2><strong id="stat-von">—</strong></article>
 </section>
@@ -61,7 +61,7 @@ HVD_CHUNG.khung("Sản phẩm",`
     <label>Tìm sản phẩm<input id="tim" type="search" placeholder="Tên, mã sản phẩm hoặc sê-ri"></label>
     <label>Danh mục<select id="locDanhMuc"><option value="">Tất cả danh mục</option></select></label>
     <label>Thương hiệu<select id="locThuongHieu"><option value="">Tất cả thương hiệu</option></select></label>
-    <label>Tình trạng<select id="locTinh"><option value="">Mới và cũ</option><option value="moi">Hàng mới</option><option value="cu">Hàng cũ</option></select></label>
+    <label>Tình trạng<select id="locTinh"><option value="">Tất cả tình trạng</option><option value="moi">Hàng mới</option><option value="con_bhh">Còn BHH</option><option value="cu">Hàng cũ</option></select></label>
     <label>Trạng thái kinh doanh<select id="locTrangThai"><option value="dang_ban">Đang bán</option><option value="ngung_ban">Ngừng bán</option><option value="tat_ca">Tất cả</option></select></label>
     <label>Tình trạng tồn<select id="locTon"><option value="">Mọi mức tồn</option><option value="con">Còn hàng</option><option value="thap">Sắp hết hàng</option><option value="het">Hết hàng</option></select></label>
     <label>Sắp xếp<select id="sapXep"><option value="ngay_nhap">Ngày nhập mới nhất</option><option value="ten">Tên A–Z</option><option value="gia_tang">Giá bán tăng dần</option><option value="gia_giam">Giá bán giảm dần</option><option value="ton">Tồn kho thấp nhất</option></select></label>
@@ -83,7 +83,7 @@ document.querySelector(".noi-dung").insertAdjacentHTML("beforeend",`
   <label>Tên sản phẩm<input name="ten" maxlength="200" required></label>
   <label>Danh mục<select name="danh_muc_id"><option value="">Không chọn danh mục</option></select></label>
   <label>Thương hiệu<input name="thuong_hieu" maxlength="120"></label>
-  <label>Tình trạng<select name="tinh_trang" required><option value="moi">Hàng mới</option><option value="cu">Hàng cũ</option></select></label>
+  <label>Tình trạng<select name="tinh_trang" required><option value="moi">Hàng mới</option><option value="con_bhh">Còn BHH</option><option value="cu">Hàng cũ</option></select></label>
   <label>Giá bán (VNĐ)<input name="gia_ban" type="text" inputmode="numeric" data-tien placeholder="0" required></label>
   <label>Bảo hành mặc định (tháng)<input name="bao_hanh_thang" type="number" min="0" max="1200" step="1" required></label>
   <label>Ngoại hình<textarea name="ngoai_hinh" maxlength="2000"></textarea></label>
@@ -173,6 +173,7 @@ async function taiThongKe(){
     document.querySelector("#stat-san-pham").textContent=thongSoGiaTri(data.tong_san_pham);
     document.querySelector("#stat-ton").textContent=thongSoGiaTri(data.tong_ton_kho);
     document.querySelector("#stat-moi").textContent=thongSoGiaTri(data.so_luong_moi);
+    document.querySelector("#stat-con-bhh").textContent=thongSoGiaTri(data.so_luong_con_bhh);
     document.querySelector("#stat-cu").textContent=thongSoGiaTri(data.so_luong_cu);
     document.querySelector("#stat-het").textContent=thongSoGiaTri(data.so_san_pham_het_hang);
     document.querySelector("#stat-von").textContent=HVD_CHUNG.tien(data.gia_von_ton_kho);
@@ -203,7 +204,7 @@ async function tai(){
       return `<tr data-detail="${esc(detail)}" tabindex="0" aria-label="Xem chi tiết ${esc(item.ten)}">
         <td>${hienThiAnh(item)}</td><td>${esc(item.ma)}</td><td><strong>${esc(item.ten)}</strong></td>
         <td>${esc(item.danh_muc||"—")}</td><td>${esc(item.thuong_hieu||"—")}</td>
-        <td><span class="nhan ${item.tinh_trang==="moi"?"nhan-moi":"nhan-cu"}">${esc(HVD_CHUNG.nhanTrangThai(item.tinh_trang))}</span></td>
+        <td><span class="nhan ${HVD_CHUNG.nhanTrangThaiClass(item.tinh_trang)}">${esc(HVD_CHUNG.nhanTrangThai(item.tinh_trang))}</span></td>
         <td><span class="nhan ${state[0]}">${state[1]}</span><br>${thongSoGiaTri(item.ton_kho)}</td>
         <td>${HVD_CHUNG.tien(item.gia_ban)}</td>
         <td><span class="nhan ${item.trang_thai==="dang_ban"?"nhan-dang-ban":"nhan-ngung-ban"}">${esc(HVD_CHUNG.nhanTrangThai(item.trang_thai))}</span></td>
@@ -215,7 +216,7 @@ async function tai(){
       const detail=lienKetChiTiet(item.id);
       return `<article class="product-card">
         <a class="product-card__details" href="${esc(detail)}" aria-label="Xem chi tiết ${esc(item.ten)}"><div class="product-card__image">${hienThiAnh(item)}</div>
-          <div class="product-card__body"><div class="product-card__meta"><span>${esc(item.danh_muc||"Chưa phân loại")}</span><span class="nhan ${item.tinh_trang==="moi"?"nhan-moi":"nhan-cu"}">${esc(HVD_CHUNG.nhanTrangThai(item.tinh_trang))}</span></div>
+          <div class="product-card__body"><div class="product-card__meta"><span>${esc(item.danh_muc||"Chưa phân loại")}</span><span class="nhan ${HVD_CHUNG.nhanTrangThaiClass(item.tinh_trang)}">${esc(HVD_CHUNG.nhanTrangThai(item.tinh_trang))}</span></div>
             <strong class="product-card__name">${esc(item.ten)}</strong><small>${esc(item.ma)}${item.thuong_hieu?" · "+esc(item.thuong_hieu):""}</small>
             <div class="product-card__price">${HVD_CHUNG.tien(item.gia_ban)}</div><span class="nhan ${state[0]}">${state[1]} · ${thongSoGiaTri(item.ton_kho)}</span></div>
         </a><div class="product-card__actions"><button class="nut phu" type="button" data-edit="${item.id}">Sửa</button>${isAdmin?`<button class="nut do" type="button" data-delete="${item.id}">Xóa</button>`:""}</div>

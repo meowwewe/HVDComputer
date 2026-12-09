@@ -40,7 +40,7 @@ HVD_CHUNG.khung("Chi tiết sản phẩm",`
 </section>
 <div id="noiDungSanPham" aria-live="polite"></div>`);
 
-function badgeTinhTrang(value){return`<span class="nhan ${value==="moi"?"nhan-moi":"nhan-cu"}">${value==="moi"?"Hàng mới":"Hàng cũ"}</span>`}
+function badgeTinhTrang(value){return`<span class="nhan ${HVD_CHUNG.nhanTrangThaiClass(value)}">${esc(HVD_CHUNG.nhanTrangThai(value))}</span>`}
 function badgeTrangThai(value){
   const statuses={san_sang:"nhan-ton-du",da_ban:"nhan-ton-het"};
   const className=statuses[value]||"nhan-ton-thap";
@@ -48,10 +48,10 @@ function badgeTrangThai(value){
   return`<span class="nhan ${className}">${esc(label)}</span>`;
 }
 function hienThiLichSuNhap(rows){
-  return rows.length?rows.map(row=>`<tr>  <td>${esc(row.ma)}</td><td>${HVD_CHUNG.ngay(row.ngay)}</td><td>${esc(row.nguon_nhap||row.nguoi_ban||"—")}</td><td>${Number(row.so_luong)}</td><td>${HVD_CHUNG.tien(row.don_gia)}</td><td>${HVD_CHUNG.tien(row.tong_tien)}</td></tr>`).join(""):'<tr><td colspan="6" class="trang-thai-tai">Chưa có lịch sử nhập hàng.</td></tr>';
+  return rows.length?rows.map(row=>`<tr><td>${esc(row.ma)}</td><td>${HVD_CHUNG.ngay(row.ngay)}</td><td>${esc(row.nguon_nhap||row.nguoi_ban||"—")}</td><td>${esc(HVD_CHUNG.nhanTrangThai(row.tinh_trang))}</td><td>${Number(row.so_luong)}</td><td>${HVD_CHUNG.tien(row.don_gia)}</td><td>${HVD_CHUNG.tien(row.tong_tien)}</td></tr>`).join(""):'<tr><td colspan="7" class="trang-thai-tai">Chưa có lịch sử nhập hàng.</td></tr>';
 }
 function hienThiLichSuBan(rows){
-  return rows.length?rows.map(row=>`<tr><td>${esc(row.ma)}</td><td>${HVD_CHUNG.ngay(row.ngay)}</td><td>${esc(row.ten_khach||"Khách lẻ")}</td><td>${Number(row.so_luong)}</td><td>${HVD_CHUNG.tien(row.gia_ban_luc_ban)}</td><td>${HVD_CHUNG.tien(row.thanh_tien)}</td></tr>`).join(""):'<tr><td colspan="6" class="trang-thai-tai">Chưa có lịch sử bán hàng.</td></tr>';
+  return rows.length?rows.map(row=>`<tr><td>${esc(row.ma)}</td><td>${HVD_CHUNG.ngay(row.ngay)}</td><td>${esc(row.ten_khach||"Khách lẻ")}</td><td>${esc(HVD_CHUNG.nhanTrangThai(row.tinh_trang))}</td><td>${Number(row.so_luong)}</td><td>${HVD_CHUNG.tien(row.gia_ban_luc_ban)}</td><td>${HVD_CHUNG.tien(row.thanh_tien)}</td></tr>`).join(""):'<tr><td colspan="7" class="trang-thai-tai">Chưa có lịch sử bán hàng.</td></tr>';
 }
 function render(product){
   document.querySelector("#tenSanPham").textContent=product.ten;
@@ -66,19 +66,20 @@ function render(product){
     </div>`:'<div class="anh-rong">Sản phẩm chưa có hình ảnh</div>';
   const serialRows=(product.ca_the||[]).map(item=>`<tr>
     <td><input data-serial-value="${item.id}" value="${esc(item.so_seri||"")}" maxlength="100" placeholder="Không có sê-ri" aria-label="Sê-ri linh kiện"></td>
-    <td>${esc(item.ngoai_hinh||"—")}</td>
+    <td>${esc(item.ngoai_hinh||"—")}</td><td>${esc(HVD_CHUNG.nhanTrangThai(item.san_pham_tinh_trang_snapshot))}</td>
     <td>${HVD_CHUNG.ngay(item.ngay_nhap)}</td><td>${esc(item.nguoi_ban||item.nguon_nhap||"—")}</td>
     <td>${HVD_CHUNG.tien(item.gia_von)}</td><td>${HVD_CHUNG.tien(product.gia_ban)}</td>
     <td>${Number(item.bao_hanh_thang??product.bao_hanh_thang??0)} tháng</td><td>1</td><td>${badgeTrangThai(item.trang_thai)}</td>
     <td><button class="nut phu" type="button" data-save-serial="${item.id}">Lưu sê-ri</button></td>
   </tr>`).join("");
-  const batchRows=Number(product.ton_theo_lo)>0?`<tr>
-    <td>Không có sê-ri</td><td>—</td><td>—</td><td>Nhiều đợt nhập</td>
-    <td>${HVD_CHUNG.tien(product.gia_nhap)} <small>(giá vốn bình quân)</small></td>
-    <td>${HVD_CHUNG.tien(product.gia_ban)}</td><td>${Number(product.bao_hanh_thang||0)} tháng</td>
-    <td>${Number(product.ton_theo_lo)}</td><td>${badgeTrangThai("san_sang")}</td><td>—</td>
-  </tr>`:"";
-  const stockRows=batchRows+serialRows||'<tr><td colspan="10" class="trang-thai-tai">Hiện không có linh kiện trong kho.</td></tr>';
+  const batchRows=(product.ton_cac_lo||[]).map(lot=>`<tr>
+    <td>Theo lô · ${esc(lot.ma_phieu_nhap||"")}</td><td>—</td><td>${esc(HVD_CHUNG.nhanTrangThai(lot.tinh_trang))}</td>
+    <td>${HVD_CHUNG.ngay(lot.ngay_nhap)}</td><td>${esc(lot.nguoi_ban||lot.nguon_nhap||"—")}</td>
+    <td>${HVD_CHUNG.tien(lot.gia_von)}</td><td>${HVD_CHUNG.tien(product.gia_ban)}</td>
+    <td>${Number(lot.bao_hanh_thang||0)} tháng</td><td>${Number(lot.so_luong_con_lai)}</td>
+    <td>${badgeTrangThai("san_sang")}</td><td>—</td>
+  </tr>`).join("");
+  const stockRows=batchRows+serialRows||'<tr><td colspan="11" class="trang-thai-tai">Hiện không có linh kiện trong kho.</td></tr>';
   document.querySelector("#noiDungSanPham").innerHTML=`
     <section class="card"><div class="thong-tin-san-pham">${imagePanel}<div>
       <div class="thong-tin-grid">
@@ -102,10 +103,10 @@ function render(product){
         <button type="button" role="tab" aria-selected="false" aria-controls="tab-nhap" data-tab="tab-nhap">Lịch sử nhập hàng</button>
         <button type="button" role="tab" aria-selected="false" aria-controls="tab-ban" data-tab="tab-ban">Lịch sử bán hàng</button>
       </div>
-      <div id="tab-thong-tin" role="tabpanel"><p>Mã sản phẩm <strong>${esc(product.ma)}</strong> · Tồn kho <strong>${Number(product.ton_kho)}</strong> · Giá bán <strong>${HVD_CHUNG.tien(product.gia_ban)}</strong></p><p>Ngày tạo: ${HVD_CHUNG.ngay(product.ngay_tao)} · Cập nhật: ${HVD_CHUNG.ngay(product.ngay_cap_nhat)}</p><h3>Lịch sử biến động tồn kho gần đây</h3><div class="khung-bang-chi-tiet"><table><thead><tr><th>Ngày</th><th>Loại</th><th>Số lượng</th><th>Tồn sau giao dịch</th><th>Chứng từ</th><th>Ghi chú</th></tr></thead><tbody>${(product.lich_su||[]).map(row=>`<tr><td>${HVD_CHUNG.ngay(row.ngay)}</td><td>${esc(HVD_CHUNG.nhanTrangThai(row.loai))}</td><td>${Number(row.so_luong)}</td><td>${Number(row.ton_sau)}</td><td>${esc(row.ma_chung_tu||"—")}</td><td>${esc(row.ghi_chu||"")}</td></tr>`).join("")||'<tr><td colspan="6">Chưa có lịch sử tồn kho.</td></tr>'}</tbody></table></div></div>
-      <div id="tab-linh-kien" role="tabpanel" hidden><div class="khung-bang-chi-tiet"><table><thead><tr><th>Sê-ri</th><th>Ngoại hình</th><th>Ngày nhập</th><th>Người bán / nhà cung cấp</th><th>Giá nhập thực tế</th><th>Giá bán hiện tại</th><th>Bảo hành</th><th>Số lượng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${stockRows}</tbody></table></div><p class="trang-thai-tai">Hàng không có sê-ri được quản lý theo tồn kho chung và giá vốn bình quân.</p></div>
-      <div id="tab-nhap" role="tabpanel" hidden><div class="khung-bang-chi-tiet"><table><thead><tr><th>Mã phiếu nhập</th><th>Ngày nhập</th><th>Người bán / nhà cung cấp</th><th>Số lượng</th><th>Đơn giá nhập</th><th>Thành tiền hàng</th></tr></thead><tbody>${hienThiLichSuNhap(product.lich_su_nhap||[])}</tbody></table></div></div>
-      <div id="tab-ban" role="tabpanel" hidden><div class="khung-bang-chi-tiet"><table><thead><tr><th>Mã đơn hàng</th><th>Ngày bán</th><th>Khách hàng</th><th>Số lượng</th><th>Giá bán tại thời điểm bán</th><th>Thành tiền</th></tr></thead><tbody>${hienThiLichSuBan(product.lich_su_ban||[])}</tbody></table></div></div>
+      <div id="tab-thong-tin" role="tabpanel"><p>Mã sản phẩm <strong>${esc(product.ma)}</strong> · Tồn kho <strong>${Number(product.ton_kho)}</strong> · Giá bán <strong>${HVD_CHUNG.tien(product.gia_ban)}</strong></p><p>Ngày tạo: ${HVD_CHUNG.ngay(product.ngay_tao)} · Cập nhật: ${HVD_CHUNG.ngay(product.ngay_cap_nhat)}</p><h3>Lịch sử biến động tồn kho gần đây</h3><div class="khung-bang-chi-tiet"><table><thead><tr><th>Ngày</th><th>Loại</th><th>Tình trạng tại thời điểm</th><th>Số lượng</th><th>Tồn sau giao dịch</th><th>Chứng từ</th><th>Ghi chú</th></tr></thead><tbody>${(product.lich_su||[]).map(row=>`<tr><td>${HVD_CHUNG.ngay(row.ngay)}</td><td>${esc(HVD_CHUNG.nhanTrangThai(row.loai))}</td><td>${esc(HVD_CHUNG.nhanTrangThai(row.san_pham_tinh_trang_snapshot))}</td><td>${Number(row.so_luong)}</td><td>${Number(row.ton_sau)}</td><td>${esc(row.ma_chung_tu||"—")}</td><td>${esc(row.ghi_chu||"")}</td></tr>`).join("")||'<tr><td colspan="7">Chưa có lịch sử tồn kho.</td></tr>'}</tbody></table></div></div>
+      <div id="tab-linh-kien" role="tabpanel" hidden><div class="khung-bang-chi-tiet"><table><thead><tr><th>Sê-ri / lô</th><th>Ngoại hình</th><th>Tình trạng lúc nhập</th><th>Ngày nhập</th><th>Người bán / nhà cung cấp</th><th>Giá nhập thực tế</th><th>Giá bán hiện tại</th><th>Bảo hành</th><th>Số lượng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${stockRows}</tbody></table></div><p class="trang-thai-tai">Hàng không có sê-ri được quản lý theo tồn kho chung và giá vốn bình quân.</p></div>
+      <div id="tab-nhap" role="tabpanel" hidden><div class="khung-bang-chi-tiet"><table><thead><tr><th>Mã phiếu nhập</th><th>Ngày nhập</th><th>Người bán / nhà cung cấp</th><th>Tình trạng lúc nhập</th><th>Số lượng</th><th>Đơn giá nhập</th><th>Thành tiền hàng</th></tr></thead><tbody>${hienThiLichSuNhap(product.lich_su_nhap||[])}</tbody></table></div></div>
+      <div id="tab-ban" role="tabpanel" hidden><div class="khung-bang-chi-tiet"><table><thead><tr><th>Mã đơn hàng</th><th>Ngày bán</th><th>Khách hàng</th><th>Tình trạng lúc bán</th><th>Số lượng</th><th>Giá bán tại thời điểm bán</th><th>Thành tiền</th></tr></thead><tbody>${hienThiLichSuBan(product.lich_su_ban||[])}</tbody></table></div></div>
     </section>`;
   document.querySelectorAll("[data-anh]").forEach(thumb=>thumb.onclick=()=>{
     document.querySelector("#anhChinh").src=imageUrl(images[Number(thumb.dataset.anh)]);

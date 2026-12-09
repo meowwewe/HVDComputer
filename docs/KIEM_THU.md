@@ -94,3 +94,11 @@
 - Đã rà `AGENTS.md`, README, docs, cấu hình Pages/Worker, migration list, commit/branch history, test inventory và checkpoint history để tổng hợp playbook.
 - Wrangler Pages project được liệt kê `Git Provider: No`; `.github/workflows/deploy.yml` chạy `npm ci` và backend tests trên push `main`, không deploy Cloudflare.
 - Đây là kiểm tra backend/repository cho thay đổi tài liệu, không phải chạy lại test UI, migration, Preview, Production, security audit hoặc performance benchmark. Các giới hạn và khoảng trống được ghi trong [PROJECT_ARCHITECTURE.md](./PROJECT_ARCHITECTURE.md) và [LESSONS_LEARNED.md](./LESSONS_LEARNED.md).
+
+## Bổ sung tình trạng Còn BHH (kiểm thử local, chưa phát hành)
+
+- `npm test` trong `HVDComputer/backend`: đạt 48/48. Hai thông báo `Error: simulated ... failure` là failure injection có chủ đích của kiểm thử dọn R2/D1; runner vẫn đạt. `node --check` Worker, test và JavaScript dùng chung; cú pháp inline script trên tám trang chính và trang chi tiết; `git diff --check`: đạt.
+- Migration `0012_con_bhh_product_condition.sql` đã áp dụng trên D1 local. SQLite fixture chạy các migration 0001–0011, thêm dữ liệu liên kết sản phẩm/phiếu nhập/lô/đơn bán/bảo hành/báo giá/lịch sử rồi áp dụng 0012: ID và giá trị lịch sử được giữ, backfill báo giá hợp lệ, `PRAGMA foreign_key_check` rỗng; CHECK chấp nhận `con_bhh` và từ chối giá trị không hợp lệ.
+- Wrangler xác nhận không còn migration local đang chờ; `wrangler deploy --dry-run --env preview` tạo bundle hợp lệ và chỉ liệt kê binding D1/R2 Preview, không triển khai.
+- Trình duyệt local tĩnh: rà tám trang chính và chi tiết sản phẩm ở desktop 1365px, mobile 390px, light/dark; không có tràn chiều rộng trang sau khi stylesheet tải, các input/select/textarea hiển thị có cỡ chữ tối thiểu 16px. API tại localhost:8787 không chạy trong lượt rà này nên không xác minh thao tác UI với dữ liệu/API trực tiếp.
+- Chưa tạo backup Preview/Production trong lượt này; chưa apply migration remote, deploy Worker/Pages, push hoặc thay đổi dữ liệu Production.

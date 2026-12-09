@@ -6,7 +6,7 @@ Bảng chính: tai_khoan, phien_dang_nhap, danh_muc, san_pham, linh_kien, ton_kh
 
 Migration 0007 bổ sung bảo hành theo dòng nhập/cá thể, liên kết dòng bán với lô, snapshot tên/điện thoại khách trên đơn và bộ đếm cấp mã sản phẩm. Bảng `ton_kho_lo` theo dõi số lượng còn lại, giá vốn, bảo hành, tình trạng và phiếu nhập nguồn. Tồn không sê-ri hiện có được backfill thành lô mở đầu; tồn cá thể sẵn sàng được trừ khỏi số lượng lô để tránh đếm hai lần. Bảo hành lịch sử được khởi tạo từ thời hạn bảo hành sản phẩm hiện có. Migration không xóa dữ liệu giao dịch.
 
-Migration 0008 thêm `phieu_nhap.loai_tong_hop` (`moi`, `cu`, `hon_hop`) và backfill từ tình trạng của từng lô/dòng nhập, dùng tình trạng sản phẩm cho dòng không gắn lô. Cột `phieu_nhap.loai` cũ cùng dữ liệu lịch sử được giữ nguyên để tương thích.
+Migration 0008 thêm `phieu_nhap.loai_tong_hop` (`moi`, `cu`, `hon_hop`) và backfill từ tình trạng của từng lô/dòng nhập, dùng tình trạng sản phẩm cho dòng không gắn lô. Cột `phieu_nhap.loai` cũ cùng dữ liệu lịch sử được giữ nguyên để tương thích. Migration `0012_con_bhh_product_condition.sql` mở rộng enum này để phân biệt phiếu chỉ có Còn BHH.
 
 Migration 0009 lưu snapshot sê-ri trên từng dòng bán để hóa đơn và tra cứu lịch sử không đổi khi thông tin cá thể được sửa; lưu thời hạn bảo hành tại thời điểm bán, thêm chỉ mục tra cứu và FTS5 tìm tên khách hàng không dấu. Migration backfill dữ liệu lịch sử và không thay đổi tồn kho.
 
@@ -15,5 +15,9 @@ Migration `0010_gioi_han_ma_san_pham.sql` đồng bộ `bo_dem_ma` lên ít nh�
 Migration `0010_hard_delete_products.sql` bổ sung vai trò tài khoản và snapshot mã/tên/danh mục/tình trạng trên lịch sử nhập, bán, tồn, cá thể, lô và bảo hành. Các tham chiếu lịch sử tới `san_pham` được chuyển nullable để xóa cứng sản phẩm mà vẫn giữ nguyên dòng giao dịch, giá vốn, sê-ri, phiếu đổi trả và báo giá. Khi xóa, tồn lô được đưa về 0, cá thể sẵn sàng không còn bán được; bộ đếm mã không giảm. `anh_r2_can_don` lưu các object R2 cần thử xóa lại sau khi sản phẩm đã được xóa khỏi D1. Các bảng được dựng lại với `PRAGMA defer_foreign_keys` trong transaction, giữ ID, dữ liệu và các ràng buộc khóa ngoại; migration kết thúc bằng kiểm tra lại ràng buộc.
 
 Migration `0011_xoa_thong_so_ky_thuat.sql` xóa cột `thong_so` khỏi `san_pham` và `chi_tiet_bao_gia` trên Preview và Production. Dữ liệu trong hai cột bị loại bỏ theo yêu cầu; API và giao diện mới không còn đọc hoặc ghi trường này. Giữ nguyên migration khởi tạo `0001`; migration `0011` đưa schema mới về cùng trạng thái không có hai cột.
+
+Migration `0012_con_bhh_product_condition.sql` mở rộng CHECK của `san_pham.tinh_trang`, `phieu_nhap.loai_tong_hop` và `ton_kho_lo.tinh_trang` để chấp nhận `con_bhh` mà vẫn giữ `moi`/`cu`. Các bảng có ràng buộc được dựng lại với ID, giá trị, chỉ mục và trigger tương ứng được bảo toàn; `chi_tiet_bao_gia.tinh_trang` là cột snapshot nullable có CHECK riêng, chỉ backfill từ `ngoai_hinh` khi giá trị khớp chính xác `moi`, `con_bhh` hoặc `cu`. Không suy đoán lại tình trạng lịch sử null.
+
+Giá trị tình trạng sản phẩm hợp lệ là `moi`, `con_bhh`, `cu`. Tình trạng được snapshot riêng trên dòng bán, bảo hành, lô/tồn và lịch sử liên quan; nhãn Còn BHH không quy định thời hạn hoặc chính sách bảo hành. Snapshot lịch sử null vẫn là chưa xác định, không thay bằng tình trạng sản phẩm hiện tại.
 
 Các ràng buộc chính: tồn kho và tồn lô không âm, giá không âm, số lượng dương, duy nhất mã sản phẩm/khách hàng/sê-ri, mã dòng nhập và mã cá thể, khóa ngoại đối với giao dịch. Nhập/bán cập nhật sản phẩm, lô/cá thể, lịch sử và giao dịch trong D1 batch; không cập nhật tồn trực tiếp nếu không đồng thời điều chỉnh bản ghi tồn tương ứng.

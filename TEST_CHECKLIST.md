@@ -5,17 +5,19 @@
 - [ ] Run `npm test` from `HVDComputer/backend`.
 - [ ] Run `node --check` on the Worker and modified frontend scripts.
 - [ ] Run `git diff --check` and confirm no unresolved merge markers remain.
+- [ ] Apply pending migrations to an isolated database containing linked product, intake, stock-lot, sale, warranty, and quote rows; verify preserved IDs/values, expected condition checks/indexes/triggers, and `PRAGMA foreign_key_check`.
+- [ ] Verify only `moi`, `con_bhh`, and `cu` are accepted as product conditions; unsupported API values are rejected.
 
 ## Eight primary pages
 
-- [ ] Overview (`/`): category doughnut, period filters, returned quantities, legend toggles, empty state, light/dark and mobile.
-- [ ] Products (`/san-pham`): search/filter, image compression/editing, confirmed permanent deletion with stock present.
+- [ ] Overview (`/`): category doughnut, period filters, returned quantities, legend toggles, empty state, light/dark and mobile; three condition quantities add up to current stock.
+- [ ] Products (`/san-pham`): search/filter, separate condition counts including Còn BHH, image compression/editing, confirmed permanent deletion with stock present.
 - [ ] Categories (`/danh-muc`)
-- [ ] Product Intake (`/nhap-hang`): immediate next code, 10 MiB input cap, WebP dimensions/size limits, serials, intake history.
-- [ ] Sales (`/ban-hang`)
-- [ ] Quotes (`/bao-gia`): preview omits product code; PDF omits product codes and images; official logo renders.
-- [ ] Warranty (`/bao-hanh`): existing history remains available.
-- [ ] Customers (`/khach-hang`)
+- [ ] Product Intake (`/nhap-hang`): all three condition choices, homogeneous/mixed receipt summaries, immediate next code, 10 MiB input cap, WebP dimensions/size limits, serials, intake history.
+- [ ] Sales (`/ban-hang`): filter/select all three conditions and retain the selected condition in sale/warranty history.
+- [ ] Quotes (`/bao-gia`): all three condition choices appear in saved/preview output; preview omits product code; PDF omits product codes and images; official logo renders.
+- [ ] Warranty (`/bao-hanh`): existing history remains available and condition snapshots display without changing warranty policy.
+- [ ] Customers (`/khach-hang`): purchase history retains the transaction condition.
 - [ ] On all eight pages, mobile inputs/selects/textareas use at least 16px, avoid horizontal page overflow, and retain user-controlled zoom.
 - [ ] Currency inputs show `0` as placeholder, group thousands while typing without losing caret, and send integer values; totals, charts, invoices, and quote PDF show Vietnamese grouping.
 
