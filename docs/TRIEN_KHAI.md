@@ -47,13 +47,23 @@ Preview dùng tài nguyên riêng, không dùng D1/R2 Production:
 - Worker: `hvdcomputer-api-preview`.
 - Pages branch URL: `https://fix-production-regression-pa.hdvcomputer.pages.dev` (Cloudflare rút ngắn alias từ tên branch); biến Preview `API_BASE_URL` trỏ Worker Preview.
 
-Migration ledger đã được kiểm tra: hai migration `0010_*.sql` đều đã áp dụng trên cả Production và Preview. Migration `0011_xoa_thong_so_ky_thuat.sql` hiện cũng đã áp dụng trên cả hai D1. Giữ nguyên tên các migration đã áp dụng; không sửa hai migration `0010`:
+Tại lần kiểm tra ngày 2026-12-09, hai migration `0010_*.sql` và `0011_xoa_thong_so_ky_thuat.sql` đã áp dụng trên cả Production và Preview; migration `0012_con_bhh_product_condition.sql` đã áp dụng trên Preview nhưng còn chờ trên Production. Giữ nguyên tên các migration đã áp dụng; không sửa hai migration `0010`:
 
-Preview đã kiểm tra `/api/health`, các trang chính, schema D1 và trạng thái migration. Worker Preview version `c5cc64e1-8656-4a47-a2b7-fb81d45a358f`; Pages Preview `https://fix-production-regression-pa.hdvcomputer.pages.dev`.
+Trước đợt cập nhật Còn BHH, Preview đã kiểm tra `/api/health`, các trang chính, schema D1 và trạng thái migration. Worker Preview version `c5cc64e1-8656-4a47-a2b7-fb81d45a358f`; Pages Preview `https://fix-production-regression-pa.hdvcomputer.pages.dev`.
 
 Production đã kiểm tra `/api/health`, các trang chính, schema D1 và `PRAGMA foreign_key_check`. Worker version `e56b6a1a-cbe8-41f8-bcc1-b936ae50dad9`; Pages deployment `https://dffe597b.hdvcomputer.pages.dev`, alias `https://hdvcomputer.pages.dev`.
 
 Không áp dụng migration hoặc deploy Worker/Pages lên Production nếu chưa có duyệt rõ ràng. Không dùng dữ liệu Production làm dữ liệu thử.
+
+#### Bổ sung tình trạng Còn BHH trên Preview (2026-12-09)
+
+- Commit `6cb4d7f0cf1c5f776405cd8785a045602883fc6a` đã được push lên `main`.
+- D1 Preview `hvdcomputer-preview-db`: migration `0012_con_bhh_product_condition.sql` đã áp dụng; không còn migration chờ và `PRAGMA foreign_key_check` trả rỗng.
+- Trước migration Preview, bản export `sqlite3_cli_only` được khôi phục thử trong SQLite cô lập; `integrity_check=ok`, không có lỗi khóa ngoại.
+- Worker `hvdcomputer-api-preview` version `dcdcdd96-bdcb-4b08-8b12-8456d5cefd19`.
+- Pages deployment `f9d5293f-3a85-4c8b-a60d-fa895a1f0184`, môi trường Preview, nhánh `fix-production-regression-pa`, source `6cb4d7f`. Branch URL chính thức: https://fix-production-regression-pa.hdvcomputer.pages.dev.
+- Worker và Pages `/api/health` trả HTTP 200; CORS cho branch URL trả đúng `Access-Control-Allow-Origin`. Alias deployment tự sinh chưa được cho phép trong CORS; dùng branch URL chính thức cho Preview.
+- Preview chưa được kiểm thử nghiệp vụ có đăng nhập. Production chưa thay đổi; cần backup Production có kiểm tra khôi phục trước khi áp dụng migration `0012` và deploy.
 
 Production đã deploy và kiểm tra:
 
