@@ -144,6 +144,16 @@
 - Worker và Pages proxy `/api/health` HTTP 200; CORS preflight từ Pages chính HTTP 204 với origin chính xác. Tám route chính `/`, `/san-pham`, `/danh-muc`, `/nhap-hang`, `/ban-hang`, `/bao-gia`, `/bao-hanh`, `/khach-hang` đều HTTP 200. Shared script Production chứa nhãn “Hàng lướt”, không còn nhãn “Còn BHH”.
 - Không đăng nhập hoặc tạo giao dịch thử trên Production; UAT các luồng cần xác thực chưa hoàn tất. Các kiểm thử UI/API trước release dùng browser local, API giả lập, D1 mock và SQLite cô lập.
 
+## Đơn giản hóa danh mục và sửa tồn kho/sê-ri sản phẩm (local, 2026-12-12)
+
+- `npm test` trong `HVDComputer/backend`: đạt 69/69. Hai dòng `Error: simulated ... failure` là failure injection có chủ đích của test dọn R2/D1; runner hoàn tất thành công.
+- Test tập trung xác nhận: API danh mục không nhận/ghi `thuoc_tinh`, không trả trường này, nhưng dữ liệu D1 cũ không bị chạm; form danh mục không còn trường thuộc tính kỹ thuật.
+- Test tồn kho xác nhận tăng, giảm, về 0, số âm/thập phân, mismatch tổng lô, sản phẩm theo sê-ri và số cá thể sẵn sàng; điều chỉnh ghi delta/tồn sau, cập nhật lô theo FIFO, không tạo đơn/phiếu nhập/bán hoặc thay doanh thu/lợi nhuận.
+- Fixture SQLite cô lập chạy các câu lệnh stock update/product update/history/lot adjustment: giảm và tăng tồn, lịch sử trước/sau, tổng lô và dữ liệu Ngoại hình cũ đạt; `changes()=1` chỉ ghi history khi product update thành công.
+- Test sê-ri xác nhận chuỗi trống thành `NULL`, không kiểm tra trùng khi trống, có thể bổ sung/sửa/xóa; lịch sử sửa sê-ri không đổi snapshot giao dịch/bảo hành.
+- `node --check` Worker và test mới đạt; cú pháp inline JavaScript trên tám trang chính và trang chi tiết đạt; `git diff --check` đạt.
+- Không cần migration D1 cho đợt này; không áp dụng thay đổi Production hoặc tạo dữ liệu test Production.
+
 ## Đặt phân trang trang Sản phẩm thành 10 (Production, 2026-12-09)
 
 - Trang Sản phẩm đổi từ 20 xuống 10 sản phẩm mỗi trang; `npm test` backend không chạy lại vì không có thay đổi backend. Kiểm tra cú pháp inline script và xác nhận query API dùng `kich_thuoc=10`; xuất toàn bộ sản phẩm tiếp tục dùng 100 mỗi truy vấn.

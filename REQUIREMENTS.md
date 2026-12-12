@@ -21,6 +21,14 @@
 - Compress images to WebP, at most 1200 × 1200 pixels and 500 KiB per image, before upload to R2.
 - Retain current image count validation and safe image update/cleanup behavior.
 
+## Category and product editing
+
+- Remove technical attributes from category add/edit UI and API writes. Preserve the existing D1 column/data and omit the field from category API responses.
+- Add a non-negative integer stock quantity to product editing. Adjust lot stock and inventory history atomically without creating purchase/sale transactions or changing revenue/profit.
+- For serial-managed products, stock must equal the actual unit count; do not create fake serials or delete linked serials.
+- Keep serial values optional. Empty values normalize to `NULL`, duplicate checks run only for non-empty values, and transaction/warranty history remains unchanged.
+- Remove the exterior field from product edit UI while preserving stored exterior data when the API field is omitted.
+
 ## Quotes and product deletion
 
 - Keep the official HVDComputer logo.

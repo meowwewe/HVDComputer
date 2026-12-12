@@ -96,6 +96,7 @@
 - **Đầu vào:** Kế hoạch, thiết kế, test cases và nhánh làm việc sạch/đã hiểu.
 - **Đầu ra:** Code, test, migration nếu cần, tài liệu API/UX và ghi chú thay đổi.
 - **Các bước:** Đọc call sites và prior art; sửa tối thiểu; validate ở server; dùng prepared statements; bảo vệ thao tác ghi bằng transaction/batch/idempotency; xử lý lỗi minh bạch; thêm test lỗi; rà diff trước commit.
+- Với chỉnh sửa tồn kho thủ công: xác định sản phẩm theo lô hay cá thể; cập nhật tồn lô/cá thể, lịch sử trước/sau và tổng tồn trong cùng batch; không tạo giao dịch nhập/bán hoặc thay doanh thu/lợi nhuận.
 - **Công cụ:** Git, editor, test runner, type/lint/build hiện có, local D1/R2 hoặc service emulator.
 - **SKILL liên quan:** Chọn theo phần việc từ [SKILLS.md](./SKILLS.md); không cài/copy SKILL nội bộ nếu chưa được phép.
 - **Checklist:** [ ] Test tái hiện yêu cầu; [ ] không có fallback thành công giả; [ ] cập nhật tài liệu trực tiếp liên quan; [ ] thay đổi không phạm vi không bị stage.
@@ -120,6 +121,7 @@
 - **Đầu vào:** Build ứng viên, tiêu chí, môi trường test tách biệt và test data không nhạy cảm.
 - **Đầu ra:** Kết quả test, lỗi tái hiện được, danh sách rủi ro/gaps và quyết định UAT.
 - **Các bước:** Chạy unit/integration/API; kiểm thử lỗi, quyền, retry và concurrency; hồi quy các luồng liên quan; responsive/accessibility; security/performance theo rủi ro; UAT với chủ dự án; lưu phiên bản build và kết quả.
+- Với chỉnh sửa tồn kho: test tăng, giảm, về 0, âm/thập phân, mismatch lô/cá thể, lịch sử trước/sau và không phát sinh đơn/phiếu; test trường tùy chọn trống theo quy tắc backend.
 - **Công cụ:** Test runner, API client, browser automation, SQL fixture, scanner được phép và [TEST_CHECKLIST.md](./TEST_CHECKLIST.md).
 - **SKILL liên quan:** SKILL kiểm thử/bảo mật chỉ dùng nếu có quyền và môi trường được phép.
 - **Checklist:** [ ] Không dùng production làm test fixture; [ ] test dữ liệu biên; [ ] phân biệt test chưa chạy với test đạt; [ ] lỗi nghiêm trọng có quyết định rõ.

@@ -20,6 +20,8 @@ Migration `0012_con_bhh_product_condition.sql` mở rộng CHECK của `san_pham
 
 Migration `0013_sua_so_seri_audit.sql` thêm bảng `lich_su_sua_so_seri`, tham chiếu ID cá thể và tài khoản, lưu sê-ri cũ/mới cùng thời điểm; CHECK ngăn ghi nhật ký cho thay đổi không thực sự đổi giá trị.
 
+Đợt chỉnh sửa danh mục/sản phẩm không thêm migration. Cột `danh_muc.thuoc_tinh` hiện có được giữ nguyên; API và form mới không đọc/ghi trường này. Điều chỉnh tồn kho trực tiếp dùng `san_pham.ton_kho`, `ton_kho_lo` và `lich_su_ton` trong cùng D1 batch: tăng tồn tạo lô điều chỉnh với giá vốn hiện tại, giảm tồn trừ theo FIFO, và ghi `loai='dieu_chinh'` với delta cùng tồn sau. Sản phẩm quản lý theo cá thể chỉ được đồng bộ tồn với số lượng `linh_kien` thực tế.
+
 Giá trị tình trạng sản phẩm hợp lệ là `moi`, `con_bhh`, `cu`; giao diện hiển thị lần lượt Hàng mới, Hàng lướt, Hàng cũ. Tình trạng được snapshot riêng trên dòng bán, bảo hành, lô/tồn và lịch sử liên quan; nhãn Hàng lướt không quy định thời hạn hoặc chính sách bảo hành. Snapshot lịch sử null vẫn là chưa xác định, không thay bằng tình trạng sản phẩm hiện tại.
 
-Các ràng buộc chính: tồn kho và tồn lô không âm, giá không âm, số lượng dương, duy nhất mã sản phẩm/khách hàng/sê-ri, mã dòng nhập và mã cá thể, khóa ngoại đối với giao dịch. Nhập/bán cập nhật sản phẩm, lô/cá thể, lịch sử và giao dịch trong D1 batch; không cập nhật tồn trực tiếp nếu không đồng thời điều chỉnh bản ghi tồn tương ứng.
+Các ràng buộc chính: tồn kho và tồn lô không âm, giá không âm, số lượng dương, duy nhất mã sản phẩm/khách hàng/sê-ri, mã dòng nhập và mã cá thể, khóa ngoại đối với giao dịch. Nhập/bán và điều chỉnh tồn thủ công cập nhật sản phẩm, lô/cá thể, lịch sử và giao dịch trong D1 batch; không cập nhật tồn trực tiếp nếu không đồng thời điều chỉnh bản ghi tồn tương ứng.

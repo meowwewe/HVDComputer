@@ -314,7 +314,8 @@ async function handle(request, env) {
     if (method === "GET") {
       const q = url.searchParams.get("q") || "";
       const rows = await env.DB.prepare(
-        `SELECT d.*,COUNT(s.id) AS so_san_pham FROM danh_muc d LEFT JOIN san_pham s ON s.danh_muc_id=d.id
+        `SELECT d.id,d.ten,d.thu_tu,d.trang_thai,d.ngay_tao,d.ngay_cap_nhat,COUNT(s.id) AS so_san_pham
+         FROM danh_muc d LEFT JOIN san_pham s ON s.danh_muc_id=d.id
          WHERE d.ten LIKE ? GROUP BY d.id ORDER BY d.thu_tu,d.ten`
       ).bind(`%${q}%`).all();
       return json(rows.results || [], 200, headers);
@@ -323,8 +324,8 @@ async function handle(request, env) {
       const b = await request.json();
       if (!String(b.ten || "").trim()) return loi("Tên danh mục không được để trống.", 400);
       try {
-        await env.DB.prepare("INSERT INTO danh_muc(ten,thu_tu,trang_thai,thuoc_tinh) VALUES(?,?,?,?)")
-          .bind(b.ten.trim(), laySo(b.thu_tu), b.trang_thai || "dang_su_dung", JSON.stringify(Array.isArray(b.thuoc_tinh) ? b.thuoc_tinh : [])).run();
+        await env.DB.prepare("INSERT INTO danh_muc(ten,thu_tu,trang_thai) VALUES(?,?,?)")
+          .bind(b.ten.trim(), laySo(b.thu_tu), b.trang_thai || "dang_su_dung").run();
         return json({ da_tao: true }, 201);
       } catch (error) {
         if (String(error.message).includes("UNIQUE constraint failed")) return loi("Danh mục đã tồn tại.", 409);
@@ -342,8 +343,8 @@ async function handle(request, env) {
       return json({ da_xoa: true });
     }
     const b = await request.json();
-    await env.DB.prepare("UPDATE danh_muc SET ten=?,thu_tu=?,trang_thai=?,thuoc_tinh=?,ngay_cap_nhat=datetime('now') WHERE id=?")
-      .bind(b.ten, laySo(b.thu_tu), b.trang_thai || "dang_su_dung", JSON.stringify(Array.isArray(b.thuoc_tinh) ? b.thuoc_tinh : []), id).run();
+    await env.DB.prepare("UPDATE danh_muc SET ten=?,thu_tu=?,trang_thai=?,ngay_cap_nhat=datetime('now') WHERE id=?")
+      .bind(b.ten, laySo(b.thu_tu), b.trang_thai || "dang_su_dung", id).run();
     return json({ da_cap_nhat: true });
   }
 
@@ -475,7 +476,10 @@ async function handle(request, env) {
          LEFT JOIN phieu_nhap p ON p.id=c.phieu_nhap_id
          WHERE l.san_pham_id=? ORDER BY l.id DESC`
       ).bind(id).all();
-      const lichSu = await env.DB.prepare("SELECT * FROM lich_su_ton WHERE san_pham_id=? ORDER BY id DESC LIMIT 30").bind(id).all();
+      const lichSu = await env.DB.prepare(
+        `SELECT *,CASE WHEN loai='ban' THEN ton_sau+so_luong ELSE ton_sau-so_luong END AS ton_truoc
+         FROM lich_su_ton WHERE san_pham_id=? ORDER BY id DESC LIMIT 30`
+      ).bind(id).all();
       const lichSuNhap = await env.DB.prepare(
         `        SELECT p.id AS phieu_nhap_id,p.ma,p.ngay,p.loai_tong_hop AS loai,
         CASE WHEN c.san_pham_tinh_trang_snapshot IS NOT NULL THEN c.san_pham_tinh_trang_snapshot
@@ -551,8 +555,65 @@ async function handle(request, env) {
         const category = await env.DB.prepare("SELECT id FROM danh_muc WHERE id=?").bind(Number(b.danh_muc_id)).first();
         if (!category) return loi("Danh mục sản phẩm không tồn tại.", 400);
       }
-      const existing = await env.DB.prepare("SELECT id,trang_thai FROM san_pham WHERE id=?").bind(id).first();
+      const existing = await env.DB.prepare(
+        `SELECT s.id,s.trang_thai,s.ton_kho,s.gia_nhap,s.bao_hanh_thang,s.tinh_trang,s.ngoai_hinh,
+          (SELECT COUNT(*) FROM linh_kien l WHERE l.san_pham_id=s.id) AS tong_ca_the,
+          (SELECT COUNT(*) FROM linh_kien l WHERE l.san_pham_id=s.id AND l.trang_thai='san_sang') AS so_ca_the,
+          (SELECT COALESCE(SUM(t.so_luong_con_lai),0) FROM ton_kho_lo t WHERE t.san_pham_id=s.id) AS ton_lo
+         FROM san_pham s WHERE s.id=?`
+      ).bind(id).first();
       if (!existing) return loi("Không tìm thấy sản phẩm.", 404);
+      let stockAdjustment = null;
+      const stockCurrent = Number(existing.ton_kho) || 0;
+      const serialCount = Number(existing.so_ca_the) || 0;
+      const serialManaged = Number(existing.tong_ca_the) > 0;
+      if (b.ton_kho != null) {
+        const stockRaw = String(b.ton_kho).trim();
+        const stockTarget = Number(stockRaw);
+        if (!stockRaw || typeof b.ton_kho === "boolean" || !Number.isSafeInteger(stockTarget) || stockTarget < 0) {
+          return loi("Số lượng tồn kho không hợp lệ.", 400);
+        }
+        if (serialManaged && stockTarget !== serialCount) {
+          return loi("Sản phẩm quản lý theo sê-ri: tồn kho phải khớp số lượng cá thể thực tế.", 400);
+        }
+        if (stockTarget !== stockCurrent) {
+          const lotTotal = Number(existing.ton_lo) || 0;
+          if (!serialManaged && lotTotal !== stockCurrent) {
+            return loi("Dữ liệu tồn kho lô không đồng nhất; hãy tải lại sản phẩm rồi thử lại.", 409);
+          }
+          stockAdjustment = {
+            target: stockTarget,
+            delta: stockTarget - stockCurrent,
+            serialManaged
+          };
+        }
+      }
+      if (serialManaged && b.ton_kho == null && stockCurrent !== serialCount) {
+        stockAdjustment = {
+          target: serialCount,
+          delta: serialCount - stockCurrent,
+          serialManaged: true
+        };
+      }
+      if (stockAdjustment && !stockAdjustment.serialManaged && stockAdjustment.delta < 0) {
+        const lotRows = await env.DB.prepare(
+          `SELECT id,so_luong_con_lai FROM ton_kho_lo
+           WHERE san_pham_id=? AND so_luong_con_lai>0 ORDER BY ngay_nhap,id`
+        ).bind(id).all();
+        let remaining = -stockAdjustment.delta;
+        const lotUpdates = [];
+        for (const lot of lotRows.results || []) {
+          const available = Number(lot.so_luong_con_lai) || 0;
+          const reduced = Math.min(available, remaining);
+          if (reduced > 0) {
+            lotUpdates.push({ id: lot.id, before: available, after: available - reduced });
+            remaining -= reduced;
+          }
+          if (remaining === 0) break;
+        }
+        if (remaining !== 0) return loi("Không đủ tồn kho lô để giảm số lượng.", 409);
+        stockAdjustment.lotUpdates = lotUpdates;
+      }
       const newImageIds = b.hinh_anh_them === undefined ? [] : b.hinh_anh_them;
       const removedImageIds = b.hinh_anh_go === undefined ? [] : b.hinh_anh_go;
       if (!Array.isArray(newImageIds) || !Array.isArray(removedImageIds) ||
@@ -592,16 +653,72 @@ async function handle(request, env) {
       }
       const finalImageCount = currentImageRows.length - removedImageIds.length + newImageIds.length;
       if (finalImageCount > MAX_PRODUCT_IMAGES) return loi("Sản phẩm không được có quá 5 ảnh.", 400);
-      const updateProduct = env.DB.prepare(
-        `UPDATE san_pham SET ten=?,danh_muc_id=?,thuong_hieu=?,tinh_trang=?,gia_ban=?,
-         bao_hanh_thang=?,ngoai_hinh=?,ghi_chu=?,trang_thai=?,ngay_cap_nhat=datetime('now') WHERE id=?`
-      ).bind(ten, b.danh_muc_id || null, b.thuong_hieu || null, b.tinh_trang, giaBan, baoHanh,
-        b.ngoai_hinh || null, b.ghi_chu || null, b.trang_thai || existing.trang_thai, id);
+      const updateProductSql = stockAdjustment
+        ? `UPDATE san_pham SET ten=?,danh_muc_id=?,thuong_hieu=?,tinh_trang=?,gia_ban=?,
+           bao_hanh_thang=?,ngoai_hinh=COALESCE(?,ngoai_hinh),ghi_chu=?,trang_thai=?,ngay_cap_nhat=datetime('now')
+           WHERE id=? AND ton_kho=?`
+        : `UPDATE san_pham SET ten=?,danh_muc_id=?,thuong_hieu=?,tinh_trang=?,gia_ban=?,
+           bao_hanh_thang=?,ngoai_hinh=COALESCE(?,ngoai_hinh),ghi_chu=?,trang_thai=?,ngay_cap_nhat=datetime('now')
+           WHERE id=?`;
+      const updateProductValues = [
+        ten, b.danh_muc_id || null, b.thuong_hieu || null, b.tinh_trang, giaBan, baoHanh,
+        b.ngoai_hinh ?? null, b.ghi_chu || null, b.trang_thai || existing.trang_thai, id
+      ];
+      if (stockAdjustment) updateProductValues.push(stockAdjustment.target);
+      const updateProduct = env.DB.prepare(updateProductSql).bind(...updateProductValues);
+      const statements = [];
+      let stockUpdateIndex = -1;
+      if (stockAdjustment) {
+        stockUpdateIndex = statements.length;
+        statements.push(env.DB.prepare(
+          "UPDATE san_pham SET ton_kho=?,ngay_cap_nhat=datetime('now') WHERE id=? AND ton_kho=?"
+        ).bind(stockAdjustment.target, id, Number(existing.ton_kho) || 0));
+      }
+      const updateProductIndex = statements.length;
+      statements.push(updateProduct);
+      let historyIndex = -1;
+      const lotAdjustmentIndexes = [];
+      if (stockAdjustment) {
+        historyIndex = statements.length;
+        statements.push(env.DB.prepare(
+          `INSERT INTO lich_su_ton(san_pham_id,loai,so_luong,ton_sau,ma_chung_tu,ghi_chu,san_pham_tinh_trang_snapshot)
+           SELECT ?, 'dieu_chinh', ?, ?, NULL, 'Điều chỉnh tồn kho thủ công', ?
+           WHERE changes()=1`
+        ).bind(id, stockAdjustment.delta, stockAdjustment.target, existing.tinh_trang));
+        if (!stockAdjustment.serialManaged && stockAdjustment.delta > 0) {
+          lotAdjustmentIndexes.push(statements.length);
+          statements.push(env.DB.prepare(
+            `INSERT INTO ton_kho_lo(san_pham_id,so_luong_nhap,so_luong_con_lai,gia_von,bao_hanh_thang,tinh_trang,ngay_nhap,san_pham_tinh_trang_snapshot)
+             SELECT ?,?,?,?,?,?,datetime('now'),?
+             WHERE EXISTS(SELECT 1 FROM san_pham WHERE id=? AND ton_kho=?)`
+          ).bind(id, stockAdjustment.delta, stockAdjustment.delta, Number(existing.gia_nhap) || 0,
+            Number(existing.bao_hanh_thang) || 0, existing.tinh_trang, existing.tinh_trang,
+            id, stockAdjustment.target));
+        } else if (!stockAdjustment.serialManaged) {
+          for (const lot of stockAdjustment.lotUpdates || []) {
+            lotAdjustmentIndexes.push(statements.length);
+            statements.push(env.DB.prepare(
+              `UPDATE ton_kho_lo SET so_luong_con_lai=?
+               WHERE id=? AND san_pham_id=? AND so_luong_con_lai=? AND
+                 EXISTS(SELECT 1 FROM san_pham WHERE id=? AND ton_kho=?)`
+            ).bind(lot.after, lot.id, id, lot.before, id, stockAdjustment.target));
+          }
+        }
+      }
       if (!newImageIds.length && !removedImageIds.length) {
-        await updateProduct.run();
+        if (!stockAdjustment) {
+          await updateProduct.run();
+        } else {
+          const results = await env.DB.batch(statements);
+          if (Number(results[stockUpdateIndex]?.meta?.changes) !== 1 ||
+              Number(results[updateProductIndex]?.meta?.changes) !== 1 ||
+              Number(results[historyIndex]?.meta?.changes) !== 1 ||
+              lotAdjustmentIndexes.some(index => Number(results[index]?.meta?.changes) !== 1)) {
+            return loi("Tồn kho đã thay đổi đồng thời; hãy tải lại sản phẩm rồi thử lại.", 409);
+          }
+        }
         return json({ da_cap_nhat: true });
       }
-      const statements = [updateProduct];
       let attachIndex = -1;
       if (newImageIds.length) {
         attachIndex = statements.length;
@@ -630,6 +747,13 @@ async function handle(request, env) {
         ).bind(...removedImageIds, id, ...addedConditionValues));
       }
       const results = await env.DB.batch(statements);
+      if (stockAdjustment && (
+        Number(results[stockUpdateIndex]?.meta?.changes) !== 1 ||
+        Number(results[updateProductIndex]?.meta?.changes) !== 1 ||
+        Number(results[historyIndex]?.meta?.changes) !== 1 ||
+        lotAdjustmentIndexes.some(index => Number(results[index]?.meta?.changes) !== 1))) {
+        return loi("Tồn kho đã thay đổi đồng thời; hãy tải lại sản phẩm rồi thử lại.", 409);
+      }
       if ((attachIndex >= 0 && Number(results[attachIndex]?.meta?.changes) !== newImageIds.length) ||
           (removeIndex >= 0 && Number(results[removeIndex]?.meta?.changes) !== removedImageIds.length)) {
         return loi("Ảnh sản phẩm đã thay đổi đồng thời; hãy tải lại sản phẩm rồi thử lại.", 409);

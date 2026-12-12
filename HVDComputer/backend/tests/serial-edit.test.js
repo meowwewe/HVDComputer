@@ -146,6 +146,21 @@ test("unchanged serials do not create audit records", async () => {
   assert.equal(db.statements, undefined);
 });
 
+test("blank serials are normalized to NULL and can be added or removed", async () => {
+  const db = new MockDB();
+  const response = await worker.fetch(
+    request("/api/san-pham/9/ca-the/21", "PUT", { so_seri: "   " }),
+    env(db)
+  );
+  const result = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(result.du_lieu.so_seri, null);
+  assert.equal(db.statements.length, 2);
+  assert.deepEqual(db.statements[0].values, [null, 21, 9, "Old-Serial"]);
+  assert.deepEqual(db.statements[1].values, ["Old-Serial", null, 17, 21, 9, null]);
+});
+
 test("concurrent serial changes return conflict without claiming success", async () => {
   const db = new MockDB();
   db.batch = async statements => {

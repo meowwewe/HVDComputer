@@ -1,6 +1,9 @@
 # Nhật ký thay đổi
 
 ## Chưa phát hành
+- Đơn giản hóa danh mục: bỏ thuộc tính kỹ thuật khỏi form/API ghi, giữ nguyên dữ liệu D1 đã lưu.
+- Bổ sung sửa số lượng tồn kho sản phẩm: cập nhật lô/tồn và lịch sử trước/sau mà không tạo giao dịch nhập/bán; sản phẩm theo sê-ri đồng bộ với cá thể thực tế.
+- Cho phép sê-ri trống/tùy chọn khi sửa sản phẩm và bỏ trường Ngoại hình khỏi form sửa, giữ dữ liệu Ngoại hình hiện có.
 - Đặt phân trang trang Sản phẩm ở mức 10 sản phẩm mỗi trang.
 - Sửa xác nhận nhập hàng để không kiểm tra các trường giá đã được chuyển vào dòng hàng; cảnh báo dòng đang soạn, giữ dữ liệu/idempotency khi lỗi và xác thực ngày nhập rõ ràng.
 - Bổ sung sửa sê-ri theo ID cá thể, kiểm tra trùng ở Worker, phân quyền hiệu chỉnh cá thể đã bán/có bảo hành và nhật ký giá trị cũ/mới; không sửa snapshot giao dịch hoặc chính sách bảo hành.

@@ -57,6 +57,7 @@ Các nguyên tắc dưới đây áp dụng cho nhiều website; mã màu, logo 
 | Table | Header rõ, sort/filter có trạng thái, phân trang có tổng; trên mobile chọn scroll có kiểm soát hoặc layout thay thế |
 | Modal | Tiêu đề, nội dung, focus, Escape/đóng, nút hủy; thao tác xóa cần nêu hậu quả và entity chính xác |
 | Toast/status | Báo kết quả ngắn gọn; không thay thế validation gắn với field; lỗi không tự biến mất quá nhanh |
+| Trường tùy chọn | Không đặt `required` khi dữ liệu có thể trống; ghi rõ "(không bắt buộc)" và chuẩn hóa giá trị trống theo quy ước backend |
 | Loading | Skeleton hoặc trạng thái tải chỉ khi hữu ích; tránh màn hình trắng; bảo vệ race response |
 | Empty state | Nêu nguyên nhân có thể hiểu và hành động tiếp theo; phân biệt không có dữ liệu với lỗi tải |
 | Chart | Có tiêu đề, đơn vị, trạng thái không dữ liệu/lỗi, legend/keyboard khi tương tác |

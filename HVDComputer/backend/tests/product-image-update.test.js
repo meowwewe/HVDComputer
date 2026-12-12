@@ -21,6 +21,20 @@ class MockStatement {
     if (this.sql.includes("SELECT id,trang_thai FROM san_pham WHERE id=?")) {
       return { id: this.values[0], trang_thai: "dang_ban" };
     }
+    if (this.sql.includes("SELECT s.id,s.trang_thai,s.ton_kho")) {
+      return {
+        id: this.values[0],
+        trang_thai: "dang_ban",
+        ton_kho: 0,
+        gia_nhap: 0,
+        bao_hanh_thang: 0,
+        tinh_trang: "moi",
+        ngoai_hinh: null,
+        tong_ca_the: 0,
+        so_ca_the: 0,
+        ton_lo: 0
+      };
+    }
     if (this.sql.includes("SELECT id FROM hinh_anh WHERE object_key=? LIMIT 1")) {
       return this.db.images.find(image => image.object_key === this.values[0]) || null;
     }

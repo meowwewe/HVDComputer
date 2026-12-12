@@ -87,10 +87,11 @@ document.querySelector(".noi-dung").insertAdjacentHTML("beforeend",`
   <label>Danh mục<select name="danh_muc_id"><option value="">Không chọn danh mục</option></select></label>
   <label>Thương hiệu<input name="thuong_hieu" maxlength="120"></label>
   <label>Tình trạng<select name="tinh_trang" required><option value="moi">Hàng mới</option><option value="con_bhh">Hàng lướt</option><option value="cu">Hàng cũ</option></select></label>
+  <label>Số lượng tồn kho<input name="ton_kho" type="number" min="0" step="1" required></label>
+  <p id="stockEditHelp" class="trang-thai-tai">Tăng hoặc giảm tồn kho mà không tạo phiếu nhập/bán.</p>
   <label>Giá bán (VNĐ)<input name="gia_ban" type="text" inputmode="numeric" data-tien placeholder="0" required></label>
   <label>Bảo hành mặc định (tháng)<input name="bao_hanh_thang" type="number" min="0" max="1200" step="1" required></label>
-  <section><h3>Sê-ri theo từng cá thể</h3><p class="trang-thai-tai">Sửa sê-ri gắn với từng mã cá thể; không đổi mã cá thể, tồn kho, giá hoặc thời hạn bảo hành. Sản phẩm quản lý theo lô không cần sê-ri.</p><div id="serialEditList" class="serial-edit-list"></div><div id="serialEditHistory"></div></section>
-  <label>Ngoại hình<textarea name="ngoai_hinh" maxlength="2000"></textarea></label>
+  <section><h3>Sê-ri theo từng cá thể</h3><p class="trang-thai-tai">Sê-ri không bắt buộc. Có thể bổ sung, sửa hoặc xóa sê-ri; không đổi mã cá thể, tồn kho, giá hoặc thời hạn bảo hành. Sản phẩm quản lý theo lô không cần sê-ri.</p><div id="serialEditList" class="serial-edit-list"></div><div id="serialEditHistory"></div></section>
   <label>Ghi chú<textarea name="ghi_chu" maxlength="2000"></textarea></label>
   <label>Trạng thái kinh doanh<select name="trang_thai"><option value="dang_ban">Đang bán</option><option value="ngung_ban">Ngừng bán</option></select></label>
   <div><strong>Ảnh sản phẩm</strong><div id="editImages" class="anh-san-pham-edit"></div>
@@ -293,7 +294,12 @@ async function moSua(id){
     const [item,categories]=await Promise.all([HVD_API.get(`/api/san-pham/${id}`),HVD_API.get("/api/danh-muc")]);
     const form=document.querySelector("#formEditProduct");
     form.elements.id.value=item.id;
-    for(const key of ["ten","thuong_hieu","tinh_trang","gia_ban","bao_hanh_thang","ngoai_hinh","ghi_chu","trang_thai"])form.elements[key].value=item[key]??"";
+    for(const key of ["ten","thuong_hieu","tinh_trang","ton_kho","gia_ban","bao_hanh_thang","ghi_chu","trang_thai"])form.elements[key].value=item[key]??"";
+    const serialManaged=(item.ca_the||[]).length>0;
+    form.elements.ton_kho.disabled=serialManaged;
+    document.querySelector("#stockEditHelp").textContent=serialManaged
+      ?"Sản phẩm quản lý theo sê-ri: tồn kho được tính từ số lượng cá thể thực tế."
+      :"Tăng hoặc giảm tồn kho mà không tạo phiếu nhập/bán.";
     HVD_CHUNG.dinhDangOInputTien(form.elements.gia_ban);
     form.elements.danh_muc_id.innerHTML='<option value="">Không chọn danh mục</option>'+categories.map(category=>`<option value="${category.id}">${esc(category.ten)}</option>`).join("");
     form.elements.danh_muc_id.value=item.danh_muc_id||"";
@@ -307,7 +313,7 @@ function renderSerialEdits(item){
   const units=item.ca_the||[],target=document.querySelector("#serialEditList");
   target.innerHTML=units.map(unit=>`<div class="serial-edit-row">
     <div><strong>${esc(unit.ma_ca_the||`Cá thể #${unit.id}`)}</strong><br><small>${esc(HVD_CHUNG.nhanTrangThai(unit.trang_thai))}${unit.trang_thai==="san_sang"?" · Chưa bán":" · Đã có giao dịch"}</small></div>
-    <label>Sê-ri (Serial)<input type="text" data-edit-serial="${Number(unit.id)}" value="${esc(unit.so_seri||"")}" maxlength="100" placeholder="Không có sê-ri"></label>
+    <label>Sê-ri (Serial, không bắt buộc)<input type="text" data-edit-serial="${Number(unit.id)}" value="${esc(unit.so_seri||"")}" maxlength="100" placeholder="Không có sê-ri"></label>
     <button class="nut phu" type="button" data-save-serial-edit="${Number(unit.id)}" ${unit.trang_thai!=="san_sang"&&!isAdmin?"disabled":""}>Cập nhật sê-ri</button>
   </div>`).join("")||'<p class="trang-thai-tai">Không có cá thể riêng; sản phẩm này được theo dõi theo lô.</p>';
   const history=item.lich_su_sua_so_seri||[];

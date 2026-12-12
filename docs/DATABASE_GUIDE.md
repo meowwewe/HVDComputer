@@ -26,6 +26,7 @@
 - `0011_xoa_thong_so_ky_thuat.sql` được tạo theo yêu cầu loại bỏ các cột `thong_so`; không coi migration đó là ví dụ migration không mất dữ liệu.
 - `0012_con_bhh_product_condition.sql` mở rộng các CHECK enum tình trạng, dựng lại bảng có ràng buộc mà không đổi ID/dữ liệu và thêm snapshot tình trạng cho dòng báo giá; trước khi apply cần kiểm thử với dữ liệu đại diện và kiểm tra FK/index/trigger.
 - `0013_sua_so_seri_audit.sql` thêm audit thay đổi sê-ri gắn với cá thể và tài khoản; không thay dữ liệu giao dịch hoặc chính sách bảo hành.
+- Đợt chỉnh sửa danh mục/sản phẩm không cần migration. `danh_muc.thuoc_tinh` được giữ nguyên trong D1 nhưng API/form không còn sử dụng. Điều chỉnh tồn kho thủ công dùng `san_pham.ton_kho`, `ton_kho_lo` và `lich_su_ton` trong cùng batch; sản phẩm theo cá thể không được tạo/xóa sê-ri giả.
 
 ### ERD mức domain
 
@@ -60,6 +61,7 @@ Sơ đồ thể hiện quan hệ khái niệm, không thay thế DDL hiện hàn
 ## Toàn vẹn lịch sử
 
 - Không xóa cứng chứng từ nhập/bán đã hoàn thành để sửa sai; tạo sự kiện điều chỉnh/đổi trả theo nghiệp vụ.
+- Điều chỉnh tồn thủ công không thay doanh thu/lợi nhuận; ghi delta và tồn sau, cập nhật lô/cá thể tương ứng, kiểm tra `ton_kho` và tổng `ton_kho_lo` trước ghi.
 - Nếu xóa sản phẩm, giữ snapshot và nullable references theo migration hiện hành; không tái cấp mã; đưa lô/cá thể không còn bán được về trạng thái phù hợp; giữ lịch sử gốc.
 - Trả hàng chỉ thay đổi tồn khi đủ điều kiện; D1 ràng buộc và Backend cần nhất quán.
 - D1 và R2 không cùng một transaction. Ghi queue bền vững rồi retry cleanup; không xóa R2 object còn được record khác tham chiếu.

@@ -11,12 +11,16 @@
 - [ ] Apply pending migrations to an isolated database containing linked product, intake, stock-lot, sale, warranty, and quote rows; verify preserved IDs/values, expected condition checks/indexes/triggers, and `PRAGMA foreign_key_check`.
 - [x] Verify only `moi`, `con_bhh`, and `cu` are accepted as product conditions; unsupported API values are rejected.
 - [x] Confirm the Products page requests 10 products per page while full product export remains at 100.
+- [x] Category API accepts add/edit without technical attributes and does not overwrite the existing D1 column.
+- [x] Product stock edit accepts non-negative integers, adjusts lot stock and history, rejects negative/fractional values, and syncs serial-managed stock to actual units.
+- [x] Blank serial values normalize to `NULL`, duplicate checks run only for non-empty values, and serial history remains separate from transaction snapshots.
+- [x] Product edit omits the exterior field and preserves existing exterior data when omitted.
 
 ## Eight primary pages
 
 - [ ] Overview (`/`): category doughnut, period filters, returned quantities, legend toggles, empty state, light/dark and mobile; three condition quantities add up to current stock.
-- [ ] Products (`/san-pham`): 10 products per page and previous/next navigation, search/filter, separate condition counts including Hàng lướt, serial edit by individual unit, image compression/editing, confirmed permanent deletion with stock present.
-- [ ] Categories (`/danh-muc`)
+- [ ] Products (`/san-pham`): 10 products per page and previous/next navigation, stock increase/decrease/zero, optional serial add/edit/remove, search/filter, separate condition counts including Hàng lướt, serial edit by individual unit, image compression/editing, confirmed permanent deletion with stock present.
+- [ ] Categories (`/danh-muc`): add/edit without technical attributes, compact layout, no extra whitespace.
 - [ ] Product Intake (`/nhap-hang`): all three condition choices, successful add-then-confirm without re-entering prices, unfinished-draft warning, homogeneous/mixed receipt summaries, immediate next code, 10 MiB input cap, WebP dimensions/size limits, serials, intake history.
 - [ ] Sales (`/ban-hang`): filter/select all three conditions and retain the selected condition in sale/warranty history.
 - [ ] Quotes (`/bao-gia`): all three condition choices appear in saved/preview output; preview omits product code; PDF omits product codes and images; official logo renders.
