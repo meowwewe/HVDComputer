@@ -166,6 +166,15 @@ Giữ file backup ngoài repository. Sau deploy, xác nhận Worker và Pages `/
 - Worker và Pages proxy `/api/health` trả HTTP 200; CORS preflight từ Pages chính trả HTTP 204 và đúng `Access-Control-Allow-Origin`. Tám route chính `/`, `/san-pham`, `/danh-muc`, `/nhap-hang`, `/ban-hang`, `/bao-gia`, `/bao-hanh`, `/khach-hang` đều trả HTTP 200. Shared script có nhãn “Hàng lướt”, không còn “Còn BHH”.
 - Không đăng nhập hoặc tạo giao dịch thử trên Production; UAT nghiệp vụ cần xác thực chưa hoàn tất. Ba file yêu cầu `.md` untracked ở root được giữ nguyên, không stage; Pages chỉ tải thư mục `frontend`.
 
+#### Đơn giản hóa danh mục và sửa tồn kho/sê-ri sản phẩm (Preview/Production, 2026-12-12)
+
+- Commit `320d041e0c8a1f40b78846383aa103a30bc2fe6a` đã được push lên `fix/category-product-edit`, fast-forward lên `main` và push `origin/main`.
+- Preview Worker version `e04b89e6-bcaa-4d33-9735-c893d862555b`; Pages Preview deployment `8194940f-ee40-44d1-8db8-56396b12f58d`, source `320d041`, branch URL `https://fix-category-product-edit.hdvcomputer.pages.dev`.
+- Preview D1 không có migration chờ. Worker/Pages `/api/health`, CORS branch và tám trang chính trả HTTP 200; form Sản phẩm/Danh mục có source mới.
+- Production Worker version `f5f0e232-993a-4fbe-941d-46a61ee5413e`; Pages Production deployment `b2fe2eb7-d47f-4a11-ae57-0b7f932510c9`, source `320d041`, alias chính `https://hdvcomputer.pages.dev`.
+- Production D1 không có migration chờ, không chạy backup/migrate. Worker/Pages `/api/health`, CORS chính và tám trang chính trả HTTP 200; form Sản phẩm/Danh mục xác nhận source mới.
+- Không đăng nhập hoặc tạo dữ liệu test trên Production. UAT nghiệp vụ cần tài khoản được cấp chưa hoàn tất.
+
 #### Đặt phân trang Sản phẩm thành 10 (Production, 2026-12-09)
 
 - Commit `55473f4270364b4e15b62d375e89a31708ffeae0` đã được push lên `main` và nhánh `fix/intake-serial-like-new`.

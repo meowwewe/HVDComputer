@@ -48,3 +48,11 @@ Do not run the Preview data checks against Production. Do not deploy Production 
 - [x] Redeploy Pages Production from commit `55473f4`; verify the Products page serves 10 items per page at the official and deployment URLs.
 - [x] Verify Worker/Pages health, Production CORS, all eight primary route HTTP responses, and the deployed “Hàng lướt” label.
 - [ ] Complete authenticated business UAT with an authorized account; no Production transaction was created for release verification.
+
+## Category/product edit release verification (2026-12-12)
+
+- [x] Push `320d041e0c8a1f40b78846383aa103a30bc2fe6a` to `fix/category-product-edit` and fast-forward/push `main`.
+- [x] Deploy Preview Worker `e04b89e6-bcaa-4d33-9735-c893d862555b` and Pages deployment `8194940f-ee40-44d1-8db8-56396b12f58d`; verify health, CORS, eight pages, and updated category/product form source.
+- [x] Deploy Production Worker `f5f0e232-993a-4fbe-941d-46a61ee5413e` and Pages deployment `b2fe2eb7-d47f-4a11-ae57-0b7f932510c9`; verify health, CORS, eight pages, and updated form source.
+- [x] Confirm Preview/Production D1 have no pending migration; no backup/migration was required.
+- [ ] Complete authenticated stock/serial/category UAT with an authorized account; no Production transaction was created.

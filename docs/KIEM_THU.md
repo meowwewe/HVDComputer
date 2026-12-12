@@ -154,6 +154,15 @@
 - `node --check` Worker và test mới đạt; cú pháp inline JavaScript trên tám trang chính và trang chi tiết đạt; `git diff --check` đạt.
 - Không cần migration D1 cho đợt này; không áp dụng thay đổi Production hoặc tạo dữ liệu test Production.
 
+## Preview và Production danh mục/tồn kho/sê-ri (2026-12-12)
+
+- Commit `320d041e0c8a1f40b78846383aa103a30bc2fe6a` đã được push lên `fix/category-product-edit` và fast-forward lên `main`.
+- Preview Worker version `e04b89e6-bcaa-4d33-9735-c893d862555b`; Preview Pages deployment `8194940f-ee40-44d1-8db8-56396b12f58d`, source `320d041`, branch URL `https://fix-category-product-edit.hdvcomputer.pages.dev`.
+- Preview D1 `hvdcomputer-preview-db`: Wrangler xác nhận không còn migration chờ. Worker và Pages `/api/health` HTTP 200; CORS preflight từ branch URL HTTP 204 và đúng origin. Tám trang chính HTTP 200; source trang Sản phẩm có trường tồn kho và không có Ngoại hình, source trang Danh mục không có thuộc tính kỹ thuật.
+- Production Worker version `f5f0e232-993a-4fbe-941d-46a61ee5413e`; Production Pages deployment `b2fe2eb7-d47f-4a11-ae57-0b7f932510c9`, source `320d041`, URL chính `https://hdvcomputer.pages.dev`.
+- Production D1 `hvdcomputer-db`: không có migration chờ nên không chạy backup/migrate. Worker và Pages `/api/health` HTTP 200; CORS preflight HTTP 204 với origin chính xác. Tám trang chính HTTP 200; source trang Sản phẩm/Danh mục xác nhận form mới.
+- Không có tài khoản Preview/Production được dùng để tạo giao dịch test; UAT các luồng cần đăng nhập chưa hoàn tất. Không thay dữ liệu D1/R2 Production.
+
 ## Đặt phân trang trang Sản phẩm thành 10 (Production, 2026-12-09)
 
 - Trang Sản phẩm đổi từ 20 xuống 10 sản phẩm mỗi trang; `npm test` backend không chạy lại vì không có thay đổi backend. Kiểm tra cú pháp inline script và xác nhận query API dùng `kich_thuoc=10`; xuất toàn bộ sản phẩm tiếp tục dùng 100 mỗi truy vấn.
