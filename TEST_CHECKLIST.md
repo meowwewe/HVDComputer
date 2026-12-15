@@ -19,15 +19,17 @@
 - [x] Build PC incoming stock selection validates batch, remaining quantity and expected price; incoming quote lines cannot transfer to sales.
 - [x] Intake receiving 3/10 and 7/10 updates batch and receipt atomically; over-receive, retry and concurrency conflicts are rejected.
 - [x] Overview/category/sales synchronization keeps incoming quantity separate from actual stock and blocks incoming-only sales.
+- [x] Incoming stock edit persists cost/sale price, readback returns the new integers, blank prices are rejected, zero is accepted, and the UI refreshes the batch list.
+- [x] Build PC draft detects changed incoming batch prices and requires explicit price update before save/PDF.
 
 ## Eight primary pages
 
 - [ ] Overview (`/`): category doughnut, period filters, returned quantities, legend toggles, empty state, light/dark and mobile; incoming quantity is displayed separately and not added to stock.
-- [ ] Products (`/san-pham`): 10 products per page and previous/next navigation, stock increase/decrease/zero, optional serial add/edit/remove, create/edit/cancel incoming batches, incoming filter/statistics, search/filter, separate condition counts including Hàng lướt, serial edit by individual unit, image compression/editing, confirmed permanent deletion with stock present.
+- [ ] Products (`/san-pham`): 10 products per page and previous/next navigation, stock increase/decrease/zero, optional serial add/edit/remove, create/edit/cancel incoming batches with persisted cost/sale prices, incoming filter/statistics, search/filter, separate condition counts including Hàng lướt, serial edit by individual unit, image compression/editing, confirmed permanent deletion with stock present.
 - [ ] Categories (`/danh-muc`): add/edit without technical attributes, compact layout, incoming quantity per category, no extra whitespace.
 - [ ] Product Intake (`/nhap-hang`): all three condition choices, successful add-then-confirm without re-entering prices, unfinished-draft warning, homogeneous/mixed receipt summaries, immediate next code, 10 MiB input cap, WebP dimensions/size limits, serials, intake history, receive partial/full incoming with batch link and idempotency.
 - [ ] Sales (`/ban-hang`): filter/select all three conditions and retain the selected condition in sale/warranty history.
-- [ ] Quotes (`/bao-gia`): all three condition choices, stock/incoming filter, batch selection, waiting warning, saved source snapshot and incoming PDF note; preview omits product code; PDF omits product codes and images; official logo renders.
+- [ ] Quotes (`/bao-gia`): all three condition choices, stock/incoming filter, batch selection, changed incoming-price warning and explicit update, waiting warning, saved source snapshot and incoming PDF note; preview omits product code; PDF omits product codes and images; official logo renders.
 - [ ] Warranty (`/bao-hanh`): existing history remains available and condition snapshots display without changing warranty policy.
 - [ ] Customers (`/khach-hang`): purchase history retains the transaction condition.
 - [x] On all eight pages, mobile inputs/selects/textareas use at least 16px and avoid horizontal page overflow; viewport settings retain user-controlled zoom.

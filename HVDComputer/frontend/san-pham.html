@@ -309,10 +309,13 @@ async function donAnhHangDangVe(uploaded){
 async function luuHangDangVe(event){
   event.preventDefault();
   const form=event.currentTarget,button=document.querySelector("#saveIncoming");
+  const costRaw=form.elements.gia_nhap_du_kien.value.trim();
+  const saleRaw=form.elements.gia_ban_du_kien.value.trim();
   const quantity=Number(form.elements.so_luong_du_kien.value);
   const cost=HVD_CHUNG.soTien(form.elements.gia_nhap_du_kien.value);
   const sale=HVD_CHUNG.soTien(form.elements.gia_ban_du_kien.value);
-  if(!Number.isSafeInteger(quantity)||quantity<1||quantity<incomingEditReceived||
+  if(!costRaw||!saleRaw||
+     !Number.isSafeInteger(quantity)||quantity<1||quantity<incomingEditReceived||
      !Number.isSafeInteger(cost)||cost<0||!Number.isSafeInteger(sale)||sale<0){
     document.querySelector("#incomingStockError").textContent="Số lượng và giá dự kiến phải là số nguyên hợp lệ.";
     return;
@@ -349,7 +352,7 @@ async function luuHangDangVe(event){
     }
     document.querySelector("#incomingStockDialog").close();
     HVD_CHUNG.thongBao(incomingEditId?"Đã cập nhật hàng đang về":"Đã thêm hàng đang về");
-    await Promise.all([tai(),taiThongKe()]);
+    await Promise.all([tai(),taiThongKe(),taiHangDangVe()]);
   }catch(error){
     await donAnhHangDangVe(uploaded);
     document.querySelector("#incomingStockError").textContent=error.message;

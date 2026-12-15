@@ -15,6 +15,17 @@ import { GIOI_HAN_MA_SAN_PHAM, taoMaSanPham, thongBaoHetMaSanPham } from "./tien
 const TINH_TRANG_SAN_PHAM = new Set(["moi", "con_bhh", "cu"]);
 const TRANG_THAI_HANG_DANG_VE = new Set(["dang_ve", "da_nhan_mot_phan", "da_nhap_du", "da_huy"]);
 
+function soNguyenKhongAm(value) {
+  if (typeof value === "number") {
+    return Number.isSafeInteger(value) && value >= 0 ? value : null;
+  }
+  if (typeof value === "string" && /^\d+$/.test(value.trim())) {
+    const number = Number(value.trim());
+    return Number.isSafeInteger(number) ? number : null;
+  }
+  return null;
+}
+
 async function validateIncomingQuoteItem(env, item) {
   const source = item.nguon_ton || "ton_kho";
   if (!["ton_kho","hang_dang_ve"].includes(source)) {
@@ -37,8 +48,11 @@ async function validateIncomingQuoteItem(env, item) {
   if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > Number(batch.so_luong_dang_ve)) {
     return { error: "Số lượng báo giá vượt quá hàng đang về còn lại." };
   }
-  if (Number(item.gia_nhap_du_kien ?? item.gia_von) !== Number(batch.gia_nhap_du_kien) ||
-      Number(item.gia_ban_du_kien ?? item.gia_ban) !== Number(batch.gia_ban_du_kien)) {
+  const cost = soNguyenKhongAm(item.gia_nhap_du_kien ?? item.gia_von);
+  const sale = soNguyenKhongAm(item.gia_ban_du_kien ?? item.gia_ban);
+  if (cost === null || sale === null ||
+      cost !== Number(batch.gia_nhap_du_kien) ||
+      sale !== Number(batch.gia_ban_du_kien)) {
     return { error: "Giá báo giá không khớp với đợt hàng đang về đã chọn." };
   }
   return { source, batch };
@@ -441,8 +455,8 @@ async function handle(request, env) {
       const b = await request.json();
       if (!b || typeof b !== "object" || Array.isArray(b)) return loi("Dữ liệu hàng đang về không hợp lệ.", 400);
       const expectedQuantity = Number(b.so_luong_du_kien);
-      const expectedCost = Number(b.gia_nhap_du_kien);
-      const expectedSale = Number(b.gia_ban_du_kien);
+      const expectedCost = soNguyenKhongAm(b.gia_nhap_du_kien);
+      const expectedSale = soNguyenKhongAm(b.gia_ban_du_kien);
       if (!Number.isSafeInteger(expectedQuantity) || expectedQuantity < 1 ||
           !Number.isSafeInteger(expectedCost) || expectedCost < 0 ||
           !Number.isSafeInteger(expectedSale) || expectedSale < 0) {
@@ -573,15 +587,20 @@ async function handle(request, env) {
       }
       const b = await request.json();
       const expectedQuantity = b.so_luong_du_kien == null ? current.so_luong_du_kien : Number(b.so_luong_du_kien);
-      const expectedCost = b.gia_nhap_du_kien == null ? current.gia_nhap_du_kien : Number(b.gia_nhap_du_kien);
-      const expectedSale = b.gia_ban_du_kien == null ? current.gia_ban_du_kien : Number(b.gia_ban_du_kien);
+      const hasExpectedCost = Object.hasOwn(b, "gia_nhap_du_kien");
+      const hasExpectedSale = Object.hasOwn(b, "gia_ban_du_kien");
+      const expectedCost = hasExpectedCost
+        ? soNguyenKhongAm(b.gia_nhap_du_kien)
+        : Number(current.gia_nhap_du_kien);
+      const expectedSale = hasExpectedSale
+        ? soNguyenKhongAm(b.gia_ban_du_kien)
+        : Number(current.gia_ban_du_kien);
       const arrivalDate = b.ngay_du_kien === undefined ? current.ngay_du_kien :
         (b.ngay_du_kien == null || b.ngay_du_kien === "" ? null : String(b.ngay_du_kien));
       const note = b.ghi_chu === undefined ? current.ghi_chu : b.ghi_chu;
       if (!Number.isSafeInteger(expectedQuantity) || expectedQuantity < 1 ||
           expectedQuantity < current.so_luong_da_nhan ||
-          !Number.isSafeInteger(expectedCost) || expectedCost < 0 ||
-          !Number.isSafeInteger(expectedSale) || expectedSale < 0 ||
+          expectedCost === null || expectedSale === null ||
           (arrivalDate && !laNgayISO(arrivalDate)) ||
           (note != null && (typeof note !== "string" || note.length > 2000))) {
         return loi("Dữ liệu sửa hàng đang về không hợp lệ.", 400);

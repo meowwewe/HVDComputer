@@ -28,7 +28,8 @@ class MockStatement {
     if (this.sql.includes("SELECT id FROM hang_dang_ve WHERE khoa_yeu_cau=?")) {
       return this.db.existingKey ? { id: 5 } : null;
     }
-    if (this.sql.includes("FROM hang_dang_ve WHERE id=?")) {
+    if (this.sql.includes("FROM hang_dang_ve WHERE id=?") ||
+        this.sql.includes("FROM hang_dang_ve h")) {
       return this.db.incoming;
     }
     if (this.sql.includes("SELECT COUNT(*) AS tong FROM hang_dang_ve")) {
@@ -57,6 +58,19 @@ class MockStatement {
   }
   async run() {
     this.db.runs.push({ sql: this.sql, values: this.values });
+    if (this.sql.includes("UPDATE hang_dang_ve SET so_luong_du_kien=?")) {
+      const [quantity,cost,sale,arrival,status,note,id] = this.values;
+      Object.assign(this.db.incoming, {
+        so_luong_du_kien: quantity,
+        gia_nhap_du_kien: cost,
+        gia_ban_du_kien: sale,
+        ngay_du_kien: arrival,
+        trang_thai: status,
+        ghi_chu: note
+      });
+    } else if (this.sql.includes("UPDATE hang_dang_ve SET trang_thai='da_huy'")) {
+      this.db.incoming.trang_thai = "da_huy";
+    }
     return { meta: { changes: this.db.runChanges } };
   }
 }
@@ -133,6 +147,34 @@ test("create incoming stock for an existing product", async () => {
   assert.equal(db.batchStatements.length, 1);
   assert.match(db.batchStatements[0].sql, /INSERT INTO hang_dang_ve/);
   assert.deepEqual(db.batchStatements[0].values, [7,10,100,150,"2026-12-20","Đợt test",null]);
+});
+
+test("create incoming stock rejects blank prices but accepts zero", async () => {
+  const blank = new MockDB();
+  const blankResponse = await worker.fetch(
+    request("/api/hang-dang-ve", "POST", {
+      san_pham_id: 7,
+      so_luong_du_kien: 10,
+      gia_nhap_du_kien: "",
+      gia_ban_du_kien: 150
+    }),
+    env(blank)
+  );
+  assert.equal(blankResponse.status, 400);
+  assert.equal(blank.batchStatements, undefined);
+
+  const zero = new MockDB();
+  const zeroResponse = await worker.fetch(
+    request("/api/hang-dang-ve", "POST", {
+      san_pham_id: 7,
+      so_luong_du_kien: 10,
+      gia_nhap_du_kien: 0,
+      gia_ban_du_kien: 0
+    }),
+    env(zero)
+  );
+  assert.equal(zeroResponse.status, 201);
+  assert.deepEqual(zero.batchStatements[0].values, [7,10,0,0,null,null,null]);
 });
 
 test("create incoming stock for a new product atomically and keep stock zero", async () => {
@@ -220,6 +262,54 @@ test("edit incoming stock rejects quantity below received and accepts valid upda
   assert.equal(valid.status, 200);
   assert.match(db.runs[0].sql, /UPDATE hang_dang_ve SET/);
   assert.deepEqual(db.runs[0].values, [12,110,170,null,"da_nhan_mot_phan",null,9,3,"da_nhan_mot_phan"]);
+
+  const readback = await worker.fetch(request("/api/hang-dang-ve/9"), env(db));
+  const readbackResult = await readback.json();
+  assert.equal(readback.status, 200);
+  assert.equal(readbackResult.du_lieu.gia_nhap_du_kien, 110);
+  assert.equal(readbackResult.du_lieu.gia_ban_du_kien, 170);
+});
+
+test("edit incoming stock rejects blank prices but accepts zero", async () => {
+  const blank = new MockDB({
+    incoming: {
+      id: 9,
+      san_pham_id: 7,
+      so_luong_du_kien: 10,
+      so_luong_da_nhan: 3,
+      gia_nhap_du_kien: 100,
+      gia_ban_du_kien: 150,
+      ngay_du_kien: null,
+      trang_thai: "da_nhan_mot_phan",
+      ghi_chu: null
+    }
+  });
+  const blankResponse = await worker.fetch(
+    request("/api/hang-dang-ve/9", "PUT", { gia_nhap_du_kien: "" }),
+    env(blank)
+  );
+  assert.equal(blankResponse.status, 400);
+  assert.equal(blank.runs.length, 0);
+
+  const zero = new MockDB({
+    incoming: {
+      id: 9,
+      san_pham_id: 7,
+      so_luong_du_kien: 10,
+      so_luong_da_nhan: 3,
+      gia_nhap_du_kien: 100,
+      gia_ban_du_kien: 150,
+      ngay_du_kien: null,
+      trang_thai: "da_nhan_mot_phan",
+      ghi_chu: null
+    }
+  });
+  const zeroResponse = await worker.fetch(
+    request("/api/hang-dang-ve/9", "PUT", { gia_nhap_du_kien: 0 }),
+    env(zero)
+  );
+  assert.equal(zeroResponse.status, 200);
+  assert.equal(zero.incoming.gia_nhap_du_kien, 0);
 });
 
 test("cancel incoming stock keeps received quantity and does not reverse it", async () => {
@@ -278,6 +368,8 @@ test("incoming stock UI source contains required controls and no sidebar item", 
   assert.match(html, /name="so_luong_du_kien" type="number" min="1" step="1" required/);
   assert.match(html, /name="gia_nhap_du_kien"/);
   assert.match(html, /name="gia_ban_du_kien"/);
+  assert.match(html, /await Promise\.all\(\[tai\(\),taiThongKe\(\),taiHangDangVe\(\)\]\)/);
+  assert.match(html, /if\(!costRaw\|\|!saleRaw/);
   assert.match(html, /name="ngay_du_kien" type="date"/);
   assert.doesNotMatch(html, /Hàng đang về.*Sidebar|sidebar.*Hàng đang về/i);
 });

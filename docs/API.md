@@ -50,6 +50,8 @@ Request khởi tạo quản trị:
 
 `GET /san-pham` bổ sung `so_luong_dang_ve` và hỗ trợ `trang_thai_hang=co_san|dang_ve|het_hang`. `GET /san-pham/{id}` trả `hang_dang_ve` gồm đợt còn hiệu lực và đã xử lý. `GET /san-pham/thong-ke` trả `tong_dang_ve` và `so_san_pham_dang_ve`.
 
+`PUT/PATCH /hang-dang-ve/{id}` cập nhật giá nhập/bán dự kiến theo đúng đợt. Giá 0 hợp lệ; chuỗi trống/null hoặc số không nguyên/âm bị từ chối. API trả 409 khi đợt thay đổi đồng thời và không ghi đè giá sản phẩm có sẵn hoặc đợt khác.
+
 `PUT/PATCH /san-pham/{id}` cho phép gửi `ton_kho` là số nguyên không âm. Khi thay đổi, Worker cập nhật `san_pham.ton_kho`, điều chỉnh tồn lô tương ứng và ghi `lich_su_ton` với số lượng trước/sau; không tạo phiếu nhập/bán hoặc thay đổi doanh thu/lợi nhuận. Sản phẩm quản lý theo sê-ri chỉ đồng bộ tồn với số lượng cá thể thực tế, không tự tạo/xóa sê-ri. Nếu API không nhận `ngoai_hinh`, dữ liệu ngoại hình đã lưu được giữ nguyên.
 
 `PUT /san-pham/{id}/ca-the/{unitId}` sửa sê-ri tùy chọn theo ID cá thể ổn định. Backend trim khoảng trắng ngoài, chuẩn hóa chuỗi trống thành `NULL`, kiểm tra trùng chỉ khi có giá trị, giữ nguyên chữ hoa/thường và ký tự còn lại, trả 409 khi xung đột. Nhân viên chỉ được sửa cá thể sẵn sàng; hiệu chỉnh cá thể đã bán hoặc có hồ sơ bảo hành chỉ dành cho quản trị viên. Mỗi thay đổi được ghi vào `lich_su_sua_so_seri`; snapshot hóa đơn/bảo hành, tồn kho, giá, mã cá thể và thời hạn bảo hành không đổi. Tra cứu bảo hành theo sê-ri khớp cả snapshot cũ và sê-ri hiện tại.

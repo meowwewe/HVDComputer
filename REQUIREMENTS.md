@@ -39,6 +39,8 @@
 - Incoming quote lines are snapshots and cannot be converted to sales before physical receipt.
 - Intake can receive a batch partially or fully in the existing receipt flow. Update incoming received quantity, actual stock, lot, serial and history atomically with idempotency.
 - Keep product codes, image compression, one-time intake confirmation and optional serial behavior unchanged.
+- Persist expected cost and sale prices by incoming batch. Reject blank price fields while accepting zero; refresh batch data after edit and preserve the currently selected batch/source.
+- Build PC drafts must detect changed incoming batch prices, show a pending update, and let the user explicitly apply the latest cost/sale price without changing saved/closed quotes.
 
 ## Quotes and product deletion
 

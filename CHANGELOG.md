@@ -1,6 +1,7 @@
 # Nhật ký thay đổi
 
 ## Chưa phát hành
+- Sửa lưu và đồng bộ giá nhập/bán dự kiến của hàng đang về: API phân biệt giá 0 với trường trống, UI làm mới danh sách sau lưu, Build PC cảnh báo và cho cập nhật giá đợt mới trong báo giá đang soạn.
 - Bổ sung quản lý hàng đang về: tạo/sửa/hủy đợt, thống kê riêng, chọn đợt trong Báo giá Build PC và nhận một phần/toàn bộ qua phiếu nhập nguyên tử.
 - Bổ sung migration `0014_hang_dang_ve.sql`, `0015_hang_dang_ve_bao_gia.sql` và `0016_hang_dang_ve_nhap.sql`.
 - Đơn giản hóa danh mục: bỏ thuộc tính kỹ thuật khỏi form/API ghi, giữ nguyên dữ liệu D1 đã lưu.

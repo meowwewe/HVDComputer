@@ -154,6 +154,30 @@ test("incoming quote rejects price that does not match selected batch", async ()
   assert.equal(db.statements, undefined);
 });
 
+test("incoming quote rejects blank expected prices", async () => {
+  const db = new MockDB({
+    batch: {
+      id:9,
+      san_pham_id:7,
+      gia_nhap_du_kien:100,
+      gia_ban_du_kien:150,
+      ngay_du_kien:"2026-12-20",
+      so_luong_dang_ve:7,
+      trang_thai:"dang_ve"
+    }
+  });
+  const response = await worker.fetch(
+    request("/api/bao-gia", "POST", {
+      ngay:"2026-12-15",
+      san_pham:[incomingLine({ gia_ban:"", gia_ban_du_kien:"" })]
+    }),
+    env(db)
+  );
+
+  assert.equal(response.status, 409);
+  assert.equal(db.statements, undefined);
+});
+
 test("quote transfer rejects incoming-stock lines", async () => {
   const db = new MockDB({
     quoteLines: [{
@@ -180,4 +204,6 @@ test("Build PC source contains availability filter and incoming batch selection"
   assert.match(html, /data-select-incoming/);
   assert.match(html, /Cấu hình có hàng đang về/);
   assert.match(html, /ngay_du_kien_luc_bao_gia/);
+  assert.match(html, /kiemTraGiaHangDangVe/);
+  assert.match(html, /data-update-incoming-price/);
 });

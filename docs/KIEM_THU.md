@@ -163,6 +163,14 @@
 - `node --check` Worker/test/shared JS và cú pháp inline script trên tám trang chính + chi tiết đạt; `git diff --check` đạt.
 - Chưa có UAT đăng nhập/Preview/Production; không tạo dữ liệu Production.
 
+## Sửa lỗi lưu và đồng bộ giá hàng đang về (local, 2026-12-15)
+
+- Nguyên nhân đã xác minh: API cập nhật đúng hai cột giá theo đợt, nhưng frontend sau khi lưu không tải lại danh sách đợt nên danh sách đang mở giữ giá cũ; API trực tiếp còn dùng `Number("")` nên chuỗi trống bị xem như giá 0.
+- Backend phân biệt rỗng/null với số 0: giá trống/null, boolean, số thập phân hoặc âm bị từ chối; số nguyên không âm được lưu. PUT/PATCH chỉ cập nhật đúng batch id và kiểm tra xung đột trạng thái/số nhận.
+- Test readback: PUT giá nhập 110, giá bán 170 rồi GET `/api/hang-dang-ve/9` trả đúng hai giá. Test blank/zero cho create và edit đạt.
+- Build PC draft có cảnh báo giá đợt thay đổi, nút Cập nhật giá mới và không tự sửa báo giá đã lưu; save/PDF bị khóa khi còn giá pending.
+- Full backend đạt 93/93; `node --check`, parse inline script và `git diff --check` đạt.
+
 ## Hàng đang về – Preview và Production (2026-12-15)
 
 - Commit `aa9e95978a7e07aa79ef373189f3ddfe0eb69d57` đã push lên `feat/incoming-stock`; commit CORS Preview `4a2c5900778defae077e9fea8799e79b3ad02fd8` được fast-forward/push lên `main`.
