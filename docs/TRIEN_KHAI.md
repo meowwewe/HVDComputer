@@ -166,6 +166,17 @@ Giữ file backup ngoài repository. Sau deploy, xác nhận Worker và Pages `/
 - Worker và Pages proxy `/api/health` trả HTTP 200; CORS preflight từ Pages chính trả HTTP 204 và đúng `Access-Control-Allow-Origin`. Tám route chính `/`, `/san-pham`, `/danh-muc`, `/nhap-hang`, `/ban-hang`, `/bao-gia`, `/bao-hanh`, `/khach-hang` đều trả HTTP 200. Shared script có nhãn “Hàng lướt”, không còn “Còn BHH”.
 - Không đăng nhập hoặc tạo giao dịch thử trên Production; UAT nghiệp vụ cần xác thực chưa hoàn tất. Ba file yêu cầu `.md` untracked ở root được giữ nguyên, không stage; Pages chỉ tải thư mục `frontend`.
 
+#### Phát triển hàng đang về (Preview/Production, 2026-12-15)
+
+- Commit code `aa9e95978a7e07aa79ef373189f3ddfe0eb69d57` đã push lên `feat/incoming-stock`; commit CORS `4a2c5900778defae077e9fea8799e79b3ad02fd8` được fast-forward/push lên `main`.
+- Preview D1 backup: `hvdcomputer-preview-before-incoming-20261215.sql`, 28.969 bytes, SHA-256 `9FC968F508C42088280807E2CBF54052BD82D9C4D35102755BDF9630B794ABFC`. Restore fixture rebuild FTS5 và apply 0014–0016; integrity/FK clean.
+- Preview migrations 0014–0016 đã apply. Worker Preview version `c953842b-1708-41ba-b547-eea3a9e15a56`; Pages Preview deployment `1059af95-3746-4d6a-83d9-3fa6646edc21`, branch `feat-incoming-stock`, URL `https://feat-incoming-stock.hdvcomputer.pages.dev`.
+- Preview Worker/Pages `/api/health`, CORS branch và tám trang chính HTTP 200. Không có tài khoản Preview để UAT cần đăng nhập.
+- Production backup: `hvdcomputer-prod-before-incoming-20261215.sql`, 118.885 bytes, SHA-256 `980CCA789A45E57E317DA0CDA0358D6932D1F3CD6E8BD52E67393E12719B75BA`. Restore fixture giữ 25 bảng, rebuild FTS5, apply 0014–0016, row counts giữ nguyên, integrity/FK clean.
+- Production migrations 0014–0016 đã apply; Wrangler xác nhận không còn migration chờ, `foreign_key_check` rỗng. Live row count 25 bảng cũ không đổi; ledger +3; `hang_dang_ve` rỗng.
+- Production Worker version `0719ca6b-cec0-45a8-99fa-1aabc69ae873`; Pages deployment `0aa95fa8-bbe5-4155-9278-767facf06454`, source `4a2c590`, URL chính `https://hdvcomputer.pages.dev`.
+- Production Worker/Pages `/api/health`, CORS chính và tám trang chính HTTP 200. Không tạo giao dịch giả hoặc dữ liệu kinh doanh Production.
+
 #### Đơn giản hóa danh mục và sửa tồn kho/sê-ri sản phẩm (Preview/Production, 2026-12-12)
 
 - Commit `320d041e0c8a1f40b78846383aa103a30bc2fe6a` đã được push lên `fix/category-product-edit`, fast-forward lên `main` và push `origin/main`.

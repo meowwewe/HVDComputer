@@ -60,3 +60,12 @@ Do not run the Preview data checks against Production. Do not deploy Production 
 - [x] Deploy Production Worker `f5f0e232-993a-4fbe-941d-46a61ee5413e` and Pages deployment `b2fe2eb7-d47f-4a11-ae57-0b7f932510c9`; verify health, CORS, eight pages, and updated form source.
 - [x] Confirm Preview/Production D1 have no pending migration; no backup/migration was required.
 - [ ] Complete authenticated stock/serial/category UAT with an authorized account; no Production transaction was created.
+
+## Incoming stock release verification (2026-12-15)
+
+- [x] Push `aa9e95978a7e07aa79ef373189f3ddfe0eb69d57` to `feat/incoming-stock`; fast-forward/push `main`.
+- [x] Backup and restore-test Preview D1, apply migrations 0014–0016 and verify ledger/FK/integrity.
+- [x] Deploy Preview Worker `c953842b-1708-41ba-b547-eea3a9e15a56` and Pages `1059af95-3746-4d6a-83d9-3fa6646edc21`; verify health, CORS, eight pages and UI source.
+- [x] Backup and restore-test Production D1, apply migrations 0014–0016 and verify row counts/ledger/FK/integrity.
+- [x] Deploy Production Worker `0719ca6b-cec0-45a8-99fa-1aabc69ae873` and Pages `0aa95fa8-bbe5-4155-9278-767facf06454`; verify health, CORS, eight pages and UI source.
+- [ ] Complete authenticated incoming-stock CRUD, Build PC and receive UAT with an authorized account; no Production transaction was created.

@@ -163,6 +163,18 @@
 - `node --check` Worker/test/shared JS và cú pháp inline script trên tám trang chính + chi tiết đạt; `git diff --check` đạt.
 - Chưa có UAT đăng nhập/Preview/Production; không tạo dữ liệu Production.
 
+## Hàng đang về – Preview và Production (2026-12-15)
+
+- Commit `aa9e95978a7e07aa79ef373189f3ddfe0eb69d57` đã push lên `feat/incoming-stock`; commit CORS Preview `4a2c5900778defae077e9fea8799e79b3ad02fd8` được fast-forward/push lên `main`.
+- Preview backup D1: `hvdcomputer-preview-before-incoming-20261215.sql`, 28.969 bytes, SHA-256 `9FC968F508C42088280807E2CBF54052BD82D9C4D35102755BDF9630B794ABFC`. Restore fixture giữ 25 bảng thường, rebuild FTS5, apply 0014–0016, integrity/FK clean.
+- Preview D1 migrations 0014–0016 đã apply; Wrangler xác nhận không còn migration chờ. Worker Preview version `c953842b-1708-41ba-b547-eea3a9e15a56`; Pages Preview deployment `1059af95-3746-4d6a-83d9-3fa6646edc21`, branch `feat-incoming-stock`, URL `https://feat-incoming-stock.hdvcomputer.pages.dev`.
+- Preview Worker/Pages `/api/health` HTTP 200; CORS preflight từ branch URL HTTP 204; tám trang chính HTTP 200. Source Sản phẩm/Báo giá/Nhập hàng xác nhận UI hàng đang về.
+- Production backup D1: `hvdcomputer-prod-before-incoming-20261215.sql`, 118.885 bytes, SHA-256 `980CCA789A45E57E317DA0CDA0358D6932D1F3CD6E8BD52E67393E12719B75BA`. Restore fixture giữ 25 bảng, rebuild FTS5, apply 0014–0016, 25 bảng dữ liệu cũ giữ nguyên row count, ledger +3, integrity/FK clean.
+- Production D1 migrations 0014–0016 đã apply; Wrangler xác nhận không còn migration chờ, `foreign_key_check` rỗng. So sánh live với backup: 25 bảng cũ không đổi, ledger +3, `hang_dang_ve` rỗng.
+- Production Worker version `0719ca6b-cec0-45a8-99fa-1aabc69ae873`; Pages deployment `0aa95fa8-bbe5-4155-9278-767facf06454`, source `4a2c590`, URL chính `https://hdvcomputer.pages.dev`.
+- Production Worker/Pages `/api/health` HTTP 200; CORS preflight HTTP 204; tám trang chính HTTP 200. Source Sản phẩm/Báo giá/Nhập hàng xác nhận UI hàng đang về.
+- Không có tài khoản Preview/Production được dùng để UAT cần đăng nhập. Không tạo giao dịch giả hoặc dữ liệu kinh doanh Production; chỉ smoke test health/routes/source.
+
 ## Preview và Production danh mục/tồn kho/sê-ri (2026-12-12)
 
 - Commit `320d041e0c8a1f40b78846383aa103a30bc2fe6a` đã được push lên `fix/category-product-edit` và fast-forward lên `main`.
