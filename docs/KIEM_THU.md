@@ -171,6 +171,16 @@
 - Build PC draft có cảnh báo giá đợt thay đổi, nút Cập nhật giá mới và không tự sửa báo giá đã lưu; save/PDF bị khóa khi còn giá pending.
 - Full backend đạt 93/93; `node --check`, parse inline script và `git diff --check` đạt.
 
+## Sửa lỗi lưu và đồng bộ giá hàng đang về (Preview/Production, 2026-12-15)
+
+- Commit code `3b78cf6d4133f0e757fa825fe9a9f75c00c0ffeb`; commit CORS Preview `1b5650693103793b7bf7aa8ed9fac21a4b391ca4`; cả hai đã push lên `fix/incoming-stock-price` và fast-forward/push `main`.
+- Preview Worker version `f5733e7d-6876-438d-9256-e3443e8938f0`; Pages Preview deployment `48bc929d-a03e-49a4-bde3-74cd390f86b8`, branch URL `https://fix-incoming-stock-price.hdvcomputer.pages.dev`.
+- Preview API thật dùng session tạm trong D1 Preview: tạo đợt hàng đang về, PUT giá nhập/bán `234000/567000`, GET readback trả đúng hai giá; dữ liệu/session test đã dọn. Không dùng Production làm dữ liệu test.
+- Preview Worker/Pages `/api/health` HTTP 200; CORS preflight branch HTTP 204; tám trang chính HTTP 200. Source Sản phẩm/Báo giá xác nhận refresh list và pending price update.
+- Production Worker version `f0d1bd37-d131-4742-adbb-083e0473220f`; Pages Production deployment `e1c7fdca-5d8c-4511-857a-fd9b1f723ae0`, source `1b56506`, URL chính `https://hdvcomputer.pages.dev`.
+- Production Worker/Pages `/api/health` HTTP 200; CORS preflight HTTP 204; tám trang chính HTTP 200. Source Sản phẩm/Báo giá xác nhận fix.
+- Không có tài khoản Production được dùng để UAT giao dịch; không tạo dữ liệu kinh doanh Production.
+
 ## Hàng đang về – Preview và Production (2026-12-15)
 
 - Commit `aa9e95978a7e07aa79ef373189f3ddfe0eb69d57` đã push lên `feat/incoming-stock`; commit CORS Preview `4a2c5900778defae077e9fea8799e79b3ad02fd8` được fast-forward/push lên `main`.

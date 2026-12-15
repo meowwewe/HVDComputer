@@ -177,6 +177,16 @@ Giữ file backup ngoài repository. Sau deploy, xác nhận Worker và Pages `/
 - Production Worker version `0719ca6b-cec0-45a8-99fa-1aabc69ae873`; Pages deployment `0aa95fa8-bbe5-4155-9278-767facf06454`, source `4a2c590`, URL chính `https://hdvcomputer.pages.dev`.
 - Production Worker/Pages `/api/health`, CORS chính và tám trang chính HTTP 200. Không tạo giao dịch giả hoặc dữ liệu kinh doanh Production.
 
+#### Sửa lỗi lưu và đồng bộ giá hàng đang về (Preview/Production, 2026-12-15)
+
+- Commit code `3b78cf6d4133f0e757fa825fe9a9f75c00c0ffeb` và commit CORS `1b5650693103793b7bf7aa8ed9fac21a4b391ca4` đã push lên `fix/incoming-stock-price`, fast-forward/push `main`.
+- Preview Worker version `f5733e7d-6876-438d-9256-e3443e8938f0`; Pages Preview deployment `48bc929d-a03e-49a4-bde3-74cd390f86b8`, branch URL `https://fix-incoming-stock-price.hdvcomputer.pages.dev`.
+- Preview API thật dùng session tạm trong D1 Preview: POST tạo đợt, PUT giá nhập/bán `234000/567000`, GET readback trả đúng; session và đợt test đã dọn.
+- Preview Worker/Pages `/api/health`, CORS branch và tám trang chính HTTP 200. Source Sản phẩm/Báo giá xác nhận refresh list/pending price update.
+- Production Worker version `f0d1bd37-d131-4742-adbb-083e0473220f`; Pages Production deployment `e1c7fdca-5d8c-4511-857a-fd9b1f723ae0`, source `1b56506`, URL chính `https://hdvcomputer.pages.dev`.
+- Production Worker/Pages `/api/health`, CORS chính và tám trang chính HTTP 200. Không có migration mới; không backup/migrate Production trong đợt này.
+- Không dùng tài khoản Production hoặc tạo giao dịch test. UAT đăng nhập cần tài khoản được cấp chưa hoàn tất.
+
 #### Đơn giản hóa danh mục và sửa tồn kho/sê-ri sản phẩm (Preview/Production, 2026-12-12)
 
 - Commit `320d041e0c8a1f40b78846383aa103a30bc2fe6a` đã được push lên `fix/category-product-edit`, fast-forward lên `main` và push `origin/main`.

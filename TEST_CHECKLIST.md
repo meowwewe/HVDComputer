@@ -71,3 +71,12 @@ Do not run the Preview data checks against Production. Do not deploy Production 
 - [x] Backup and restore-test Production D1, apply migrations 0014–0016 and verify row counts/ledger/FK/integrity.
 - [x] Deploy Production Worker `0719ca6b-cec0-45a8-99fa-1aabc69ae873` and Pages `0aa95fa8-bbe5-4155-9278-767facf06454`; verify health, CORS, eight pages and UI source.
 - [ ] Complete authenticated incoming-stock CRUD, Build PC and receive UAT with an authorized account; no Production transaction was created.
+
+## Incoming stock price fix verification (2026-12-15)
+
+- [x] Push code commit `3b78cf6d4133f0e757fa825fe9a9f75c00c0ffeb` and CORS commit `1b5650693103793b7bf7aa8ed9fac21a4b391ca4` to `fix/incoming-stock-price`; fast-forward/push `main`.
+- [x] Run 93 backend tests, JavaScript syntax checks and `git diff --check`.
+- [x] Verify edit/readback: PUT cost/sale `234000/567000` then GET returns the same values; blank prices reject and zero accepts.
+- [x] Deploy Preview Worker `f5733e7d-6876-438d-9256-e3443e8938f0` and Pages `48bc929d-a03e-49a4-bde3-74cd390f86b8`; verify health, CORS, eight pages and UI source.
+- [x] Deploy Production Worker `f0d1bd37-d131-4742-adbb-083e0473220f` and Pages `e1c7fdca-5d8c-4511-857a-fd9b1f723ae0`; verify health, CORS, eight pages and UI source.
+- [ ] Complete authenticated UI UAT for edit, F5, login/logout, another device and Build PC price update.
