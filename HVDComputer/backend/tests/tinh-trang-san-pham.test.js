@@ -116,8 +116,9 @@ test("quotes accept and store Còn BHH while rejecting unsupported conditions", 
   const response=await worker.fetch(request("/api/bao-gia","POST",quote),env(db));
   assert.equal(response.status,201);
   const line=db.statements.find(statement=>statement.sql.includes("INSERT INTO chi_tiet_bao_gia("));
-  assert.ok(line.sql.endsWith("tinh_trang) VALUES((SELECT id FROM bao_gia WHERE ma=?),?,?,?,?,?,?,?,?,?)"));
-  assert.equal(line.values[line.values.length-1],"con_bhh");
+  assert.match(line.sql,/tinh_trang,\s*nguon_ton,hang_dang_ve_id/);
+  assert.match(line.sql,/VALUES\(\(SELECT id FROM bao_gia WHERE ma=\?\),\?,\?,\?,\?,\?,\?,\?,\?,\?,\?,\?,\?,\?,\?\)/);
+  assert.ok(line.values.includes("con_bhh"));
 
   const invalid=new MockDB();
   const rejected=await worker.fetch(request("/api/bao-gia","POST",{

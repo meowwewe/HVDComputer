@@ -1,6 +1,8 @@
 # Nhật ký thay đổi
 
 ## Chưa phát hành
+- Bổ sung quản lý hàng đang về: tạo/sửa/hủy đợt, thống kê riêng, chọn đợt trong Báo giá Build PC và nhận một phần/toàn bộ qua phiếu nhập nguyên tử.
+- Bổ sung migration `0014_hang_dang_ve.sql`, `0015_hang_dang_ve_bao_gia.sql` và `0016_hang_dang_ve_nhap.sql`.
 - Đơn giản hóa danh mục: bỏ thuộc tính kỹ thuật khỏi form/API ghi, giữ nguyên dữ liệu D1 đã lưu.
 - Bổ sung sửa số lượng tồn kho sản phẩm: cập nhật lô/tồn và lịch sử trước/sau mà không tạo giao dịch nhập/bán; sản phẩm theo sê-ri đồng bộ với cá thể thực tế.
 - Cho phép sê-ri trống/tùy chọn khi sửa sản phẩm và bỏ trường Ngoại hình khỏi form sửa, giữ dữ liệu Ngoại hình hiện có.

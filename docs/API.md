@@ -25,6 +25,7 @@ Request khởi tạo quản trị:
 ## Nghiệp vụ
 
 - `GET/POST /danh-muc`; `PUT/PATCH/DELETE /danh-muc/{id}`
+- `GET/POST /hang-dang-ve`; `GET/PUT/PATCH/DELETE /hang-dang-ve/{id}` — quản trị viên tạo/sửa/hủy đợt, xem số còn về và snapshot giá/ngày.
 - `GET/POST /san-pham`; `GET/PUT/PATCH/DELETE /san-pham/{id}`
 - `GET /san-pham/thong-ke` — số sản phẩm, tồn kho, số lượng tồn theo Hàng mới/Hàng lướt/Hàng cũ, sản phẩm hết hàng và giá vốn tồn.
 - `GET /san-pham/thuong-hieu` — danh sách thương hiệu cho bộ lọc.
@@ -47,6 +48,8 @@ Request khởi tạo quản trị:
 
 `GET /san-pham/{id}` trả thông tin sản phẩm, ảnh, cá thể/giá vốn và bảo hành theo cá thể, tồn theo lô, 30 biến động tồn gần nhất và tối đa 100 giao dịch nhập/bán mỗi loại. Mỗi biến động tồn có `ton_truoc` và `ton_sau`; điều chỉnh thủ công ghi delta bằng `so_luong`. Quản trị viên nhận thêm tối đa 100 bản ghi `lich_su_sua_so_seri`; nhân viên không nhận nhật ký này. Tình trạng lịch sử lấy từ snapshot; nếu snapshot giao dịch không có và phiếu nhập là đồng nhất, có thể dùng `loai_tong_hop`. Không thay snapshot lịch sử thiếu bằng tình trạng hiện tại của sản phẩm.
 
+`GET /san-pham` bổ sung `so_luong_dang_ve` và hỗ trợ `trang_thai_hang=co_san|dang_ve|het_hang`. `GET /san-pham/{id}` trả `hang_dang_ve` gồm đợt còn hiệu lực và đã xử lý. `GET /san-pham/thong-ke` trả `tong_dang_ve` và `so_san_pham_dang_ve`.
+
 `PUT/PATCH /san-pham/{id}` cho phép gửi `ton_kho` là số nguyên không âm. Khi thay đổi, Worker cập nhật `san_pham.ton_kho`, điều chỉnh tồn lô tương ứng và ghi `lich_su_ton` với số lượng trước/sau; không tạo phiếu nhập/bán hoặc thay đổi doanh thu/lợi nhuận. Sản phẩm quản lý theo sê-ri chỉ đồng bộ tồn với số lượng cá thể thực tế, không tự tạo/xóa sê-ri. Nếu API không nhận `ngoai_hinh`, dữ liệu ngoại hình đã lưu được giữ nguyên.
 
 `PUT /san-pham/{id}/ca-the/{unitId}` sửa sê-ri tùy chọn theo ID cá thể ổn định. Backend trim khoảng trắng ngoài, chuẩn hóa chuỗi trống thành `NULL`, kiểm tra trùng chỉ khi có giá trị, giữ nguyên chữ hoa/thường và ký tự còn lại, trả 409 khi xung đột. Nhân viên chỉ được sửa cá thể sẵn sàng; hiệu chỉnh cá thể đã bán hoặc có hồ sơ bảo hành chỉ dành cho quản trị viên. Mỗi thay đổi được ghi vào `lich_su_sua_so_seri`; snapshot hóa đơn/bảo hành, tồn kho, giá, mã cá thể và thời hạn bảo hành không đổi. Tra cứu bảo hành theo sê-ri khớp cả snapshot cũ và sê-ri hiện tại.
@@ -59,11 +62,15 @@ Request khởi tạo quản trị:
 
 `POST /nhap-hang` nhận sản phẩm có sẵn qua `san_pham_id`, hoặc sản phẩm mới qua `san_pham_moi` (tên, danh mục, tình trạng `moi|con_bhh|cu`, giá bán, bảo hành, ghi chú và `anh_object_keys`). Dòng sản phẩm mới có thể gửi `ma_du_kien` để phát hiện dự báo đã cũ. Không cần gửi loại phiếu: Backend tổng hợp tình trạng thành hàng mới, Hàng lướt, hàng cũ hoặc hỗn hợp. Sản phẩm mới cần từ 1 đến 5 ảnh; nhập bổ sung sản phẩm có sẵn không cần tải ảnh lại. Ảnh phải được Frontend giải mã và nén trước khi upload; API chỉ nhận byte ảnh đã xử lý và xác thực chữ ký byte/MIME/kích thước. Từng dòng có thể khai báo `bao_hanh_thang` và `ca_the` (sê-ri tùy chọn); mã nội bộ cá thể được Backend tự sinh, hàng không sê-ri được ghi nhận vào lô tồn. Form nhập hàng không gửi mã cá thể, ngoại hình, nguồn nhập riêng hoặc ghi chú phiếu; cột lịch sử tương ứng trong D1 vẫn được giữ nguyên. Ảnh mới được upload lên R2 trước; sản phẩm, liên kết ảnh, phiếu nhập, chi tiết, tồn lô/cá thể và lịch sử được ghi cùng một D1 batch.
 
+Khi dòng nhập gửi `hang_dang_ve_id`, API kiểm tra đợt còn hiệu lực, cùng sản phẩm và số lượng còn về; cập nhật `so_luong_da_nhan`, trạng thái đợt, tồn kho, lô/cá thể, chi tiết phiếu và lịch sử trong cùng D1 batch. Dùng `Idempotency-Key` để chống xác nhận lặp. Không nhận vượt số còn về hoặc nhận cùng đợt hai lần trong một phiếu.
+
 `GET /khach-hang` tìm theo mã, tên hoặc điện thoại, phân trang như trên và mặc định chỉ liệt kê khách có giao dịch mua hợp lệ. `bao_gom_chua_mua=1` dùng cho gợi ý khách khi bán hàng. Trường `tong_don` loại trừ đơn hoàn tiền toàn bộ. `GET /khach-hang/{id}` trả lịch sử đơn, báo giá và bảo hành.
 
 `POST /ban-hang` nhận `san_pham` với `san_pham_id`, `so_luong`, tùy chọn `linh_kien_id`, `gia_ban_luc_ban` và `tinh_trang_luc_ban`. Nếu gửi tình trạng đã hiển thị, Backend xác minh nó vẫn khớp tình trạng hiện tại; nếu đã thay đổi, trả 409 để chọn lại. Tình trạng tại thời điểm bán được lưu trên dòng giao dịch và bản ghi bảo hành. Backend luôn xác minh giá hiện hành, tồn lô/cá thể, giá vốn và thời hạn bảo hành; giá đã đổi trả 409 để giao diện xác nhận lại. Có thể gửi `khach_hang_id` để liên kết khách đã có hoặc tên/điện thoại để tìm/tạo khách trong cùng batch với đơn. Trường hợp trùng điện thoại nhưng khác tên cần xác nhận rõ bằng `xac_nhan_khach_hang_id`.
 
 `POST/PUT /bao-gia` nhận `tinh_trang` tùy chọn trên từng dòng báo giá (`moi`, `con_bhh`, `cu`); giá trị khác bị từ chối. Tình trạng được lưu độc lập với `ngoai_hinh`, giữ nguyên khi đọc/sửa báo giá và được chuyển làm tình trạng đã hiển thị khi báo giá được chuyển thành đơn. Các dòng lịch sử trước migration có tình trạng null nếu không có giá trị `ngoai_hinh` khớp chính xác một trong ba mã.
+
+`POST/PUT /bao-gia` nhận `nguon_ton=ton_kho|hang_dang_ve`. Với hàng đang về phải gửi `hang_dang_ve_id`, `gia_nhap_du_kien`, `gia_ban_du_kien`; Worker kiểm tra đợt còn hiệu lực, cùng sản phẩm, số lượng còn và giá khớp. Dòng báo giá lưu nguồn tồn, batch id, ngày dự kiến, giá bán dự kiến và số lượng còn tại thời điểm báo giá. Báo giá incoming không được chuyển thành đơn bán trước khi nhập kho.
 
 `GET /tong-quan` nhận `khoang=ngay|tuan|thang|nam`; khoảng tùy chọn dùng `khoang=tuy_chon&tu_ngay=YYYY-MM-DD&den_ngay=YYYY-MM-DD`. Ngày và biên tuần được tính theo múi giờ Việt Nam; tuần bắt đầu thứ Hai. Chỉ đơn hoàn thành và hoàn tiền một phần được tính vào doanh thu. `danh_muc_ban_chay` tổng hợp số lượng bán thuần theo tên danh mục snapshot (ưu tiên) hoặc danh mục sản phẩm hiện còn; trừ số lượng đổi trả đã hoàn tất, loại đơn đã hủy/hoàn tiền toàn bộ và bỏ qua dòng thiếu dữ liệu danh mục. Không dùng tồn kho. `tong_linh_kien_ban` và `tong_linh_kien_theo_danh_muc` lần lượt cho biết tổng số lượng bán thuần và phần có thể phân loại. Tỷ lệ trên biểu đồ lấy số lượng từng danh mục chia cho tổng số lượng bán thuần; vì vậy tỷ lệ các danh mục có thể cộng lại dưới 100% khi thiếu thông tin lịch sử danh mục.
 

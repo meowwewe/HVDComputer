@@ -103,7 +103,7 @@ test("nhập Còn BHH giữ tình trạng riêng trên sản phẩm, phiếu, t�
   assert.ok(product.values.includes("con_bhh"));
   assert.equal(receipt.values[2],"con_bhh");
   assert.equal(receipt.values[3],"con_bhh");
-  assert.equal(detail.values[detail.values.length-1],"con_bhh");
+  assert.ok(detail.values.includes("con_bhh"));
   assert.equal(lot.values[lot.values.length-1],"con_bhh");
   assert.equal(inventory.values[inventory.values.length-1],"con_bhh");
 });

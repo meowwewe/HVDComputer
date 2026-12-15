@@ -27,6 +27,7 @@
     .ma-du-kien{font-variant-numeric:tabular-nums;font-weight:650}
     .dong-tong{display:flex;justify-content:flex-end;gap:18px;flex-wrap:wrap}
     .nut-them-dong{margin-top:12px}
+    .nhan-dang-ve{background:#ffedd5;color:#c2410c}
     #them.nut-them-dong{border-color:#2563EB;border-radius:8px;background:#2563EB;color:#FFFFFF;transition:background-color 150ms}
     #them.nut-them-dong:hover:not(:disabled){border-color:#1D4ED8;background:#1D4ED8}
     #them.nut-them-dong:active:not(:disabled){border-color:#1E40AF;background:#1E40AF}
@@ -40,7 +41,7 @@
 <body>
 <script src="js/cau-hinh.js"></script><script src="js/api.js"></script><script src="js/chung.js"></script><script src="js/anh-san-pham.js"></script>
 <script>
-let products=[],categories=[],cart=[],historyPage=1,historyTotal=0,uploading=false,selectedProductId=null,productSearchRequest=0,imageSelections={form:[],edit:[]},imageUrls={form:[],edit:[]},editingImageIndex=null,maDuKien=[],maPreviewRequest=0,imageProcessing={form:false,edit:false},imageSelectionVersion={form:0,edit:0};
+let products=[],categories=[],cart=[],historyPage=1,historyTotal=0,uploading=false,selectedProductId=null,productSearchRequest=0,imageSelections={form:[],edit:[]},imageUrls={form:[],edit:[]},editingImageIndex=null,maDuKien=[],maPreviewRequest=0,imageProcessing={form:false,edit:false},imageSelectionVersion={form:0,edit:0},incomingReceiveId=null,incomingReceiveRemaining=0;
 HVD_CHUNG.khung("Nhập hàng",`
 <section class="card">
   <h2>Nhập hàng</h2>
@@ -221,7 +222,7 @@ function khoaForm(disabled){
 }
 function veGio(){
   document.querySelector("#gioHang").innerHTML=cart.map((item,index)=>`<tr>
-    <td><strong>${esc(item.ten)}</strong><br><small>${item.san_pham_moi?"Mã dự kiến: ":""}${esc(item.ma)}</small>${item.san_pham_moi?`<br><span class="nhan nhan-moi">Sản phẩm mới tạo</span><br><small>${(item.san_pham_moi.tep||[]).length} ảnh</small> <button class="nut phu" type="button" data-edit-images="${index}">Sửa ảnh</button>`:""}</td>
+    <td><strong>${esc(item.ten)}</strong><br><small>${item.san_pham_moi?"Mã dự kiến: ":""}${esc(item.ma)}</small>${item.hang_dang_ve_id?`<br><span class="nhan nhan-dang-ve">Nhận từ hàng đang về</span>`:""}${item.san_pham_moi?`<br><span class="nhan nhan-moi">Sản phẩm mới tạo</span><br><small>${(item.san_pham_moi.tep||[]).length} ảnh</small> <button class="nut phu" type="button" data-edit-images="${index}">Sửa ảnh</button>`:""}</td>
     <td><span class="nhan ${HVD_CHUNG.nhanTrangThaiClass(item.tinh_trang)}">${esc(HVD_CHUNG.nhanTrangThai(item.tinh_trang))}</span></td>
     <td>${item.so_luong}</td><td>${HVD_CHUNG.tien(item.don_gia)}</td><td>${item.bao_hanh_thang} tháng</td>
     <td>${esc(item.ca_the.map(unit=>unit.so_seri||"").filter(Boolean).join(", ")||"Theo lô")}</td>
@@ -253,6 +254,30 @@ async function taiDanhMuc(){
     categories=await HVD_API.get("/api/danh-muc");
     const active=categories.filter(item=>item.trang_thai==="dang_su_dung");
     document.querySelector("#danhMucMoi").innerHTML=active.map(item=>`<option value="${item.id}">${esc(item.ten)}</option>`).join("")||'<option value="">Không có danh mục đang sử dụng</option>';
+  }catch(error){HVD_CHUNG.thongBao(error.message,true)}
+}
+async function taiHangDangVeDeNhapKho(){
+  const params=new URLSearchParams(location.search),incomingId=Number(params.get("hang_dang_ve_id"));
+  if(!Number.isSafeInteger(incomingId)||incomingId<1)return;
+  try{
+    const incoming=await HVD_API.get(`/api/hang-dang-ve/${incomingId}`);
+    if(!["dang_ve","da_nhan_mot_phan"].includes(incoming.trang_thai)||Number(incoming.so_luong_dang_ve)<1){
+      throw new Error("Đợt hàng đang về không còn để nhập kho.");
+    }
+    const product=await HVD_API.get(`/api/san-pham/${incoming.san_pham_id}`);
+    selectedProductId=product.id;products=[product];productSearchRequest++;
+    document.querySelector("#tenMoi").value=product.ten;
+    capSanPhamCo(product);
+    document.querySelector("#soLuong").value=String(incoming.so_luong_dang_ve);
+    HVD_CHUNG.ganTien(document.querySelector("#donGia"),incoming.gia_nhap_du_kien);
+    HVD_CHUNG.ganTien(document.querySelector("#giaBan"),incoming.gia_ban_du_kien);
+    document.querySelector("#baoHanh").value=String(product.bao_hanh_thang||0);
+    document.querySelector("#seri").value="";
+    incomingReceiveId=incoming.id;incomingReceiveRemaining=Number(incoming.so_luong_dang_ve);
+    capNhatSanPhamDuocChon();
+    document.querySelector("#giaBan").disabled=false;
+    document.querySelector("#giaBan").readOnly=false;
+    HVD_CHUNG.thongBao(`Đã điền đợt hàng đang về; còn ${incoming.so_luong_dang_ve} sản phẩm.`);
   }catch(error){HVD_CHUNG.thongBao(error.message,true)}
 }
 function capSanPhamCo(item=products.find(product=>product.id===selectedProductId)){
@@ -384,6 +409,10 @@ async function themDong(){
   if(!quantityInput.validity.valid||!Number.isSafeInteger(quantity)||quantity<1){
     HVD_CHUNG.thongBao("Số lượng phải là số nguyên lớn hơn 0.",true);quantityInput.focus();return;
   }
+  if(incomingReceiveId&&quantity>incomingReceiveRemaining){
+    HVD_CHUNG.thongBao(`Số lượng nhận không được vượt quá ${incomingReceiveRemaining} sản phẩm còn về.`,true);
+    quantityInput.focus();return;
+  }
   if(!warrantyInput.validity.valid||!Number.isSafeInteger(warranty)||warranty<0){
     HVD_CHUNG.thongBao("Thời hạn bảo hành phải là số tháng không âm.",true);warrantyInput.focus();return;
   }
@@ -433,8 +462,10 @@ async function themDong(){
     ...(isNew?{ma_du_kien:newProduct.ma_du_kien}:{}),
     ten:isNew?newProduct.ten:selected.ten,tinh_trang:tinhTrang,
     so_luong:quantity,don_gia:cost,bao_hanh_thang:warranty,ca_the:caThe,
-    ...(newProduct?{san_pham_moi:newProduct}:{})
+    ...(newProduct?{san_pham_moi:newProduct}:{}),
+    ...(incomingReceiveId?{hang_dang_ve_id:incomingReceiveId}:{})
   });
+  if(incomingReceiveId){incomingReceiveId=null;incomingReceiveRemaining=0}
   datLaiTruongSanPham();
   veGio();
   void taiMaDuKien();
@@ -579,7 +610,7 @@ document.querySelector("#form").onsubmit=async event=>{
     HVD_CHUNG.thongBao(error.message,true);
   }finally{uploading=false;khoaForm(false);capNhatSanPhamDuocChon();capNhatKhoaAnh();button.disabled=false;button.textContent="Xác nhận nhập hàng"}
 };
-Promise.all([taiDanhMuc(),taiLichSu(),taiMaDuKien()]).then(()=>{document.querySelector("#danhMucMoi").value=categories[0]?.id||"";capNhatSanPhamDuocChon()});veGio();
+Promise.all([taiDanhMuc(),taiLichSu(),taiMaDuKien()]).then(async()=>{document.querySelector("#danhMucMoi").value=categories[0]?.id||"";await taiHangDangVeDeNhapKho();capNhatSanPhamDuocChon()});veGio();
 </script>
 </body>
 </html>

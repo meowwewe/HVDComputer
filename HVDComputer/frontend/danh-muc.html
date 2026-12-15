@@ -14,7 +14,7 @@ HVD_CHUNG.khung("Danh mục",`
 <div><button class="nut">Lưu danh mục</button> <button id="huy" class="nut phu" type="button" hidden>Hủy sửa</button></div>
 </form></section>
 <section class="card"><div class="bo-loc"><input id="tim" placeholder="Tìm danh mục"></div>
-<div class="bang-boc"><table><thead><tr><th>Tên</th><th>Thứ tự</th><th>Trạng thái</th><th>Sản phẩm</th><th>Thao tác</th></tr></thead><tbody id="rows"></tbody></table></div></section>`);
+<div class="bang-boc"><table><thead><tr><th>Tên</th><th>Thứ tự</th><th>Trạng thái</th><th>Sản phẩm</th><th>Đang về</th><th>Thao tác</th></tr></thead><tbody id="rows"></tbody></table></div></section>`);
 
 function esc(value){return HVD_CHUNG.esc(value)}
 async function tai(){
@@ -39,12 +39,12 @@ async function tai(){
     };
     document.querySelector("#categoryGrid").innerHTML=danhSach.map(item=>`<a class="category-card" href="san-pham.html?danh_muc_id=${encodeURIComponent(item.id)}" aria-label="Xem ${esc(item.so_san_pham)} sản phẩm thuộc danh mục ${esc(item.ten)}">
       <span class="category-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${iconFor(item.ten)}</svg></span>
-      <span class="category-card__content"><strong>${esc(item.ten)}</strong><small>${esc(item.so_san_pham)} sản phẩm</small></span><svg class="category-card__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      <span class="category-card__content"><strong>${esc(item.ten)}</strong><small>${esc(item.so_san_pham)} sản phẩm · Đang về ${esc(item.so_luong_dang_ve||0)}</small></span><svg class="category-card__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
     </a>`).join("")||'<div class="trang-thai-rong"><strong>Chưa có danh mục</strong><span>Thêm danh mục bằng biểu mẫu bên dưới.</span></div>';
     document.querySelector("#rows").innerHTML=danhSach.map(x=>`<tr>
       <td>${esc(x.ten)}</td><td>${x.thu_tu}</td><td>${x.trang_thai==="dang_su_dung"?"Đang sử dụng":"Ngừng sử dụng"}</td>
-      <td>${x.so_san_pham}</td><td><button class="nut phu" data-sua="${x.id}" type="button">Sửa</button>
-      <button class="nut do" data-xoa="${x.id}" ${x.so_san_pham?"disabled title='Đang có sản phẩm liên kết'":""}>Xóa</button></td></tr>`).join("")||'<tr><td colspan="5">Chưa có danh mục</td></tr>';
+      <td>${x.so_san_pham}</td><td>${x.so_luong_dang_ve||0}</td><td><button class="nut phu" data-sua="${x.id}" type="button">Sửa</button>
+      <button class="nut do" data-xoa="${x.id}" ${x.so_san_pham?"disabled title='Đang có sản phẩm liên kết'":""}>Xóa</button></td></tr>`).join("")||'<tr><td colspan="6">Chưa có danh mục</td></tr>';
     document.querySelectorAll("[data-sua]").forEach(b=>b.onclick=()=>sua(b.dataset.sua));
     document.querySelectorAll("[data-xoa]").forEach(b=>b.onclick=async()=>{if(confirm("Xóa danh mục này?"))try{await HVD_API.delete("/api/danh-muc/"+b.dataset.xoa);HVD_CHUNG.thongBao("Đã xóa danh mục");tai()}catch(e){HVD_CHUNG.thongBao(e.message,true)}});
   }catch(e){HVD_CHUNG.thongBao(e.message,true)}

@@ -154,6 +154,15 @@
 - `node --check` Worker và test mới đạt; cú pháp inline JavaScript trên tám trang chính và trang chi tiết đạt; `git diff --check` đạt.
 - Không cần migration D1 cho đợt này; không áp dụng thay đổi Production hoặc tạo dữ liệu test Production.
 
+## Hàng đang về – giai đoạn 1–4 (local, 2026-12-15)
+
+- Giai đoạn 1: migration `0014_hang_dang_ve.sql` áp dụng local; bảng/index, CHECK số lượng/giá/trạng thái và FK đạt. API tạo/sửa/hủy/list cho sản phẩm có sẵn hoặc mới, duplicate detection, edit below received và product delete protection có test.
+- Giai đoạn 2: migration `0015_hang_dang_ve_bao_gia.sql` áp dụng local; snapshot nguồn tồn/đợt/giá/ngày đạt. Build PC có bộ lọc Có sẵn/Hàng đang về, chọn đợt, cảnh báo chờ hàng, giá dự kiến và ghi chú PDF. API báo giá kiểm tra remaining, price match và chặn chuyển đơn incoming.
+- Giai đoạn 3: migration `0016_hang_dang_ve_nhap.sql` áp dụng local; dòng phiếu nhập liên kết đợt/số nhận. Test 3/10 rồi 7/10, chặn vượt remaining, idempotency và concurrent conflict đạt.
+- Giai đoạn 4: Tổng quan hiển thị hàng đang về riêng, Danh mục thống kê số đang về, Bán hàng Backend vẫn chỉ bán tồn thực tế. Hồi quy toàn bộ backend đạt 90/90.
+- `node --check` Worker/test/shared JS và cú pháp inline script trên tám trang chính + chi tiết đạt; `git diff --check` đạt.
+- Chưa có UAT đăng nhập/Preview/Production; không tạo dữ liệu Production.
+
 ## Preview và Production danh mục/tồn kho/sê-ri (2026-12-12)
 
 - Commit `320d041e0c8a1f40b78846383aa103a30bc2fe6a` đã được push lên `fix/category-product-edit` và fast-forward lên `main`.

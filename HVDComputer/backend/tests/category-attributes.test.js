@@ -92,6 +92,7 @@ test("category API response no longer exposes technical attributes", async () =>
   assert.equal(response.status, 200);
   const query = db.executed.find(item => item.sql.includes("FROM danh_muc d"));
   assert.doesNotMatch(query.sql, /thuoc_tinh/);
+  assert.match(query.sql, /so_luong_dang_ve/);
 });
 
 test("category form no longer renders technical attributes", () => {

@@ -13,6 +13,7 @@
   const nhanTrangThai={
     hoan_thanh:"Hoàn thành",hoan_tien:"Hoàn tiền",hoan_tien_mot_phan:"Hoàn tiền một phần",cho_xu_ly:"Chờ xử lý",dang_xu_ly:"Đang xử lý",dang_kiem_tra:"Đang kiểm tra",da_huy:"Đã hủy",
     dang_ban:"Đang bán",ngung_ban:"Ngừng bán",san_sang:"Trong kho",da_ban:"Đã bán",
+    dang_ve:"Hàng đang về",da_nhan_mot_phan:"Đã nhận một phần",da_nhap_du:"Đã nhập đủ",
     con_hang:"Còn hàng",het_hang:"Hết hàng",con_han:"Còn hạn",het_han:"Hết hạn",
     tien_mat:"Tiền mặt",chuyen_khoan:"Chuyển khoản",luu:"Đã lưu",da_chuyen:"Đã chuyển thành đơn",
     dang_su_dung:"Đang sử dụng",ngung_su_dung:"Ngừng sử dụng",moi:"Hàng mới",con_bhh:"Hàng lướt",cu:"Hàng cũ",hon_hop:"Hỗn hợp",
@@ -88,8 +89,8 @@
     },
     nhanTrangThaiClass(value){
       const state=String(value??"").toLowerCase();
-      if(["hoan_thanh","da_chuyen","dang_ban","con_han","san_sang","con_hang"].includes(state)||state==="đã tiếp nhận"||state==="đã sửa chữa"||state==="đã đổi linh kiện")return"nhan-hoan-thanh";
-      if(["hoan_tien","hoan_tien_mot_phan","cho_xu_ly","dang_xu_ly","dang_kiem_tra","cho_tiep_nhan","ton_thap","ton_duoi_muc","ngung_su_dung"].includes(state)||state==="đang kiểm tra")return"nhan-cho-xu-ly";
+      if(["hoan_thanh","da_chuyen","dang_ban","con_han","san_sang","con_hang","da_nhap_du"].includes(state)||state==="đã tiếp nhận"||state==="đã sửa chữa"||state==="đã đổi linh kiện")return"nhan-hoan-thanh";
+      if(["hoan_tien","hoan_tien_mot_phan","cho_xu_ly","dang_xu_ly","dang_kiem_tra","cho_tiep_nhan","ton_thap","ton_duoi_muc","ngung_su_dung","dang_ve","da_nhan_mot_phan"].includes(state)||state==="đang kiểm tra")return"nhan-cho-xu-ly";
       if(["da_huy","ngung_ban","het_han","het_hang","tu_choi_bao_hanh"].includes(state)||state==="từ chối bảo hành")return"nhan-loi";
       if(state==="moi")return"nhan-moi";
       if(state==="con_bhh")return"nhan-hang-luot";

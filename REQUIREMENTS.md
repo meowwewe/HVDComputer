@@ -29,6 +29,17 @@
 - Keep serial values optional. Empty values normalize to `NULL`, duplicate checks run only for non-empty values, and transaction/warranty history remains unchanged.
 - Remove the exterior field from product edit UI while preserving stored exterior data when the API field is omitted.
 
+## Incoming stock
+
+- Keep product condition values `moi`, `con_bhh`, `cu` and product availability separate from incoming quantity.
+- Store incoming batches in D1 with expected/received quantities, expected cost/sale prices, arrival date, status, note and immutable product link.
+- Keep incoming quantity out of actual stock, cost of inventory, revenue, profit, sales and warranty.
+- Allow an administrator to create, view, edit and cancel incoming batches for existing or new products; never lower expected quantity below received quantity.
+- Build PC quotes may select actual stock or a specific incoming batch. Validate batch, remaining quantity, expected sale price and arrival date server-side.
+- Incoming quote lines are snapshots and cannot be converted to sales before physical receipt.
+- Intake can receive a batch partially or fully in the existing receipt flow. Update incoming received quantity, actual stock, lot, serial and history atomically with idempotency.
+- Keep product codes, image compression, one-time intake confirmation and optional serial behavior unchanged.
+
 ## Quotes and product deletion
 
 - Keep the official HVDComputer logo.

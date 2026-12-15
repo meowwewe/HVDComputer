@@ -2,7 +2,7 @@
 
 Database: `hvdcomputer-db`. Các migration nằm tại `HVDComputer/backend/migrations/`. Giữ nguyên đúng tên hai migration `0010_gioi_han_ma_san_pham.sql` và `0010_hard_delete_products.sql`: cả hai đã được áp dụng trên Production và Preview.
 
-Bảng chính: tai_khoan, phien_dang_nhap, danh_muc, san_pham, linh_kien, ton_kho_lo, bo_dem_ma, hinh_anh, khach_hang, phieu_nhap, chi_tiet_phieu_nhap, don_hang, chi_tiet_don_hang, bao_gia, chi_tiet_bao_gia, bao_hanh, lich_su_bao_hanh, lich_su_ton, lich_su_sua_so_seri, doi_tra, cai_dat, anh_r2_can_don.
+Bảng chính: tai_khoan, phien_dang_nhap, danh_muc, san_pham, linh_kien, ton_kho_lo, hang_dang_ve, bo_dem_ma, hinh_anh, khach_hang, phieu_nhap, chi_tiet_phieu_nhap, don_hang, chi_tiet_don_hang, bao_gia, chi_tiet_bao_gia, bao_hanh, lich_su_bao_hanh, lich_su_ton, lich_su_sua_so_seri, doi_tra, cai_dat, anh_r2_can_don.
 
 Migration 0007 bổ sung bảo hành theo dòng nhập/cá thể, liên kết dòng bán với lô, snapshot tên/điện thoại khách trên đơn và bộ đếm cấp mã sản phẩm. Bảng `ton_kho_lo` theo dõi số lượng còn lại, giá vốn, bảo hành, tình trạng và phiếu nhập nguồn. Tồn không sê-ri hiện có được backfill thành lô mở đầu; tồn cá thể sẵn sàng được trừ khỏi số lượng lô để tránh đếm hai lần. Bảo hành lịch sử được khởi tạo từ thời hạn bảo hành sản phẩm hiện có. Migration không xóa dữ liệu giao dịch.
 
@@ -19,6 +19,10 @@ Migration `0011_xoa_thong_so_ky_thuat.sql` xóa cột `thong_so` khỏi `san_pha
 Migration `0012_con_bhh_product_condition.sql` mở rộng CHECK của `san_pham.tinh_trang`, `phieu_nhap.loai_tong_hop` và `ton_kho_lo.tinh_trang` để chấp nhận `con_bhh` mà vẫn giữ `moi`/`cu`. Các bảng có ràng buộc được dựng lại với ID, giá trị, chỉ mục và trigger tương ứng được bảo toàn; `chi_tiet_bao_gia.tinh_trang` là cột snapshot nullable có CHECK riêng, chỉ backfill từ `ngoai_hinh` khi giá trị khớp chính xác `moi`, `con_bhh` hoặc `cu`. Không suy đoán lại tình trạng lịch sử null.
 
 Migration `0013_sua_so_seri_audit.sql` thêm bảng `lich_su_sua_so_seri`, tham chiếu ID cá thể và tài khoản, lưu sê-ri cũ/mới cùng thời điểm; CHECK ngăn ghi nhật ký cho thay đổi không thực sự đổi giá trị.
+
+Migration `0014_hang_dang_ve.sql` thêm bảng `hang_dang_ve`: sản phẩm, số lượng dự kiến/đã nhận, giá nhập/bán dự kiến, ngày dự kiến, trạng thái, ghi chú, khóa idempotency và thời gian. CHECK bảo đảm số nhận không vượt số dự kiến; index theo sản phẩm/trạng thái.
+
+Migration `0015_hang_dang_ve_bao_gia.sql` thêm snapshot nguồn tồn và đợt hàng đang về vào `chi_tiet_bao_gia`; migration `0016_hang_dang_ve_nhap.sql` liên kết dòng phiếu nhập với đợt hàng đang về và số lượng nhận. Các migration này không đổi dữ liệu giao dịch cũ.
 
 Đợt chỉnh sửa danh mục/sản phẩm không thêm migration. Cột `danh_muc.thuoc_tinh` hiện có được giữ nguyên; API và form mới không đọc/ghi trường này. Điều chỉnh tồn kho trực tiếp dùng `san_pham.ton_kho`, `ton_kho_lo` và `lich_su_ton` trong cùng D1 batch: tăng tồn tạo lô điều chỉnh với giá vốn hiện tại, giảm tồn trừ theo FIFO, và ghi `loai='dieu_chinh'` với delta cùng tồn sau. Sản phẩm quản lý theo cá thể chỉ được đồng bộ tồn với số lượng `linh_kien` thực tế.
 

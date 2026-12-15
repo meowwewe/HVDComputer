@@ -107,6 +107,6 @@ Repo không có package manifest riêng cho Frontend. Script trình duyệt đư
 
 - CI hiện chạy backend test suite; không thấy browser automation suite được commit trong repository.
 - [KIEM_THU.md](./KIEM_THU.md) ghi rõ chưa kiểm thử toàn diện các nghiệp vụ CRUD trên Production, Excel import/export trên nhiều app, in/PDF/PNG trên nhiều trình duyệt, tải/performance hoặc security audit độc lập.
-- API hiện công bố `GET/POST /nhap-hang` và `GET/POST /ban-hang`; không thấy route sửa/hủy phiếu nhập hoặc hủy đơn riêng. Đổi trả có endpoint riêng. Nếu yêu cầu ban đầu đòi hủy/điều chỉnh phiếu nhập, đây là khoảng trống cần owner xác nhận và đưa vào backlog.
+- API hiện công bố `GET/POST /nhap-hang` và `GET/POST /ban-hang`; hàng đang về dùng `GET/POST /hang-dang-ve` và `GET/PUT/PATCH/DELETE /hang-dang-ve/{id}`. Không thấy route sửa/hủy phiếu nhập hoặc hủy đơn riêng. Đổi trả có endpoint riêng. Nếu yêu cầu ban đầu đòi hủy/điều chỉnh phiếu nhập, đây là khoảng trống cần owner xác nhận và đưa vào backlog.
 - Màn hình Sản phẩm được thiết kế chỉ tra cứu và có xuất Excel; chưa thấy luồng import sản phẩm hàng loạt hiện hành. Sản phẩm mới được tạo từ luồng Nhập hàng. Cần xác nhận đây là thay đổi phạm vi có chủ đích hay tính năng còn thiếu so với yêu cầu nguồn.
 - Các mục trên là khoảng trống API/test tìm thấy trong snapshot repository, không phải kết luận rằng mọi môi trường hoặc quy trình ngoài repository đều không có.
