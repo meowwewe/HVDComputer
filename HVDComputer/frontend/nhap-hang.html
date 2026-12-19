@@ -13,6 +13,9 @@
     .truong-anh input[type=file]:focus-visible+label{outline:2px solid var(--xanh);outline-offset:2px}
     .truong-anh label{width:max-content;cursor:pointer}
     .truong-anh label.disabled{opacity:.55;pointer-events:none}
+    .chon-anh-mobile{position:relative;display:inline-flex;min-height:44px;width:max-content;max-width:100%}
+    .chon-anh-mobile input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;clip:auto;clip-path:none;z-index:2;cursor:pointer}
+    .chon-anh-mobile label{position:relative;z-index:1;pointer-events:none}
     .goi-y-wrap{position:relative;display:grid;gap:5px;font-size:13px}
     .goi-y-san-pham{position:absolute;z-index:5;top:100%;left:0;right:0;max-height:260px;overflow:auto;border:1px solid var(--vien);border-radius:8px;background:var(--panel);box-shadow:0 8px 20px #0002}
     .goi-y-san-pham button{display:grid;width:100%;gap:3px;padding:9px;text-align:left;border:0;border-bottom:1px solid var(--vien);background:transparent;color:var(--chu);cursor:pointer}
@@ -67,8 +70,7 @@ HVD_CHUNG.khung("Nhập hàng",`
     </div>
     <div class="truong-anh drop-zone" id="dropZone" tabindex="0" aria-label="Vùng thêm ảnh sản phẩm">
       <span>Ảnh sản phẩm</span>
-      <input id="anhSanPham" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-      <label id="chonAnhSanPham" for="anhSanPham" class="nut phu">Chọn ảnh sản phẩm</label>
+      <div class="chon-anh-mobile"><input id="anhSanPham" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple><label id="chonAnhSanPham" for="anhSanPham" class="nut phu">Chọn ảnh sản phẩm</label></div>
       <small id="anhHuongDan">Mỗi ảnh gốc tối đa 10 MiB; ảnh được nén thành WebP tối đa 500 KiB trước khi tải lên. Sản phẩm mới cần từ 1 đến 5 ảnh.</small>
       <span id="tenAnh" class="trang-thai-tai">Chưa chọn ảnh</span><span id="anhDem" class="nhan">0 / 5 ảnh</span>
       <p id="anhXuLyStatus" role="status" aria-live="polite"></p>
@@ -98,7 +100,7 @@ HVD_CHUNG.khung("Nhập hàng",`
   <button id="huySuaAnh" class="nut phu" type="button">Đóng</button>
   <h2>Sửa ảnh sản phẩm</h2>
   <p>Chọn từ 1 đến 5 ảnh; tối đa 10 MiB mỗi ảnh gốc. Ảnh sẽ được nén thành WebP tối đa 500 KiB.</p>
-  <div class="truong-anh"><input id="anhSanPhamSua" type="file" accept="image/jpeg,image/png,image/webp" multiple><label for="anhSanPhamSua" class="nut phu">Chọn ảnh sản phẩm</label></div>
+  <div class="truong-anh"><div class="chon-anh-mobile"><input id="anhSanPhamSua" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple><label for="anhSanPhamSua" class="nut phu">Chọn ảnh sản phẩm</label></div></div>
   <p id="editImageStatus" class="trang-thai-tai" role="status" aria-live="polite"></p>
   <div id="anhXemTruocSua" class="anh-xem-truoc" aria-label="Ảnh xem trước"></div>
   <button id="luuSuaAnh" class="nut" type="button">Lưu ảnh</button>
@@ -150,9 +152,18 @@ function veAnh(kind){
   });
 }
 function ganAnh(kind,files){
-  const input=document.querySelector(kind==="form"?"#anhSanPham":"#anhSanPhamSua"),transfer=new DataTransfer();
-  files.forEach(record=>transfer.items.add(record.original));
-  input.files=transfer.files;
+  const input=document.querySelector(kind==="form"?"#anhSanPham":"#anhSanPhamSua");
+  if(typeof DataTransfer==="function"){
+    try{
+      const transfer=new DataTransfer();
+      files.forEach(record=>transfer.items.add(record.original));
+      input.files=transfer.files;
+    }catch(error){
+      if(!files.length)input.value="";
+    }
+  }else if(!files.length){
+    input.value="";
+  }
   imageSelections[kind]=files.slice();
   veAnh(kind);
   if(kind==="form"){
@@ -169,7 +180,11 @@ function datAnh(kind,files=[]){
   if(status)status.textContent="";
   capNhatKhoaAnh();
 }
-function chonAnh(kind,event){kiemTraAnh(kind,Array.from(event.currentTarget.files||[]))}
+function chonAnh(kind,event){
+  const files=Array.from(event.currentTarget.files||[]);
+  if(!files.length)return;
+  kiemTraAnh(kind,files);
+}
 async function kiemTraAnh(kind,files){
   const previous=imageSelections[kind].slice(),version=++imageSelectionVersion[kind];
   const status=document.querySelector(kind==="form"?"#anhXuLyStatus":"#editImageStatus");

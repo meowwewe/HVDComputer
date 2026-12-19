@@ -29,6 +29,7 @@
 - `0014_hang_dang_ve.sql` thêm bảng đợt hàng đang về với CHECK số lượng/giá/trạng thái và khóa idempotency.
 - `0015_hang_dang_ve_bao_gia.sql` lưu snapshot nguồn tồn/đợt/giá/ngày trong dòng báo giá.
 - `0016_hang_dang_ve_nhap.sql` liên kết dòng phiếu nhập với đợt và số lượng nhận.
+- `0017_bao_gia_idempotency.sql` thêm key chống gửi trùng cho báo giá, unique partial index và không thay dữ liệu cũ.
 - Đợt chỉnh sửa danh mục/sản phẩm không cần migration. `danh_muc.thuoc_tinh` được giữ nguyên trong D1 nhưng API/form không còn sử dụng. Điều chỉnh tồn kho thủ công dùng `san_pham.ton_kho`, `ton_kho_lo` và `lich_su_ton` trong cùng batch; sản phẩm theo cá thể không được tạo/xóa sê-ri giả.
 
 ### ERD mức domain

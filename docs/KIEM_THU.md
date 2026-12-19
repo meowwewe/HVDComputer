@@ -171,6 +171,14 @@
 - Build PC draft có cảnh báo giá đợt thay đổi, nút Cập nhật giá mới và không tự sửa báo giá đã lưu; save/PDF bị khóa khi còn giá pending.
 - Full backend đạt 93/93; `node --check`, parse inline script và `git diff --check` đạt.
 
+## Sửa lỗi lưu báo giá và upload ảnh Mobile (local, 2026-12-19)
+
+- Nguyên nhân lưu báo giá: `event.currentTarget` trở thành null sau `await`; reset form sau save gây page error. Lỗi refresh danh sách sau save còn bị diễn giải như lỗi lưu. Sửa bằng form element được giữ trước await, idempotency key, success/error tách và reset chỉ sau refresh thành công.
+- Browser test 390px: POST `/api/bao-gia` được mock 201; chỉ có toast “Đã lưu báo giá”, không có toast lỗi, nút trở lại “Lưu báo giá”, không có page error.
+- Nguyên nhân upload: input file trong Nhập hàng dùng 1px/clip, helper chỉ nhận JPEG/PNG/WebP và `DataTransfer` không có fallback. Sửa vùng input full-size, accept HEIC/HEIF, decode browser-safe + WebP, DataTransfer fallback và cancel không xóa selection.
+- Browser test 390px: input `anhSanPham` accept HEIC/HEIF, opacity 0, width 154px/height 44px/z-index 2; chọn PNG bằng DataTransfer, `anhDem` thành 1/5 và preview 1 ảnh.
+- Full backend đạt 100/100; `node --check`, parse inline script và `git diff --check` đạt. Chưa kiểm thử thiết bị iPhone Safari/Android Chrome thật; browser test là Chromium mô phỏng viewport.
+
 ## Sửa lỗi lưu và đồng bộ giá hàng đang về (Preview/Production, 2026-12-15)
 
 - Commit code `3b78cf6d4133f0e757fa825fe9a9f75c00c0ffeb`; commit CORS Preview `1b5650693103793b7bf7aa8ed9fac21a4b391ca4`; cả hai đã push lên `fix/incoming-stock-price` và fast-forward/push `main`.

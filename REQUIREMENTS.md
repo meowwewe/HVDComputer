@@ -20,6 +20,8 @@
 - Accept JPEG, PNG, or WebP originals up to 10 MiB per image.
 - Compress images to WebP, at most 1200 × 1200 pixels and 500 KiB per image, before upload to R2.
 - Retain current image count validation and safe image update/cleanup behavior.
+- Mobile file pickers must accept JPEG, PNG, WebP and HEIC/HEIF; browser-decoded HEIC/HEIF is converted to WebP, unsupported decode shows a clear message.
+- Product upload retains the 10 MiB original/500 KiB WebP limit; warranty upload retains its existing 5 MiB original limit.
 
 ## Category and product editing
 
@@ -48,6 +50,7 @@
 - Do not show product codes in the quote preview.
 - Do not include product codes or product images in quote PDFs.
 - Allow an administrator to permanently delete a product after confirmation, regardless of current stock.
+- Quote creation uses a stable idempotency key. A successful API save is not reported as failure when a later list refresh fails; preserve form data and allow retry.
 - Preserve purchase, sales, warranty, inventory, and quote history when deleting a product. Do not delete or recreate D1 or R2.
 
 ## Deployment and verification

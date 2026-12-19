@@ -24,6 +24,8 @@ Migration `0014_hang_dang_ve.sql` thêm bảng `hang_dang_ve`: sản phẩm, s�
 
 Migration `0015_hang_dang_ve_bao_gia.sql` thêm snapshot nguồn tồn và đợt hàng đang về vào `chi_tiet_bao_gia`; migration `0016_hang_dang_ve_nhap.sql` liên kết dòng phiếu nhập với đợt hàng đang về và số lượng nhận. Các migration này không đổi dữ liệu giao dịch cũ.
 
+Migration `0017_bao_gia_idempotency.sql` thêm `bao_gia.khoa_yeu_cau` và unique partial index để chống tạo báo giá trùng theo key; dữ liệu báo giá cũ giữ nguyên, key null không bị chặn.
+
 Đợt chỉnh sửa danh mục/sản phẩm không thêm migration. Cột `danh_muc.thuoc_tinh` hiện có được giữ nguyên; API và form mới không đọc/ghi trường này. Điều chỉnh tồn kho trực tiếp dùng `san_pham.ton_kho`, `ton_kho_lo` và `lich_su_ton` trong cùng D1 batch: tăng tồn tạo lô điều chỉnh với giá vốn hiện tại, giảm tồn trừ theo FIFO, và ghi `loai='dieu_chinh'` với delta cùng tồn sau. Sản phẩm quản lý theo cá thể chỉ được đồng bộ tồn với số lượng `linh_kien` thực tế.
 
 Giá trị tình trạng sản phẩm hợp lệ là `moi`, `con_bhh`, `cu`; giao diện hiển thị lần lượt Hàng mới, Hàng lướt, Hàng cũ. Tình trạng được snapshot riêng trên dòng bán, bảo hành, lô/tồn và lịch sử liên quan; nhãn Hàng lướt không quy định thời hạn hoặc chính sách bảo hành. Snapshot lịch sử null vẫn là chưa xác định, không thay bằng tình trạng sản phẩm hiện tại.

@@ -1,6 +1,8 @@
 # Nhật ký thay đổi
 
 ## Chưa phát hành
+- Sửa lưu báo giá: thêm khóa idempotency D1, tách success/error sau API, giữ dữ liệu form và chỉ xóa form sau khi refresh danh sách thành công.
+- Sửa upload ảnh Mobile: input file dùng vùng nhấn đầy đủ, hỗ trợ HEIC/HEIF khi trình duyệt giải mã được, preview/nén và thông báo lỗi rõ ràng; giữ giới hạn 10 MiB/500 KiB cho sản phẩm và 5 MiB cho bảo hành.
 - Sửa lưu và đồng bộ giá nhập/bán dự kiến của hàng đang về: API phân biệt giá 0 với trường trống, UI làm mới danh sách sau lưu, Build PC cảnh báo và cho cập nhật giá đợt mới trong báo giá đang soạn.
 - Bổ sung quản lý hàng đang về: tạo/sửa/hủy đợt, thống kê riêng, chọn đợt trong Báo giá Build PC và nhận một phần/toàn bộ qua phiếu nhập nguyên tử.
 - Bổ sung migration `0014_hang_dang_ve.sql`, `0015_hang_dang_ve_bao_gia.sql` và `0016_hang_dang_ve_nhap.sql`.

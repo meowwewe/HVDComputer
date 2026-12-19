@@ -2003,6 +2003,25 @@ async function handle(request, env) {
       const b = await request.json();
       const items = Array.isArray(b.san_pham) ? b.san_pham : [];
       if (!items.length) return loi("Báo giá phải có ít nhất một linh kiện.", 400);
+      const khoa = request.headers.get("Idempotency-Key") || b.khoa_yeu_cau || null;
+      if (khoa && (khoa.length > 128 || !/^[a-zA-Z0-9._:-]+$/.test(khoa))) {
+        return loi("Mã chống gửi trùng báo giá không hợp lệ.", 400);
+      }
+      if (khoa) {
+        const existing = await env.DB.prepare(
+          "SELECT * FROM bao_gia WHERE khoa_yeu_cau=?"
+        ).bind(khoa).first();
+        if (existing) {
+          return json({
+            da_tao: true,
+            da_ton_tai: true,
+            id: existing.id,
+            ma: existing.ma,
+            tong_tien: existing.tong_tien,
+            tong_von: existing.tong_von
+          }, 200);
+        }
+      }
       let tongHang = 0;
       let tongVon = 0;
       for (const x of items) {
@@ -2025,9 +2044,9 @@ async function handle(request, env) {
       const tongTien = Math.max(0, tongHang + phiLapRap + phiVanChuyen - giamGia);
       const ma = b.ma || taoMa("BG");
       const statements = [env.DB.prepare(
-        "INSERT INTO bao_gia(ma,ngay,khach_hang_id,ten_khach,dien_thoai,phi_lap_rap,phi_van_chuyen,giam_gia,tong_tien,tong_von,ghi_chu,trang_thai) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)"
+        "INSERT INTO bao_gia(ma,ngay,khach_hang_id,ten_khach,dien_thoai,phi_lap_rap,phi_van_chuyen,giam_gia,tong_tien,tong_von,ghi_chu,trang_thai,khoa_yeu_cau) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)"
       ).bind(ma, b.ngay || new Date().toISOString().slice(0, 10), b.khach_hang_id || null, b.ten_khach || null, b.dien_thoai || null,
-        phiLapRap, phiVanChuyen, giamGia, tongTien, tongVon, b.ghi_chu || null, b.trang_thai || "luu")];
+        phiLapRap, phiVanChuyen, giamGia, tongTien, tongVon, b.ghi_chu || null, b.trang_thai || "luu", khoa)];
       for (const x of items) {
         statements.push(env.DB.prepare(
           `INSERT INTO chi_tiet_bao_gia(bao_gia_id,san_pham_id,ten_hang,so_luong,gia_von,gia_ban,bao_hanh_thang,danh_muc,ngoai_hinh,tinh_trang,
@@ -2038,8 +2057,28 @@ async function handle(request, env) {
           x._nguon_ton, x._hang_dang_ve?.id ?? null, x._hang_dang_ve?.ngay_du_kien ?? null,
           x._hang_dang_ve?.gia_ban_du_kien ?? null, x._hang_dang_ve?.so_luong_dang_ve ?? null));
       }
-      await env.DB.batch(statements);
-      return json({ da_tao: true, ma, tong_tien: tongTien, tong_von: tongVon }, 201);
+      try {
+        const results = await env.DB.batch(statements);
+        const id = results[0]?.meta?.last_row_id || null;
+        return json({ da_tao: true, id, ma, tong_tien: tongTien, tong_von: tongVon }, 201);
+      } catch (error) {
+        if (khoa) {
+          const existing = await env.DB.prepare(
+            "SELECT * FROM bao_gia WHERE khoa_yeu_cau=?"
+          ).bind(khoa).first();
+          if (existing) {
+            return json({
+              da_tao: true,
+              da_ton_tai: true,
+              id: existing.id,
+              ma: existing.ma,
+              tong_tien: existing.tong_tien,
+              tong_von: existing.tong_von
+            }, 200);
+          }
+        }
+        throw error;
+      }
     }
   }
 

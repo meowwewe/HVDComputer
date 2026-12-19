@@ -98,6 +98,8 @@
 - **Các bước:** Đọc call sites và prior art; sửa tối thiểu; validate ở server; dùng prepared statements; bảo vệ thao tác ghi bằng transaction/batch/idempotency; xử lý lỗi minh bạch; thêm test lỗi; rà diff trước commit.
 - Với chỉnh sửa tồn kho thủ công: xác định sản phẩm theo lô hay cá thể; cập nhật tồn lô/cá thể, lịch sử trước/sau và tổng tồn trong cùng batch; không tạo giao dịch nhập/bán hoặc thay doanh thu/lợi nhuận.
 - Với hàng đang về: tách `expected/received` khỏi tồn thực tế, kiểm tra batch/sản phẩm/remaining trong Worker, cập nhật đợt và phiếu nhập/tồn/lịch sử trong cùng D1 batch, test partial/full/retry/concurrency.
+- Với lưu báo giá: dùng idempotency key, giữ form element trước await, tách thành công ghi dữ liệu khỏi lỗi refresh phụ và test no success/error toast cùng lúc.
+- Với upload Mobile: test vùng nhấn input, accept HEIC/HEIF, decode-to-WebP, cancel, retry, preview và upload readback; phân biệt browser engine giả lập và thiết bị thật.
 - **Công cụ:** Git, editor, test runner, type/lint/build hiện có, local D1/R2 hoặc service emulator.
 - **SKILL liên quan:** Chọn theo phần việc từ [SKILLS.md](./SKILLS.md); không cài/copy SKILL nội bộ nếu chưa được phép.
 - **Checklist:** [ ] Test tái hiện yêu cầu; [ ] không có fallback thành công giả; [ ] cập nhật tài liệu trực tiếp liên quan; [ ] thay đổi không phạm vi không bị stage.

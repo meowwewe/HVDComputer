@@ -87,6 +87,7 @@ const categoriesBuild=[
   {key:"Mouse",label:"Chuột",aliases:["chuột","mouse"]}
 ];
 let categoryRows=[],products=[],quoteItems=[],quoteList=[],storeSettings=[],editingQuote=null,activeCategory=null,productPage=1,productTotal=0,productRequest=0;
+let quoteSaveKey=crypto.randomUUID(),savingQuote=false;
 HVD_CHUNG.khung("Báo giá Build PC",`
 <section class="card">
   <form id="form">
@@ -367,7 +368,7 @@ async function taiDanhSachLinhKien(){
     document.querySelector("#productStatus").textContent="";
   }catch(error){if(current===productRequest)document.querySelector("#productStatus").textContent="Không tải được linh kiện: "+error.message}
 }
-async function tai(){
+async function tai(options={}){
   try{
     const [categories,bg]=await Promise.all([HVD_API.get("/api/danh-muc"),HVD_API.get("/api/bao-gia")]);
     categoryRows=categories.filter(item=>item.trang_thai==="dang_su_dung").map(item=>{
@@ -379,7 +380,7 @@ async function tai(){
     document.querySelector("#rows").innerHTML=quoteList.map(item=>`<tr><td>${esc(item.ma)}</td><td>${HVD_CHUNG.ngay(item.ngay)}</td><td>${esc(item.ten_khach||"")}</td><td>${HVD_CHUNG.tien(item.tong_tien)}</td><td><span class="nhan ${HVD_CHUNG.nhanTrangThaiClass(item.trang_thai)}">${esc(HVD_CHUNG.nhanTrangThai(item.trang_thai))}</span></td><td><button class="nut phu" data-edit="${item.id}" type="button">Tải / sửa</button> <button class="nut phu" data-copy="${item.id}" type="button">Sao chép</button> <button class="nut" data-transfer="${item.id}" type="button" ${item.don_hang_id?"disabled":""}>Chuyển thành đơn</button></td></tr>`).join("")||'<tr><td colspan="6">Chưa có báo giá</td></tr>';
     try{await taiThongTinCuaHang();document.querySelector("#pdfStatus").textContent=""}
     catch(error){document.querySelector("#pdfStatus").textContent=`Chưa tải được thông tin cửa hàng: ${error.message}`}
-  }catch(error){HVD_CHUNG.thongBao(error.message,true)}
+  }catch(error){if(options.quanLyNgoai)throw error;HVD_CHUNG.thongBao(error.message,true)}
 }
 async function taiBaoGia(id,copy){
   try{
@@ -415,7 +416,9 @@ async function taiBaoGia(id,copy){
 }
 document.querySelector("#form").onsubmit=async event=>{
   event.preventDefault();const result=totals();if(!result.valid||!quoteItems.length||result.pending)return;
-  const button=document.querySelector("#saveQuote"),form=Object.fromEntries(new FormData(event.currentTarget));
+  if(savingQuote)return;
+  const formElement=event.currentTarget;
+  const button=document.querySelector("#saveQuote"),form=Object.fromEntries(new FormData(formElement));
   form.phi_lap_rap=HVD_CHUNG.soTien(form.phi_lap_rap);
   form.phi_van_chuyen=HVD_CHUNG.soTien(form.phi_van_chuyen);
   form.giam_gia=HVD_CHUNG.soTien(form.giam_gia);
@@ -424,12 +427,43 @@ document.querySelector("#form").onsubmit=async event=>{
     gia_nhap_du_kien:item.nguon_ton==="hang_dang_ve"?item.gia_von:null,
     gia_ban_du_kien:item.nguon_ton==="hang_dang_ve"?item.gia_ban:null
   }));
-  button.disabled=true;
+  savingQuote=true;button.disabled=true;button.textContent="Đang lưu báo giá…";
+  let saveResult=null,saveSucceeded=false;
   try{
-    if(editingQuote)await HVD_API.put(`/api/bao-gia/${editingQuote.id}`,form);else await HVD_API.post("/api/bao-gia",form);
-    HVD_CHUNG.thongBao("Đã lưu báo giá");editingQuote=null;quoteItems=[];event.currentTarget.reset();event.currentTarget.elements.ngay.value=HVD_CHUNG.homNay();renderBuildRows();await tai();
-  }catch(error){HVD_CHUNG.thongBao(error.message,true)}
-  finally{button.disabled=!quoteItems.length||!totals().valid}
+    if(editingQuote){
+      saveResult=await HVD_API.put(`/api/bao-gia/${editingQuote.id}`,form);
+    }else{
+      saveResult=await HVD_API.post("/api/bao-gia",form,quoteSaveKey);
+    }
+    saveSucceeded=true;
+  }catch(error){
+    HVD_CHUNG.thongBao(error.message,true);
+  }finally{
+    savingQuote=false;
+  }
+  if(!saveSucceeded){
+    button.disabled=!quoteItems.length||!totals().valid;button.textContent="Lưu báo giá";
+    return;
+  }
+
+  let refreshError=null;
+  try{
+    await tai({quanLyNgoai:true});
+  }catch(error){refreshError=error}
+  if(refreshError){
+    HVD_CHUNG.thongBao(
+      `Đã lưu báo giá ${saveResult?.ma||"thành công"}. Chưa tải lại danh sách báo giá; hãy tải lại trang trước khi lưu lại.`,
+      false
+    );
+  }else{
+    HVD_CHUNG.thongBao(saveResult?.da_ton_tai?"Báo giá này đã được lưu trước đó; không tạo bản ghi trùng.":"Đã lưu báo giá");
+  }
+  if(!refreshError){
+    editingQuote=null;quoteItems=[];formElement.reset();
+    formElement.elements.ngay.value=HVD_CHUNG.homNay();renderBuildRows();
+    quoteSaveKey=crypto.randomUUID();
+  }
+  button.disabled=!quoteItems.length||!totals().valid;button.textContent="Lưu báo giá";
 };
 document.querySelector("#timLinhKien").oninput=()=>{clearTimeout(window.hvdQuoteSearchTimer);productPage=1;window.hvdQuoteSearchTimer=setTimeout(taiDanhSachLinhKien,250)};
 document.querySelector("#filterCondition").onchange=()=>{productPage=1;taiDanhSachLinhKien()};

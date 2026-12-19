@@ -5,33 +5,50 @@
   const MAX_PIXELS=40000000;
   const QUALITIES=[0.8,0.75,0.7,0.65,0.6];
   const OUTPUT_EDGES=[1200,1080,960,840,720,600,480,360,320];
-  const IMAGE_MIMES=new Set(["image/jpeg","image/png","image/webp"]);
+  const IMAGE_MIMES=new Set(["image/jpeg","image/png","image/webp","image/heic","image/heif"]);
+  const HEIC_MIMES=new Set(["image/heic","image/heif"]);
+  const HEIC_BRANDS=new Set(["heic","heix","hevc","hevx","mif1","msf1"]);
 
   function dinhDangDungLuong(bytes){
     if(bytes<1024)return `${bytes} B`;
     if(bytes<1024*1024)return `${(bytes/1024).toFixed(1)} KB`;
     return `${(bytes/(1024*1024)).toFixed(2)} MB`;
   }
-  function nhanDangMIME(data){
+  function nhanDangMIME(data,fileType=""){
     if(data.length>=3&&data[0]===0xff&&data[1]===0xd8&&data[2]===0xff)return "image/jpeg";
     if(data.length>=8&&data[0]===0x89&&data[1]===0x50&&data[2]===0x4e&&data[3]===0x47&&
       data[4]===0x0d&&data[5]===0x0a&&data[6]===0x1a&&data[7]===0x0a)return "image/png";
     if(data.length>=12&&String.fromCharCode(...data.slice(0,4))==="RIFF"&&String.fromCharCode(...data.slice(8,12))==="WEBP")return "image/webp";
+    if(data.length>=12&&String.fromCharCode(...data.slice(4,8))==="ftyp"){
+      const brand=String.fromCharCode(...data.slice(8,12)).toLowerCase();
+      if(HEIC_BRANDS.has(brand)){
+        if(HEIC_MIMES.has(fileType))return fileType;
+        return brand==="mif1"||brand==="msf1"?"image/heif":"image/heic";
+      }
+    }
     return null;
   }
-  function giaiMaAnh(file){
-    if(typeof createImageBitmap==="function"){
-      return createImageBitmap(file,{imageOrientation:"from-image"}).catch(error=>{
-        if(error?.name!=="TypeError"&&error?.name!=="NotSupportedError")throw error;
-        return createImageBitmap(file);
-      });
-    }
+  function giaiMaAnhBangImage(file){
     return new Promise((resolve,reject)=>{
       const url=URL.createObjectURL(file),image=new Image();
       image.onload=()=>{URL.revokeObjectURL(url);resolve(image)};
       image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Không thể giải mã ảnh đã chọn."))};
       image.src=url;
     });
+  }
+  function giaiMaAnh(file){
+    if(typeof createImageBitmap==="function"){
+      return createImageBitmap(file,{imageOrientation:"from-image"})
+        .catch(async error=>{
+          if(error?.name!=="TypeError"&&error?.name!=="NotSupportedError")throw error;
+          try{return await createImageBitmap(file)}
+          catch(fallbackError){
+            if(fallbackError?.name!=="TypeError"&&fallbackError?.name!=="NotSupportedError")throw fallbackError;
+            return giaiMaAnhBangImage(file);
+          }
+        });
+    }
+    return giaiMaAnhBangImage(file);
   }
   function taoCanvas(anh,width,height){
     const canvas=document.createElement("canvas");
@@ -60,15 +77,20 @@
     const baseName=file.name.replace(/\.[^.]+$/,"")||"san-pham";
     return new File([blob],`${baseName}.webp`,{type:"image/webp",lastModified:file.lastModified});
   }
-  async function xuLyTep(file){
+  async function xuLyTep(file,options={}){
+    const maxInputBytes=Number(options.maxInputBytes)||MAX_IMAGE_BYTES;
     if(!(file instanceof File)||file.size===0)throw new Error("Tệp ảnh rỗng hoặc không hợp lệ.");
-    if(file.size>MAX_IMAGE_BYTES)throw new Error("Ảnh gốc vượt quá giới hạn 10 MiB.");
-    const header=new Uint8Array(await file.slice(0,12).arrayBuffer()),mime=nhanDangMIME(header);
-    if(!mime||!IMAGE_MIMES.has(mime)||(file.type&&file.type!==mime)){
-      throw new Error("Nội dung tệp không phải ảnh JPEG, PNG hoặc WebP hợp lệ.");
+    if(file.size>maxInputBytes)throw new Error(`Ảnh gốc vượt quá giới hạn ${Math.round(maxInputBytes/(1024*1024))} MiB.`);
+    const header=new Uint8Array(await file.slice(0,12).arrayBuffer()),mime=nhanDangMIME(header,file.type);
+    if(!mime||!IMAGE_MIMES.has(mime)||(file.type&&file.type!==mime&&
+      !(HEIC_MIMES.has(file.type)&&HEIC_MIMES.has(mime)))){
+      throw new Error("Nội dung tệp không phải ảnh JPEG, PNG, WebP hoặc HEIC/HEIF hợp lệ.");
     }
     let anh;
     try{anh=await giaiMaAnh(file)}catch(error){
+      if(HEIC_MIMES.has(mime)){
+        throw new Error("Thiết bị hoặc trình duyệt không hỗ trợ đọc HEIC/HEIF. Hãy chọn ảnh JPEG, PNG hoặc WebP.");
+      }
       throw new Error("Không thể giải mã ảnh. Hãy chọn lại tệp ảnh hợp lệ.");
     }
     try{

@@ -28,6 +28,9 @@ dialog{width:min(720px,calc(100% - 24px));max-height:88vh;overflow:auto;border:1
 dialog::backdrop{background:#10182899}
 .form-san-pham{display:grid;gap:12px}.form-san-pham label{display:grid;gap:5px}
 .form-san-pham input,.form-san-pham select,.form-san-pham textarea{width:100%;padding:9px;border:1px solid var(--vien);border-radius:8px;background:var(--panel);color:var(--chu)}
+.chon-anh-mobile{position:relative;display:inline-flex;min-height:44px;width:max-content;max-width:100%}
+.chon-anh-mobile input[type=file]{position:absolute;inset:0;width:100%;height:100%;padding:0;opacity:0;z-index:2;cursor:pointer}
+.chon-anh-mobile label{position:relative;z-index:1;pointer-events:none}
 .anh-san-pham-edit{display:flex;gap:8px;flex-wrap:wrap}
 .anh-san-pham-edit>div{position:relative}
 .anh-san-pham-edit img{width:74px;height:74px;object-fit:cover;border-radius:8px}
@@ -100,7 +103,7 @@ document.querySelector(".noi-dung").insertAdjacentHTML("beforeend",`
   <label>Ghi chú<textarea name="ghi_chu" maxlength="2000"></textarea></label>
   <label>Trạng thái kinh doanh<select name="trang_thai"><option value="dang_ban">Đang bán</option><option value="ngung_ban">Ngừng bán</option></select></label>
   <div><strong>Ảnh sản phẩm</strong><div id="editImages" class="anh-san-pham-edit"></div>
-    <label>Thêm ảnh<input id="editImageFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+    <div class="chon-anh-mobile"><input id="editImageFiles" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple><label for="editImageFiles" class="nut phu">Thêm ảnh</label></div>
     <small id="editImageHelp">Có thể thêm tối đa 5 ảnh. Ảnh hiện tại chỉ bị gỡ sau khi lưu.</small>
     <p id="editImageStatus" class="trang-thai-tai" role="status" aria-live="polite"></p>
     <div id="editImagePreview" class="anh-xem-truoc" aria-label="Ảnh mới đã nén"></div>
@@ -120,7 +123,7 @@ document.querySelector(".noi-dung").insertAdjacentHTML("beforeend",`
     <label>Thương hiệu<input name="thuong_hieu" maxlength="120"></label>
     <label>Tình trạng<select name="tinh_trang"><option value="moi">Hàng mới</option><option value="con_bhh">Hàng lướt</option><option value="cu">Hàng cũ</option></select></label>
     <label>Bảo hành (tháng)<input name="bao_hanh_thang" type="number" min="0" max="1200" step="1" value="0"></label>
-    <label>Hình ảnh (không bắt buộc)<input id="incomingImageFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+    <div class="chon-anh-mobile"><input id="incomingImageFiles" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple><label for="incomingImageFiles" class="nut phu">Hình ảnh (không bắt buộc)</label></div>
     <p id="incomingImageStatus" class="trang-thai-tai">Tối đa 5 ảnh; ảnh gốc 10 MiB và nén WebP tối đa 500 KiB.</p>
   </div>
   <label>Số lượng đang về<input name="so_luong_du_kien" type="number" min="1" step="1" required></label>
@@ -501,6 +504,7 @@ document.querySelector("#incomingExistingProduct").onchange=()=>{
 };
 document.querySelector("#incomingImageFiles").onchange=async event=>{
   const files=[...event.currentTarget.files];
+  if(!files.length)return;
   if(files.length>5){HVD_CHUNG.thongBao("Chỉ được chọn tối đa 5 ảnh.",true);event.currentTarget.value="";return}
   try{
     incomingImageRecords=await xuLyAnhHangDangVe(files);
