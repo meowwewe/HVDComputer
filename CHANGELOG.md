@@ -1,6 +1,7 @@
 # Nhật ký thay đổi
 
 ## Chưa phát hành
+- Giữ nút lưu báo giá bị khóa trong lúc tải lại danh sách. Nếu tải lại lỗi, lần chỉnh sửa tiếp theo cập nhật đúng ID vừa lưu.
 - Sửa lưu báo giá: thêm khóa idempotency D1, tách success/error sau API, giữ dữ liệu form và chỉ xóa form sau khi refresh danh sách thành công.
 - Sửa upload ảnh Mobile: input file dùng vùng nhấn đầy đủ, hỗ trợ HEIC/HEIF khi trình duyệt giải mã được, preview/nén và thông báo lỗi rõ ràng; giữ giới hạn 10 MiB/500 KiB cho sản phẩm và 5 MiB cho bảo hành.
 - Sửa lưu và đồng bộ giá nhập/bán dự kiến của hàng đang về: API phân biệt giá 0 với trường trống, UI làm mới danh sách sau lưu, Build PC cảnh báo và cho cập nhật giá đợt mới trong báo giá đang soạn.

@@ -173,6 +173,8 @@
 
 ## Sửa lỗi lưu báo giá và upload ảnh Mobile (local, 2026-12-19)
 
+- Kiểm thử bổ sung trong `quote-save.test.js` chạy hàm submit với API giả lập. Trước đây khóa lưu được mở trước khi tải xong danh sách. Khi tải lỗi, form vẫn ở chế độ tạo mới nên POST tiếp với khóa cũ có thể trả về báo giá cũ và bỏ qua chỉnh sửa. Nay form chuyển sang cập nhật bằng ID đã nhận. Bộ test đạt 101/101. Cần kiểm tra riêng việc đọc lại dữ liệu D1/R2 bằng tài khoản Preview.
+
 - Nguyên nhân lưu báo giá: `event.currentTarget` trở thành null sau `await`; reset form sau save gây page error. Lỗi refresh danh sách sau save còn bị diễn giải như lỗi lưu. Sửa bằng form element được giữ trước await, idempotency key, success/error tách và reset chỉ sau refresh thành công.
 - Browser test 390px: POST `/api/bao-gia` được mock 201; chỉ có toast “Đã lưu báo giá”, không có toast lỗi, nút trở lại “Lưu báo giá”, không có page error.
 - Nguyên nhân upload: input file trong Nhập hàng dùng 1px/clip, helper chỉ nhận JPEG/PNG/WebP và `DataTransfer` không có fallback. Sửa vùng input full-size, accept HEIC/HEIF, decode browser-safe + WebP, DataTransfer fallback và cancel không xóa selection.

@@ -2,6 +2,47 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import worker from "../src/index.js";
+import { runInNewContext } from "node:vm";
+
+test("quote save stays locked through refresh and edits the saved ID after refresh failure", async () => {
+  const html = readFileSync(new URL("../../frontend/bao-gia.html", import.meta.url), "utf8");
+  const form = {}, button = {}, messages = [], calls = [];
+  let rejectRefresh, started;
+  const refreshing = new Promise(resolve => { started = resolve; });
+  const context = {
+    document: { querySelector: selector => selector === "#form" ? form : button },
+    FormData: class extends Map { constructor(){ super(); } },
+    totals: () => { button.disabled = context.savingQuote; return {valid:true}; },
+    quoteItems: [{danh_muc:"CPU"}], savingQuote:false, editingQuote:null, quoteSaveKey:"retry",
+    HVD_CHUNG: { soTien:Number, thongBao:(...args) => messages.push(args) },
+    HVD_API: {
+      post:async (_, body, key) => {
+        calls.push(key);
+        if(calls.length === 1) throw new Error("offline");
+        return {id:13,ma:"BG13"};
+      },
+      put:async path => { calls.push(path); throw new Error("offline"); }
+    },
+    tai:() => new Promise((_, reject) => { rejectRefresh = reject; started(); })
+  };
+  runInNewContext(html.slice(html.indexOf('document.querySelector("#form").onsubmit='),
+    html.indexOf('document.querySelector("#timLinhKien").oninput=')), context);
+  const submit = () => form.onsubmit({preventDefault(){}, currentTarget:form});
+  await submit();
+  assert.equal(button.disabled,false);
+  const pending = submit();
+  await refreshing;
+  assert.equal(button.disabled,true);
+  await submit();
+  rejectRefresh(new Error("offline"));
+  await pending;
+  assert.equal(button.disabled,false);
+  assert.equal(messages.length,2);
+  assert.match(messages[1][0], /Đã lưu báo giá BG13/);
+  assert.equal(messages[1][1],false);
+  await submit();
+  assert.deepEqual(calls,["retry","retry","/api/bao-gia/13"]);
+});
 
 class MockStatement {
   constructor(db, sql) {

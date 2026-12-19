@@ -2,6 +2,8 @@
 
 ## Automated
 
+- [x] Simulate a failed quote POST, retry with the same key, submit again while refresh is pending, then fail refresh and verify the next edit targets the saved ID.
+
 - [x] Run `npm test` from `HVDComputer/backend`.
 - [x] Run `node --check` on the Worker and modified frontend scripts.
 - [x] Run `git diff --check` and confirm no unresolved merge markers remain.
