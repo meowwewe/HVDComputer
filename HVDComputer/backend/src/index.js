@@ -1287,7 +1287,7 @@ async function handle(request, env) {
       const row = await env.DB.prepare("SELECT * FROM khach_hang WHERE id=?").bind(id).first();
       if (!row) return loi("Không tìm thấy khách hàng.", 404);
       const don = await env.DB.prepare("SELECT * FROM don_hang WHERE khach_hang_id=? ORDER BY id DESC").bind(id).all();
-      const baoGia = await env.DB.prepare("SELECT * FROM bao_gia WHERE khach_hang_id=? ORDER BY id DESC").bind(id).all();
+      const baoGia = await env.DB.prepare("SELECT * FROM bao_gia WHERE khach_hang_id=? AND trang_thai!='da_xoa' ORDER BY id DESC").bind(id).all();
       const baoHanh = await env.DB.prepare(
         `SELECT b.*,COALESCE(s.ten,b.san_pham_ten_snapshot,'Sản phẩm đã xóa') AS ten_san_pham
          FROM bao_hanh b LEFT JOIN san_pham s ON s.id=b.san_pham_id
@@ -1996,7 +1996,7 @@ async function handle(request, env) {
 
   if (path === "/api/bao-gia") {
     if (method === "GET") {
-      const rows = await env.DB.prepare("SELECT * FROM bao_gia ORDER BY id DESC LIMIT 100").all();
+      const rows = await env.DB.prepare("SELECT * FROM bao_gia WHERE trang_thai!='da_xoa' ORDER BY id DESC LIMIT 100").all();
       return json(rows.results || [], 200, headers);
     }
     if (method === "POST") {
@@ -2011,6 +2011,7 @@ async function handle(request, env) {
         const existing = await env.DB.prepare(
           "SELECT * FROM bao_gia WHERE khoa_yeu_cau=?"
         ).bind(khoa).first();
+        if (existing?.trang_thai === "da_xoa") return loi("Báo giá đã bị xóa.", 409);
         if (existing) {
           return json({
             da_tao: true,
@@ -2066,6 +2067,7 @@ async function handle(request, env) {
           const existing = await env.DB.prepare(
             "SELECT * FROM bao_gia WHERE khoa_yeu_cau=?"
           ).bind(khoa).first();
+          if (existing?.trang_thai === "da_xoa") return loi("Báo giá đã bị xóa.", 409);
           if (existing) {
             return json({
               da_tao: true,
@@ -2085,14 +2087,24 @@ async function handle(request, env) {
   if (path.startsWith("/api/bao-gia/")) {
     const parts = path.split("/").filter(Boolean);
     const id = Number(parts[2]);
+    if (method === "DELETE" && parts.length === 3) {
+      if (auth.vai_tro !== "quan_tri") return loi("Chỉ quản trị viên được xóa báo giá.", 403);
+      const ma = url.searchParams.get("ma");
+      if (!Number.isSafeInteger(id) || id < 1 || String(id) !== parts[2] || !ma) return loi("Thiếu hoặc sai mã báo giá.", 400);
+      const result = await env.DB.prepare(
+        "UPDATE bao_gia SET trang_thai='da_xoa' WHERE id=? AND ma=? AND trang_thai!='da_xoa'"
+      ).bind(id, ma).run();
+      if (!result.meta.changes) return loi("Không tìm thấy báo giá hoặc mã không khớp.", 404);
+      return json({ da_xoa: true, id }, 200, headers);
+    }
     if (parts.length === 3 && method === "GET") {
-      const row = await env.DB.prepare("SELECT * FROM bao_gia WHERE id=?").bind(id).first();
+      const row = await env.DB.prepare("SELECT * FROM bao_gia WHERE id=? AND trang_thai!='da_xoa'").bind(id).first();
       if (!row) return loi("Không tìm thấy báo giá.", 404);
       const detail = await env.DB.prepare("SELECT * FROM chi_tiet_bao_gia WHERE bao_gia_id=? ORDER BY id").bind(id).all();
       return json({ ...row, chi_tiet: detail.results || [] }, 200, headers);
     }
     if (parts[3] === "chuyen-don" && method === "POST") {
-      const quote = await env.DB.prepare("SELECT * FROM bao_gia WHERE id=?").bind(id).first();
+      const quote = await env.DB.prepare("SELECT * FROM bao_gia WHERE id=? AND trang_thai!='da_xoa'").bind(id).first();
       if (!quote) return loi("Không tìm thấy báo giá.", 404);
       if (quote.don_hang_id) return json({ da_tao: true, da_ton_tai: true, don_hang_id: quote.don_hang_id });
       const lines = await env.DB.prepare("SELECT * FROM chi_tiet_bao_gia WHERE bao_gia_id=?").bind(id).all();
@@ -2129,12 +2141,12 @@ async function handle(request, env) {
       if (!saleResponse.ok) return json(saleBody.thong_bao || "Không thể chuyển báo giá thành đơn.", saleResponse.status);
       const sale = await env.DB.prepare("SELECT id FROM don_hang WHERE khoa_yeu_cau=?").bind(`quote-${id}`).first();
       if (!sale) return loi("Đơn bán đã tạo nhưng không truy xuất được mã đơn.", 500);
-      await env.DB.prepare("UPDATE bao_gia SET don_hang_id=?,trang_thai='da_chuyen' WHERE id=? AND don_hang_id IS NULL")
+      await env.DB.prepare("UPDATE bao_gia SET don_hang_id=?,trang_thai=CASE WHEN trang_thai='da_xoa' THEN trang_thai ELSE 'da_chuyen' END WHERE id=? AND don_hang_id IS NULL")
         .bind(sale.id, id).run();
       return json({ da_tao: true, don_hang_id: sale.id, ma_don: saleBody.du_lieu?.ma }, 201);
     }
     if (parts.length === 3 && method === "PUT") {
-      const existing = await env.DB.prepare("SELECT trang_thai,don_hang_id FROM bao_gia WHERE id=?").bind(id).first();
+      const existing = await env.DB.prepare("SELECT trang_thai,don_hang_id FROM bao_gia WHERE id=? AND trang_thai!='da_xoa'").bind(id).first();
       if (!existing) return loi("Không tìm thấy báo giá.", 404);
       if (existing.don_hang_id || existing.trang_thai === "da_chuyen") return loi("Không thể sửa báo giá đã chuyển thành đơn.", 409);
       const b = await request.json();
@@ -2178,8 +2190,12 @@ async function handle(request, env) {
       if (!allowedCriteria.includes(criteria)) return loi("Tiêu chí tra cứu bảo hành không hợp lệ.", 400);
       const page = Math.max(1, laySo(url.searchParams.get("trang"), 1));
       const size = Math.min(100, Math.max(1, laySo(url.searchParams.get("kich_thuoc"), 20)));
-      const phone = chuanHoaDienThoai(q) || q.replace(/\D/g, "");
-      const phone84 = /^0\d{9}$/.test(phone) ? `84${phone.slice(1)}` : phone;
+      const phone = /^[+0-9().\s-]+$/.test(q) ? chuanHoaDienThoai(q) || q.replace(/\D/g, "") : "";
+      const digits = column => [" ", ".", "-", "(", ")", "+", "\u00a0"].reduce(
+        (sql, separator) => "replace(" + sql + ",'" + separator + "','')", column);
+      const phoneVariants = /^0\d{9}$/.test(phone) ? [phone, "84" + phone.slice(1)] : [phone];
+      const phoneColumns = ["k.dien_thoai_chuan", digits("k.dien_thoai"), digits("d.dien_thoai")];
+      const prefix = q.replace(/[!%_]/g, "!$&") + "%";
       const normalizedName = chuanHoaTenTimKiem(q);
       const nameTokens = normalizedName.split(/\s+/).filter(Boolean);
       const ftsNameQuery = nameTokens.map(token => `"${token.replace(/"/g,'""')}"`).join(" AND ");
@@ -2192,12 +2208,15 @@ async function handle(request, env) {
         LEFT JOIN don_hang d ON d.id=b.don_hang_id`;
       const serial = "CASE WHEN c.da_chup_snapshot_so_seri=1 THEN c.so_seri_luc_ban ELSE l.so_seri END";
       const match = {
-        dien_thoai: { sql: "(k.dien_thoai_chuan LIKE ? OR COALESCE(k.dien_thoai,d.dien_thoai) LIKE ? OR d.dien_thoai LIKE ?)", values: [`%${phone}%`,`%${q}%`,`%${phone84}%`] },
-        so_seri: { sql: `(${serial}=? OR ${serial} LIKE ? OR l.so_seri=? OR l.so_seri LIKE ?)`, values: [q,`${q}%`,q,`${q}%`] },
+        dien_thoai: phone ? {
+          sql: "(" + phoneColumns.flatMap(column => phoneVariants.map(() => `instr(${column},?)>0`)).join(" OR ") + ")",
+          values: phoneColumns.flatMap(() => phoneVariants)
+        } : { sql: "0", values: [] },
+        so_seri: { sql: `(instr(lower(${serial}),lower(?))>0 OR instr(lower(l.so_seri),lower(?))>0)`, values: [q,q] },
         ten_khach: ftsNameQuery
           ? { sql: "b.khach_hang_id IN (SELECT rowid FROM khach_hang_ten_fts WHERE khach_hang_ten_fts MATCH ?)", values: [ftsNameQuery] }
           : { sql: "0", values: [] },
-        ma_bao_hanh: { sql: "(b.ma=? OR b.ma LIKE ?)", values: [q,`${q}%`] }
+        ma_bao_hanh: { sql: "(b.ma=? OR b.ma LIKE ? ESCAPE '!')", values: [q,prefix] }
       };
       let where = "";
       let values = [];

@@ -35,8 +35,8 @@ Request khởi tạo quản trị:
 - `GET/POST /nhap-hang`; `GET /nhap-hang/{id}`
 - `GET/POST /ban-hang`; `GET /ban-hang/{id}`
 - `GET/POST /doi-tra`
-- `GET/POST /bao-gia`; `GET/PUT /bao-gia/{id}`; `POST /bao-gia/{id}/chuyen-don`
-- `GET /bao-hanh`; `GET/PATCH/PUT /bao-hanh/{id}`
+- `GET/POST /bao-gia`; `GET/PUT /bao-gia/{id}`; `DELETE /bao-gia/{id}?ma=...` (quản trị, ID và mã phải khớp, xóa mềm, trả 404 nếu đã xóa hoặc sai mã); `POST /bao-gia/{id}/chuyen-don`
+- `GET /bao-hanh` (q tìm chuỗi con sê-ri lúc bán hoặc hiện tại, SĐT khách hoặc đơn sau khi bỏ dấu phân cách, giữ phân trang và tìm tên/mã); `GET/PATCH/PUT /bao-hanh/{id}`
 - `GET /tong-quan`
 - `GET/PUT /cai-dat`
 - `POST /hinh-anh` — tải byte ảnh JPEG, PNG hoặc WebP (giới hạn mặc định 5 MiB, có thể đặt `MAX_IMAGE_BYTES`); Worker kiểm tra chữ ký byte, MIME khai báo và kích thước trước khi lưu R2.

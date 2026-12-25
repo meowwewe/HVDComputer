@@ -13,7 +13,7 @@ test("quote save stays locked through refresh and edits the saved ID after refre
     document: { querySelector: selector => selector === "#form" ? form : button },
     FormData: class extends Map { constructor(){ super(); } },
     totals: () => { button.disabled = context.savingQuote; return {valid:true}; },
-    quoteItems: [{danh_muc:"CPU"}], savingQuote:false, editingQuote:null, quoteSaveKey:"retry",
+    quoteItems: [{danh_muc:"CPU"}], savingQuote:false, deletingQuote:false, editingQuote:null, quoteSaveKey:"retry",
     HVD_CHUNG: { soTien:Number, thongBao:(...args) => messages.push(args) },
     HVD_API: {
       post:async (_, body, key) => {

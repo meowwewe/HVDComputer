@@ -31,3 +31,5 @@ Migration `0017_bao_gia_idempotency.sql` thêm `bao_gia.khoa_yeu_cau` và unique
 Giá trị tình trạng sản phẩm hợp lệ là `moi`, `con_bhh`, `cu`; giao diện hiển thị lần lượt Hàng mới, Hàng lướt, Hàng cũ. Tình trạng được snapshot riêng trên dòng bán, bảo hành, lô/tồn và lịch sử liên quan; nhãn Hàng lướt không quy định thời hạn hoặc chính sách bảo hành. Snapshot lịch sử null vẫn là chưa xác định, không thay bằng tình trạng sản phẩm hiện tại.
 
 Các ràng buộc chính: tồn kho và tồn lô không âm, giá không âm, số lượng dương, duy nhất mã sản phẩm/khách hàng/sê-ri, mã dòng nhập và mã cá thể, khóa ngoại đối với giao dịch. Nhập/bán và điều chỉnh tồn thủ công cập nhật sản phẩm, lô/cá thể, lịch sử và giao dịch trong D1 batch; không cập nhật tồn trực tiếp nếu không đồng thời điều chỉnh bản ghi tồn tương ứng.
+
+Báo giá bị xóa có `bao_gia.trang_thai='da_xoa'`. Giữ nguyên khóa yêu cầu, chi tiết và liên kết đơn hàng. Danh sách, hồ sơ khách, đọc, sửa và chuyển đơn loại trạng thái này. Không cần migration.

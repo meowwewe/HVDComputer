@@ -368,21 +368,23 @@ async function taiDanhSachLinhKien(){
     document.querySelector("#productStatus").textContent="";
   }catch(error){if(current===productRequest)document.querySelector("#productStatus").textContent="Không tải được linh kiện: "+error.message}
 }
+let deletingQuote=false,loadingQuote=false;
+const canDeleteQuote=HVD_API.get("/api/tai-khoan").then(account=>account.vai_tro==="quan_tri").catch(()=>false);
 async function tai(options={}){
   try{
-    const [categories,bg]=await Promise.all([HVD_API.get("/api/danh-muc"),HVD_API.get("/api/bao-gia")]);
+    const [canDelete,categories,bg]=await Promise.all([canDeleteQuote,HVD_API.get("/api/danh-muc"),HVD_API.get("/api/bao-gia")]);
     categoryRows=categories.filter(item=>item.trang_thai==="dang_su_dung").map(item=>{
       const match=categoriesBuild.find(category=>category.aliases.some(alias=>norm(alias)===norm(item.ten)));
       const category=match?{...match,label:item.ten}:{key:`category-${item.id}`,label:item.ten,aliases:[item.ten]};
       return{category,id:item.id,tenThucTe:item.ten};
     });
     quoteList=bg||[];renderBuildRows();
-    document.querySelector("#rows").innerHTML=quoteList.map(item=>`<tr><td>${esc(item.ma)}</td><td>${HVD_CHUNG.ngay(item.ngay)}</td><td>${esc(item.ten_khach||"")}</td><td>${HVD_CHUNG.tien(item.tong_tien)}</td><td><span class="nhan ${HVD_CHUNG.nhanTrangThaiClass(item.trang_thai)}">${esc(HVD_CHUNG.nhanTrangThai(item.trang_thai))}</span></td><td><button class="nut phu" data-edit="${item.id}" type="button">Tải / sửa</button> <button class="nut phu" data-copy="${item.id}" type="button">Sao chép</button> <button class="nut" data-transfer="${item.id}" type="button" ${item.don_hang_id?"disabled":""}>Chuyển thành đơn</button></td></tr>`).join("")||'<tr><td colspan="6">Chưa có báo giá</td></tr>';
+    document.querySelector("#rows").innerHTML=quoteList.map(item=>`<tr><td>${esc(item.ma)}</td><td>${HVD_CHUNG.ngay(item.ngay)}</td><td>${esc(item.ten_khach||"")}</td><td>${HVD_CHUNG.tien(item.tong_tien)}</td><td><span class="nhan ${HVD_CHUNG.nhanTrangThaiClass(item.trang_thai)}">${esc(HVD_CHUNG.nhanTrangThai(item.trang_thai))}</span></td><td><button class="nut phu" data-edit="${item.id}" type="button">Tải / sửa</button> ${canDelete?`<button class="nut do" data-delete="${item.id}" type="button">Xóa</button>`:""} <button class="nut" data-transfer="${item.id}" type="button" ${item.don_hang_id?"disabled":""}>Chuyển thành đơn</button></td></tr>`).join("")||'<tr><td colspan="6">Chưa có báo giá</td></tr>';
     try{await taiThongTinCuaHang();document.querySelector("#pdfStatus").textContent=""}
     catch(error){document.querySelector("#pdfStatus").textContent=`Chưa tải được thông tin cửa hàng: ${error.message}`}
   }catch(error){if(options.quanLyNgoai)throw error;HVD_CHUNG.thongBao(error.message,true)}
 }
-async function taiBaoGia(id,copy){
+async function taiBaoGia(id){
   if(savingQuote)return;
   try{
     const quote=await HVD_API.get(`/api/bao-gia/${id}`);
@@ -391,7 +393,7 @@ async function taiBaoGia(id,copy){
       productDetails.set(productId,await HVD_API.get(`/api/san-pham/${productId}`));
     }));
     if(savingQuote)return;
-    editingQuote=copy?null:quote;
+    editingQuote=quote;
     quoteSaveKey=crypto.randomUUID();
     quoteItems=quote.chi_tiet.map(line=>{
       const product=productDetails.get(line.san_pham_id),category=categoryForName(line.danh_muc)||productCategory(product||{});
@@ -421,6 +423,7 @@ async function taiBaoGia(id,copy){
 document.querySelector("#form").onsubmit=async event=>{
   event.preventDefault();const result=totals();if(!result.valid||!quoteItems.length||result.pending)return;
   if(savingQuote)return;
+  if(deletingQuote)return;
   const formElement=event.currentTarget;
   const button=document.querySelector("#saveQuote"),form=Object.fromEntries(new FormData(formElement));
   form.phi_lap_rap=HVD_CHUNG.soTien(form.phi_lap_rap);
@@ -530,8 +533,35 @@ document.querySelector("#productResults").addEventListener("click",event=>{
 document.querySelector("#closeIncomingBatch").onclick=()=>document.querySelector("#incomingBatchDialog").close();
 document.querySelector("#buildList").addEventListener("click",event=>{const target=event.target.closest("[data-pick]");if(target)moDanhMuc(target.dataset.pick)});
 document.querySelector("#rows").addEventListener("click",async event=>{
-  const edit=event.target.closest("[data-edit],[data-copy]");
-  if(edit){await taiBaoGia(edit.dataset.edit||edit.dataset.copy,edit.hasAttribute("data-copy"));return}
+  if(savingQuote||deletingQuote||loadingQuote)return;
+  const edit=event.target.closest("[data-edit]");
+  if(edit){
+    loadingQuote=true;
+    try{await taiBaoGia(edit.dataset.edit)}finally{loadingQuote=false}
+    return;
+  }
+  const remove=event.target.closest("[data-delete]");
+  if(remove){
+    const quote=quoteList.find(item=>item.id===Number(remove.dataset.delete));
+    if(!quote)return;
+    const transferring=remove.closest("tr").querySelector("[data-transfer]").disabled&&!quote.don_hang_id;
+    if(transferring||!confirm(`Xóa báo giá ${quote.ma}? Bạn không thể hoàn tác thao tác này.`))return;
+    deletingQuote=true;
+    remove.disabled=true;remove.textContent="Đang xóa…";
+    try{
+      const result=await HVD_API.delete(`/api/bao-gia/${quote.id}?ma=${encodeURIComponent(quote.ma)}`);
+      if(!result?.da_xoa||result.id!==quote.id)throw new Error("Máy chủ chưa xác nhận xóa báo giá.");
+      quoteList=quoteList.filter(item=>item.id!==quote.id);
+      remove.closest("tr").remove();
+      if(!quoteList.length)document.querySelector("#rows").innerHTML='<tr><td colspan="6">Chưa có báo giá</td></tr>';
+      if(editingQuote?.id===quote.id){
+        editingQuote=null;quoteSaveKey=crypto.randomUUID();totals();
+      }
+      HVD_CHUNG.thongBao("Đã xóa báo giá "+quote.ma);
+    }catch(error){HVD_CHUNG.thongBao(error.message,true)}
+    finally{deletingQuote=false;remove.disabled=false;remove.textContent="Xóa"}
+    return;
+  }
   const transfer=event.target.closest("[data-transfer]");
   if(transfer){if(!confirm("Chuyển báo giá thành đơn bán? Hàng trong kho sẽ bị trừ."))return;transfer.disabled=true;try{const result=await HVD_API.post(`/api/bao-gia/${transfer.dataset.transfer}/chuyen-don`,{});HVD_CHUNG.thongBao(`Đã tạo đơn ${result.ma_don}`);await tai()}catch(error){HVD_CHUNG.thongBao(error.message,true);transfer.disabled=false}}
 });

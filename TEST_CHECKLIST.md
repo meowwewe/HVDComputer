@@ -2,6 +2,8 @@
 
 ## Automated
 
+- [x] Quote deletion checks session, role and matching code, preserves lines and prevents stale reads, edits and transfers. Warranty tests cover fragments, separators, leading zero, name, code, special characters and empty input.
+
 - [x] Simulate a failed quote POST, retry with the same key, submit again while refresh is pending, then fail refresh and verify the next edit targets the saved ID.
 
 - [x] Run `npm test` from `HVDComputer/backend`.
