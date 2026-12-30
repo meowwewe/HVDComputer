@@ -218,3 +218,10 @@
 - Commit `55473f4270364b4e15b62d375e89a31708ffeae0` đã được push lên `main` và `fix/intake-serial-like-new`.
 - Pages Production deployment `4937fbc5-6cff-492b-993b-b5c1dd54ba2d`, source `55473f4`. URL chính `/san-pham` và URL deployment đều HTTP 200, HTML có `const kichThuoc=10` và không còn `const kichThuoc=20`.
 - Không triển khai Worker, chạy migration hoặc thay đổi dữ liệu D1/R2.
+
+## Đồng bộ trả hàng, bảo hành và khách hàng · 2026-12-30
+
+- Bản ứng dụng `05b2341`, migration `0018_doi_tra_bao_hanh_khach_hang.sql`. Kiểm thử backend 107/107. Kiểm tra cú pháp JavaScript và build thử Worker đạt. Dự án không có script lint riêng.
+- Preview Worker `dcae885f-2fdb-44e4-95b7-c79a994c564f`, Pages `c44cf830-3405-4d17-849f-716787217167` tại https://returns-warranty.hdvcomputer.pages.dev. Edge tự động 1366 và 390 px, tám trang, không tràn ngang, không lỗi console/API trong lượt cuối. Không dùng thiết bị di động thật.
+- Đã thử bán lô và cá thể chung đơn, tháng bảo hành riêng, tên thiếu SĐT, hóa đơn, tra cứu khách và sê-ri, hủy trước xác nhận, trả theo dòng, gửi lặp, hoàn tất đơn, hàng không nhập kho, bảo hành chỉ đọc, bán lại mã mới, chuẩn hóa SĐT và đối chiếu tổng tiền, lợi nhuận, tồn. Đã dọn bộ dữ liệu thử riêng trên Preview.
+- Production Worker `dec9a163-9b50-4edb-92a4-02ed9c0dd857`, Pages `bc6a3156-6937-46c4-9e98-885290be9a00` tại https://hdvcomputer.pages.dev. Kiểm tra chỉ đọc sau triển khai. Tám trang khớp, health tốt, D1 quick_check OK, không lỗi FK. Đã thử khôi phục ngoài Git và chạy thử migration. Giữ nguyên 12 đơn, 13 bảo hành, 4 phiếu trả, tổng tồn, doanh thu và lợi nhuận. Tạo 4 hồ sơ riêng từ đơn có tên thiếu SĐT, đóng 4 bảo hành theo phiếu trả hoàn tất, không còn bảo hành thiếu liên kết dòng.

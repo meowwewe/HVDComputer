@@ -90,4 +90,4 @@ Do not run the Preview data checks against Production. Do not deploy Production 
 ## Đổi trả, bảo hành và khách hàng
 
 - [x] SQLite + Worker kiểm tra thử lại, nhập kho lô/cá thể, bán lại, hoàn một phần/toàn bộ, phiếu trả chỉ đọc, hoàn tác khi thiếu liên kết, thời hạn 0/6 tháng, tên trùng và SĐT chuẩn hóa.
-- [ ] Preview kiểm tra bán, hóa đơn, khách, trả, tồn, bảo hành và bán lại trên desktop/mobile.
+- [x] Preview kiểm tra bán, hóa đơn, khách, trả, tồn, bảo hành và bán lại trên desktop/mobile.
