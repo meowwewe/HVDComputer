@@ -1,35 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DatabaseSync } from "node:sqlite";
-import { readFileSync, readdirSync } from "node:fs";
-import worker from "../src/index.js";
-
-function fixture(t) {
-  const db = new DatabaseSync(":memory:");
-  t.after(() => db.close());
-  const migrations = new URL("../migrations/", import.meta.url);
-  for (const file of readdirSync(migrations).filter(f => f.endsWith(".sql")).sort()) {
-    db.exec(readFileSync(new URL(file, migrations), "utf8"));
-  }
-  db.exec(`
-    INSERT INTO tai_khoan(ho_ten,email,muoi,mat_khau_bam,vai_tro)
-      VALUES('QA','test@example.invalid','','','quan_tri');
-    INSERT INTO phien_dang_nhap(id,tai_khoan_id,het_han) VALUES('qa',last_insert_rowid(),'2099-01-01');
-  `);
-  const DB = { prepare(sql) {
-    const statement = db.prepare(sql);
-    return { bind(...args) {
-      return {
-        first: () => statement.get(...args),
-        all: () => ({ results: statement.all(...args) }),
-        run: () => ({ meta: statement.run(...args) })
-      };
-    }, all: () => ({ results: statement.all() }) };
-  }};
-  const call = (path, method="GET", cookie="qa") => worker.fetch(new Request("https://example.invalid/api/"+path,
-    {method, headers:{Cookie:"hvd_session="+cookie}}), {DB});
-  return {db,call};
-}
+import { fixture } from "./sqlite-fixture.js";
 
 test("quote removal requires admin and matching code, preserves lines and blocks stale actions", async t => {
   const {db,call} = fixture(t);

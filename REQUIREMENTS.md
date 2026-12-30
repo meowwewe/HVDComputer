@@ -58,3 +58,9 @@
 - Test the eight primary pages: Overview, Products, Categories, Product Intake, Sales, Quotes, Warranty, and Customers.
 - Use separate Preview resources for Preview deployments and wait for explicit owner approval before any Production deployment.
 - Preserve the exact names of migrations already recorded in D1, especially the two distinct `0010_*.sql` migrations.
+
+## Đổi trả, bảo hành và khách hàng
+
+Chốt số tháng bảo hành trên từng dòng trước khi bán. Để trống dùng thời hạn cá thể hoặc từng lô. Không sửa đơn đã chốt. Đơn chỉ có tên tạo hồ sơ riêng, không suy đoán danh tính từ tên. Tìm khách theo tên hoặc mã để xem cả đơn đã hoàn tiền.
+
+Tại Bán hàng, chọn đơn, dòng và số lượng thực nhận, nhập lý do và tiền hoàn thực tế, chọn có nhập kho hay không rồi xác nhận. Chưa nhận hàng hoặc chưa xác nhận hoàn tiền thì không gửi phiếu. Khi đổi, lập đơn bán mới cho hàng thay thế, đối chiếu chênh lệch riêng. Giữ đơn gốc, ghi giảm doanh thu theo tiền hoàn và giá vốn theo số lượng trả. Phiếu bảo hành hàng trả chỉ xem lịch sử.

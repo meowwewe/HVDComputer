@@ -327,19 +327,19 @@ async function handle(request, env) {
           UNION ALL
           SELECT ngay,0,0,SUM(tong_tien),0 FROM phieu_nhap WHERE trang_thai='hoan_thanh' AND ngay BETWEEN ? AND ? GROUP BY ngay
           UNION ALL
-          SELECT d.ngay,0,0,0,SUM(c.so_luong) FROM chi_tiet_don_hang c JOIN don_hang d ON d.id=c.don_hang_id
+          SELECT d.ngay,0,0,0,SUM(c.so_luong-c.so_luong_da_tra) FROM chi_tiet_don_hang c JOIN don_hang d ON d.id=c.don_hang_id
           WHERE d.trang_thai IN ('hoan_thanh','hoan_tien_mot_phan') AND d.ngay BETWEEN ? AND ? GROUP BY d.ngay
         ) GROUP BY ngay ORDER BY ngay`).bind(tuNgay, denNgay, tuNgay, denNgay, tuNgay, denNgay).all(),
       env.DB.prepare(
-          `SELECT COALESCE(s.ten,c.san_pham_ten_snapshot,'Sản phẩm đã xóa') AS ten,SUM(c.so_luong) AS so_luong
+          `SELECT COALESCE(s.ten,c.san_pham_ten_snapshot,'Sản phẩm đã xóa') AS ten,SUM(c.so_luong-c.so_luong_da_tra) AS so_luong
            FROM chi_tiet_don_hang c JOIN don_hang d ON d.id=c.don_hang_id
            LEFT JOIN san_pham s ON s.id=c.san_pham_id
            WHERE d.trang_thai IN ('hoan_thanh','hoan_tien_mot_phan') AND d.ngay BETWEEN ? AND ?
            GROUP BY COALESCE(s.id,c.san_pham_id,c.san_pham_ma_snapshot,c.san_pham_ten_snapshot),
              COALESCE(s.ten,c.san_pham_ten_snapshot,'Sản phẩm đã xóa')
-           ORDER BY so_luong DESC LIMIT 10`
+           HAVING SUM(c.so_luong-c.so_luong_da_tra)>0 ORDER BY so_luong DESC LIMIT 10`
       ).bind(tuNgay,denNgay).all(),
-      env.DB.prepare("SELECT d.ma,d.ngay,d.tong_thanh_toan,COALESCE(k.ho_ten,d.ten_khach) ten_khach FROM don_hang d LEFT JOIN khach_hang k ON k.id=d.khach_hang_id WHERE d.trang_thai IN ('hoan_thanh','hoan_tien_mot_phan') AND d.ngay BETWEEN ? AND ? ORDER BY d.id DESC LIMIT 5").bind(tuNgay, denNgay).all(),
+      env.DB.prepare("SELECT d.ma,d.ngay,d.tong_thanh_toan,COALESCE(NULLIF(d.ten_khach,''),k.ho_ten) ten_khach FROM don_hang d LEFT JOIN khach_hang k ON k.id=d.khach_hang_id WHERE d.trang_thai IN ('hoan_thanh','hoan_tien_mot_phan') AND d.ngay BETWEEN ? AND ? ORDER BY d.id DESC LIMIT 5").bind(tuNgay, denNgay).all(),
       env.DB.prepare("SELECT ma,ngay,tong_tien,nguoi_ban FROM phieu_nhap WHERE trang_thai='hoan_thanh' AND ngay BETWEEN ? AND ? ORDER BY id DESC LIMIT 5").bind(tuNgay, denNgay).all(),
       env.DB.prepare("SELECT ma,ten,ton_kho,ngay_cap_nhat FROM san_pham WHERE ton_kho>0 ORDER BY ngay_cap_nhat ASC LIMIT 10").all(),
       env.DB.prepare(DASHBOARD_CATEGORY_SALES_SQL).bind(tuNgay,denNgay).all()
@@ -812,7 +812,7 @@ async function handle(request, env) {
          ORDER BY l.ngay_nhap,l.id`
       ).bind(id).all();
       const lichSuBan = await env.DB.prepare(
-        `SELECT d.id AS don_hang_id,d.ma,d.ngay,COALESCE(k.ho_ten,d.ten_khach) AS ten_khach,
+        `SELECT d.id AS don_hang_id,d.ma,d.ngay,COALESCE(NULLIF(d.ten_khach,''),k.ho_ten) AS ten_khach,
           c.san_pham_tinh_trang_snapshot AS tinh_trang,
           c.so_luong,c.gia_ban_luc_ban,c.giam_gia,c.thanh_tien
          FROM chi_tiet_don_hang c JOIN don_hang d ON d.id=c.don_hang_id
@@ -1646,7 +1646,7 @@ async function handle(request, env) {
   if (path === "/api/ban-hang") {
     if (method === "GET") {
       const rows = await env.DB.prepare(
-        `SELECT d.*,COALESCE(k.ho_ten,d.ten_khach) AS ten_khach,COALESCE(k.dien_thoai,d.dien_thoai) AS dien_thoai
+        `SELECT d.*,COALESCE(NULLIF(d.ten_khach,''),k.ho_ten) AS ten_khach,COALESCE(d.dien_thoai,k.dien_thoai) AS dien_thoai
          FROM don_hang d LEFT JOIN khach_hang k ON k.id=d.khach_hang_id ORDER BY d.id DESC LIMIT 100`
       ).all();
       return json(rows.results || [], 200, headers);
@@ -1681,7 +1681,7 @@ async function handle(request, env) {
         customer = await env.DB.prepare("SELECT id,ma,ho_ten,dien_thoai,dien_thoai_chuan FROM khach_hang WHERE id=?")
           .bind(Number(b.khach_hang_id)).first();
         if (!customer) return loi("Khách hàng đã chọn không tồn tại.", 404);
-        if (phone && customer.dien_thoai_chuan !== phone) return loi("Số điện thoại không khớp khách hàng đã chọn.", 409);
+        if (phone && customer.dien_thoai_chuan && customer.dien_thoai_chuan !== phone) return loi("Số điện thoại không khớp khách hàng đã chọn.", 409);
         if (tenNhap && !trungTenKhach(tenNhap,customer.ho_ten) && Number(b.xac_nhan_khach_hang_id) !== customer.id) {
           return json({
             ma: "KHACH_HANG_CAN_XAC_NHAN",
@@ -1725,10 +1725,14 @@ async function handle(request, env) {
           };
           customerMoi = true;
         }
-      } else if (b.khach_hang_id && b.xac_nhan_khach_hang_id) {
+      } else if (b.xac_nhan_khach_hang_id) {
         return loi("Yêu cầu xác nhận khách hàng không hợp lệ.", 400);
       }
 
+      if (!customer && tenNhap) {
+        customer = { ma: taoMa("KH"), ho_ten: tenNhap, dien_thoai: null, dien_thoai_chuan: null };
+        customerMoi = true;
+      }
       const sanPhamDaDoc = new Map();
       const khoTheoLo = new Map();
       const soLuongDaChon = new Map();
@@ -1794,6 +1798,11 @@ async function handle(request, env) {
           }
           if (conCan) return loi(`Tồn kho theo lô của ${sp.ten} không đủ; cần đồng bộ tồn trước khi bán.`, 409);
         }
+        if (x.bao_hanh_thang !== undefined) {
+          if (!Number.isSafeInteger(x.bao_hanh_thang) || x.bao_hanh_thang < 0 || x.bao_hanh_thang > 1200)
+            return loi("Bảo hành phải là số nguyên từ 0 đến 1200 tháng.", 400);
+          for (const segment of segments) segment.bao_hanh_thang = x.bao_hanh_thang;
+        }
         sanPhamDaDoc.set(sp.id, sp);
         const giaVonDong = segments.reduce((sum, segment) => sum + segment.gia_von * segment.so_luong, 0);
         tongVon += giaVonDong;
@@ -1808,9 +1817,13 @@ async function handle(request, env) {
       const loiNhuan = tongThanhToan - tongVon;
       const tenKhach = customer?.ho_ten || tenNhap || null;
       const dienThoai = customer?.dien_thoai || dienThoaiNhap || null;
-      const customerIdSql = customerMoi ? "(SELECT id FROM khach_hang WHERE dien_thoai_chuan=?)" : "?";
-      const customerIdValues = customerMoi ? [phone] : [customer?.id || null];
+      const customerIdSql = customerMoi ? "(SELECT id FROM khach_hang WHERE ma=?)" : "?";
+      const customerIdValues = customerMoi ? [customer.ma] : [customer?.id || null];
       const statements = [];
+      if (customer?.id && phone && !customer.dien_thoai_chuan) {
+        statements.push(env.DB.prepare("UPDATE khach_hang SET dien_thoai=?,dien_thoai_chuan=?,ngay_cap_nhat=datetime('now') WHERE id=? AND dien_thoai_chuan IS NULL")
+          .bind(dienThoaiNhap,phone,customer.id));
+      }
       if (customerMoi) {
         statements.push(env.DB.prepare(
           "INSERT INTO khach_hang(ma,ho_ten,ho_ten_tim_kiem,dien_thoai,dien_thoai_chuan) VALUES(?,?,?,?,?)"
@@ -1819,7 +1832,7 @@ async function handle(request, env) {
       statements.push(env.DB.prepare(
         `INSERT INTO don_hang(ma,ngay,khach_hang_id,ten_khach,dien_thoai,giam_gia,tong_thanh_toan,tong_von,loi_nhuan_gop,phuong_thuc,ghi_chu,trang_thai,khoa_yeu_cau,phi_dich_vu)
          VALUES(?,?,${customerIdSql},?,?,?,?,?,?,?,?,?,?,?)`
-      ).bind(ma,ngayBan,...(customerMoi?[phone]:[customer?.id||null]),tenKhach,dienThoai,giamDon,tongThanhToan,tongVon,loiNhuan,
+      ).bind(ma,ngayBan,...customerIdValues,tenKhach,dienThoai,giamDon,tongThanhToan,tongVon,loiNhuan,
         b.phuong_thuc||"tien_mat",b.ghi_chu||null,"hoan_thanh",khoa,phiDichVu));
 
       let detailIndex = 0;
@@ -1853,9 +1866,10 @@ async function handle(request, env) {
               expiry = date.toISOString().slice(0, 10);
             }
             statements.push(env.DB.prepare(
-              `INSERT INTO bao_hanh(ma,don_hang_id,san_pham_id,linh_kien_id,khach_hang_id,ngay_bat_dau,ngay_het_han,trang_thai,bao_hanh_thang_luc_ban,san_pham_tinh_trang_snapshot)
-               VALUES(?,(SELECT id FROM don_hang WHERE ma=?),?,?,${customerIdSql},?,?,?,?,?)`
-            ).bind(warrantyCode,ma,line.sp.id,segment.linh_kien_id,...customerIdValues,ngayBan,expiry,"Chờ tiếp nhận",segment.bao_hanh_thang,line.sp.tinh_trang));
+              `INSERT INTO bao_hanh(ma,don_hang_id,san_pham_id,linh_kien_id,khach_hang_id,ngay_bat_dau,ngay_het_han,trang_thai,bao_hanh_thang_luc_ban,chi_tiet_don_hang_id,san_pham_tinh_trang_snapshot)
+               VALUES(?,(SELECT id FROM don_hang WHERE ma=?),?,?,${customerIdSql},?,?,?,?,
+                 (SELECT max(c.id) FROM chi_tiet_don_hang c JOIN don_hang d ON d.id=c.don_hang_id WHERE d.ma=?),?)`
+            ).bind(warrantyCode,ma,line.sp.id,segment.linh_kien_id,...customerIdValues,ngayBan,expiry,"Chờ tiếp nhận",segment.bao_hanh_thang,ma,line.sp.tinh_trang));
           }
         }
       }
@@ -1877,7 +1891,8 @@ async function handle(request, env) {
         if (String(error.message).includes("TON_KHO_AM")) return loi("Tồn kho vừa thay đổi; không đủ số lượng để hoàn thành đơn.", 409);
         if (String(error.message).includes("TON_LO_KHONG_DU") || String(error.message).includes("TON_LO_AM")) return loi("Tồn kho theo lô vừa thay đổi; hãy tải lại sản phẩm trước khi bán.", 409);
         if (String(error.message).includes("LINH_KIEN_KHONG_SAN_SANG")) return loi("Linh kiện đã được bán hoặc không còn khả dụng.", 409);
-        if (String(error.message).includes("UNIQUE constraint failed") && customerMoi) return loi("Số điện thoại vừa được liên kết với khách hàng khác; hãy thử hoàn thành đơn lại.", 409);
+        if (String(error.message).includes("chi_tiet_don_hang.linh_kien_id")) return loi("Cá thể đã có đơn bán đang hiệu lực.", 409);
+        if (String(error.message).includes("UNIQUE constraint failed") && (customerMoi || phone)) return loi("Số điện thoại vừa được liên kết với khách hàng khác; hãy thử hoàn thành đơn lại.", 409);
         if (String(error.message).includes("UNIQUE constraint failed")) return loi("Mã giao dịch hoặc sê-ri đã được sử dụng.", 409);
         throw error;
       }
@@ -1888,7 +1903,7 @@ async function handle(request, env) {
   if (path.startsWith("/api/ban-hang/") && method === "GET") {
     const id = Number(path.split("/").pop());
     const row = await env.DB.prepare(
-      `SELECT d.*,COALESCE(k.ho_ten,d.ten_khach) AS ten_khach,COALESCE(k.dien_thoai,d.dien_thoai) AS dien_thoai,k.dia_chi
+      `SELECT d.*,COALESCE(NULLIF(d.ten_khach,''),k.ho_ten) AS ten_khach,COALESCE(d.dien_thoai,k.dien_thoai) AS dien_thoai,k.dia_chi
        FROM don_hang d LEFT JOIN khach_hang k ON k.id=d.khach_hang_id WHERE d.id=?`
     ).bind(id).first();
     if (!row) return loi("Không tìm thấy đơn hàng.", 404);
@@ -1897,6 +1912,8 @@ async function handle(request, env) {
         COALESCE(s.ten,c.san_pham_ten_snapshot,'Sản phẩm đã xóa') AS ten,
         c.san_pham_tinh_trang_snapshot AS tinh_trang,
         l.so_seri,
+        (SELECT coalesce(sum(t.so_tien_hoan),0) FROM chi_tiet_doi_tra t JOIN doi_tra r ON r.id=t.doi_tra_id
+         WHERE t.chi_tiet_don_hang_id=c.id AND r.trang_thai='hoan_thanh') AS da_hoan,
         CASE WHEN c.da_chup_snapshot_so_seri=1 THEN c.so_seri_luc_ban ELSE l.so_seri END AS so_seri_hien_thi
        FROM chi_tiet_don_hang c LEFT JOIN san_pham s ON s.id=c.san_pham_id
        LEFT JOIN linh_kien l ON l.id=c.linh_kien_id WHERE c.don_hang_id=?`
@@ -1921,13 +1938,16 @@ async function handle(request, env) {
         const daCo = await env.DB.prepare("SELECT ma FROM doi_tra WHERE khoa_yeu_cau=?").bind(khoa).first();
         if (daCo) return json({ da_tao: true, da_ton_tai: true, ma: daCo.ma });
       }
+      if (!khoa || b.xac_nhan_da_nhan !== true || b.xac_nhan_hoan_tien !== true ||
+          !String(b.ly_do || "").trim() || b.loai !== "hoan_tien")
+        return loi("Cần mã yêu cầu, lý do, xác nhận nhận hàng và số tiền đã hoàn.", 400);
       const order = await env.DB.prepare("SELECT * FROM don_hang WHERE id=? AND trang_thai IN ('hoan_thanh','hoan_tien_mot_phan')").bind(Number(b.don_hang_id)).first();
       if (!order) return loi("Đơn hàng không tồn tại hoặc không thể đổi trả.", 404);
       let tongHoan = 0, tongVonHoan = 0;
       const chiTietDaDoc = [];
       for (const item of items) {
-        const qty = Number(item.so_luong);
-        if (!Number.isInteger(qty) || qty < 1) return loi("Số lượng trả phải là số nguyên dương.", 400);
+        const qty = item.so_luong;
+        if (!Number.isSafeInteger(qty) || qty < 1) return loi("Số lượng trả phải là số nguyên dương.", 400);
         const line = await env.DB.prepare(
           "SELECT * FROM chi_tiet_don_hang WHERE id=? AND don_hang_id=?"
         ).bind(Number(item.chi_tiet_don_hang_id), order.id).first();
@@ -1938,9 +1958,12 @@ async function handle(request, env) {
         const availableQty = line.so_luong - (returned?.so_luong || 0);
         const availableAmount = line.thanh_tien - (returned?.so_tien || 0);
         if (qty > availableQty) return loi("Số lượng đổi trả vượt số lượng còn được trả.", 409);
-        const refund = Number(item.so_tien_hoan);
+        const refund = item.so_tien_hoan;
         if (!Number.isSafeInteger(refund) || refund < 0 || refund > availableAmount) return loi("Số tiền hoàn không hợp lệ.", 400);
-        if (item.linh_kien_id && qty !== 1) return loi("Mã cá thể chỉ được đổi trả từng chiếc.", 400);
+        if (chiTietDaDoc.some(entry => entry.line.id === line.id) || item.da_tra_truoc !== line.so_luong_da_tra)
+          return loi("Dòng hàng đã thay đổi hoặc bị lặp. Hãy tải lại đơn.", 409);
+        if (typeof item.dua_vao_ton !== "boolean") return loi("Cần xác nhận tình trạng nhập kho.",400);
+        if (line.linh_kien_id && qty !== 1) return loi("Mã cá thể chỉ được đổi trả từng chiếc.", 400);
         if (item.dua_vao_ton === true && line.san_pham_id == null) {
           return loi("Sản phẩm đã bị xóa; không thể đưa hàng trả vào tồn kho.", 409);
         }
@@ -1950,15 +1973,18 @@ async function handle(request, env) {
       }
       if (tongHoan > order.tong_thanh_toan || tongVonHoan > order.tong_von) return loi("Giá trị đổi trả vượt phần còn lại của đơn hàng.", 409);
       const ma = taoMa("DT");
-      const daHoanToanBo = tongHoan >= order.tong_thanh_toan;
+      const remaining = await env.DB.prepare("SELECT sum(so_luong-so_luong_da_tra) n FROM chi_tiet_don_hang WHERE don_hang_id=?").bind(order.id).first();
+      const returnedQty = chiTietDaDoc.reduce((total, entry) => total + entry.qty, 0);
+      if (tongHoan === order.tong_thanh_toan && returnedQty < remaining.n && order.tong_thanh_toan > 0)
+        return loi("Còn sản phẩm chưa trả. Hãy kiểm tra lại số tiền hoàn.",409);
       const statements = [
-        env.DB.prepare("INSERT INTO doi_tra(ma,don_hang_id,loai,ly_do,so_tien,khoa_yeu_cau) VALUES(?,?,?,?,?,?)")
-          .bind(ma, order.id, b.loai || "hoan_tien", b.ly_do || null, tongHoan, khoa)
+        env.DB.prepare("INSERT INTO doi_tra(ma,don_hang_id,loai,ly_do,so_tien,khoa_yeu_cau,tai_khoan_id) VALUES(?,?,?,?,?,?,?)")
+          .bind(ma, order.id, b.loai || "hoan_tien", b.ly_do || null, tongHoan, khoa, auth.tai_khoan_id)
       ];
       for (const { item, line, qty, refund, duaVaoTon } of chiTietDaDoc) {
         statements.push(env.DB.prepare(
-          "INSERT INTO chi_tiet_doi_tra(doi_tra_id,chi_tiet_don_hang_id,so_luong,so_tien_hoan,dua_vao_ton) VALUES((SELECT id FROM doi_tra WHERE ma=?),?,?,?,?)"
-        ).bind(ma, line.id, qty, refund, duaVaoTon ? 1 : 0));
+          "INSERT INTO chi_tiet_doi_tra(doi_tra_id,chi_tiet_don_hang_id,so_luong,so_tien_hoan,dua_vao_ton,da_tra_truoc) VALUES((SELECT id FROM doi_tra WHERE ma=?),?,?,?,?,?)"
+        ).bind(ma, line.id, qty, refund, duaVaoTon ? 1 : 0,line.so_luong_da_tra));
         if (duaVaoTon) {
           statements.push(env.DB.prepare("UPDATE san_pham SET ton_kho=ton_kho+?,ngay_cap_nhat=datetime('now') WHERE id=?")
             .bind(qty, line.san_pham_id));
@@ -1977,8 +2003,8 @@ async function handle(request, env) {
         }
       }
       statements.push(env.DB.prepare(
-        "UPDATE don_hang SET tong_thanh_toan=tong_thanh_toan-?,tong_von=tong_von-?,loi_nhuan_gop=loi_nhuan_gop-?,trang_thai=? WHERE id=?"
-      ).bind(tongHoan, tongVonHoan, tongHoan - tongVonHoan, daHoanToanBo ? "da_hoan_tien" : "hoan_tien_mot_phan", order.id));
+        "UPDATE don_hang SET tong_thanh_toan=tong_thanh_toan-?,tong_von=tong_von-?,loi_nhuan_gop=loi_nhuan_gop-?,trang_thai=CASE WHEN tong_thanh_toan=? AND NOT EXISTS(SELECT 1 FROM chi_tiet_don_hang c WHERE c.don_hang_id=don_hang.id AND c.so_luong>c.so_luong_da_tra) THEN 'da_hoan_tien' ELSE 'hoan_tien_mot_phan' END WHERE id=?"
+      ).bind(tongHoan, tongVonHoan, tongHoan - tongVonHoan, tongHoan, order.id));
       try {
         await env.DB.batch(statements);
       } catch (error) {
@@ -1986,6 +2012,7 @@ async function handle(request, env) {
           const daCo = await env.DB.prepare("SELECT ma FROM doi_tra WHERE khoa_yeu_cau=?").bind(khoa).first();
           if (daCo) return json({ da_tao: true, da_ton_tai: true, ma: daCo.ma });
         }
+        if (String(error.message).includes("BAO_HANH_KHONG_RO")) return loi("Không xác định được phiếu bảo hành của hàng trả. Cần đối soát trước khi hoàn.",409);
         if (String(error.message).includes("DOI_TRA_VUOT_GIOI_HAN")) return loi("Số lượng hoặc số tiền đổi trả vừa vượt giới hạn còn lại.", 409);
         if (String(error.message).includes("SO_TIEN_HOAN_VUOT_GIOI_HAN")) return loi("Số tiền hoàn vượt giá trị còn lại của đơn hàng.", 409);
         throw error;
@@ -2234,7 +2261,7 @@ async function handle(request, env) {
       const orderValues = criteria === "so_seri" ? [q,q] : criteria === "ma_bao_hanh" ? [q] : [];
       const select = `SELECT DISTINCT b.*,COALESCE(s.ten,b.san_pham_ten_snapshot,'Sản phẩm đã xóa') AS ten_san_pham,${serial} AS so_seri,
         l.so_seri AS so_seri_hien_tai,
-        k.ho_ten AS ten_khach,COALESCE(k.dien_thoai,d.dien_thoai) AS dien_thoai,d.ma AS ma_don,d.ngay AS ngay_mua
+        COALESCE(NULLIF(d.ten_khach,''),k.ho_ten) AS ten_khach,COALESCE(d.dien_thoai,k.dien_thoai) AS dien_thoai,d.ma AS ma_don,d.ngay AS ngay_mua
         ${joins} ${where}`;
       const rows = await env.DB.prepare(`${select}
         ORDER BY ${exactOrder}b.id DESC LIMIT ? OFFSET ?`)
@@ -2249,7 +2276,7 @@ async function handle(request, env) {
     if (method === "GET") {
       const row = await env.DB.prepare(
         `SELECT b.*,COALESCE(s.ten,b.san_pham_ten_snapshot,'Sản phẩm đã xóa') AS ten_san_pham,CASE WHEN c.da_chup_snapshot_so_seri=1 THEN c.so_seri_luc_ban ELSE l.so_seri END AS so_seri,
-          k.ho_ten AS ten_khach,COALESCE(k.dien_thoai,d.dien_thoai) AS dien_thoai,d.ma AS ma_don,d.ngay AS ngay_mua
+          COALESCE(NULLIF(d.ten_khach,''),k.ho_ten) AS ten_khach,COALESCE(d.dien_thoai,k.dien_thoai) AS dien_thoai,d.ma AS ma_don,d.ngay AS ngay_mua
          FROM bao_hanh b LEFT JOIN san_pham s ON s.id=b.san_pham_id
          LEFT JOIN linh_kien l ON l.id=b.linh_kien_id
          LEFT JOIN chi_tiet_don_hang c ON c.don_hang_id=b.don_hang_id
@@ -2267,12 +2294,16 @@ async function handle(request, env) {
       const b = await request.json();
       const trangThaiHopLe = ["Chờ tiếp nhận","Đã tiếp nhận","Đang kiểm tra","Đang xử lý","Đã sửa chữa","Đã đổi linh kiện","Hoàn thành","Từ chối bảo hành"];
       if (!trangThaiHopLe.includes(b.trang_thai || "Đã tiếp nhận")) return loi("Trạng thái bảo hành không hợp lệ.", 400);
-      const current = await env.DB.prepare("SELECT id FROM bao_hanh WHERE id=?").bind(id).first();
+      const current = await env.DB.prepare("SELECT id,chi_tiet_doi_tra_id FROM bao_hanh WHERE id=?").bind(id).first();
       if (!current) return loi("Không tìm thấy phiếu bảo hành.", 404);
-      await env.DB.prepare("UPDATE bao_hanh SET trang_thai=?,loi=?,ket_qua=?,ngay_cap_nhat=datetime('now') WHERE id=?")
-        .bind(b.trang_thai || "Đã tiếp nhận", b.loi || null, b.ket_qua || null, id).run();
-      await env.DB.prepare("INSERT INTO lich_su_bao_hanh(bao_hanh_id,trang_thai,ghi_chu) VALUES(?,?,?)")
-        .bind(id, b.trang_thai || "Đã tiếp nhận", b.ghi_chu || b.ket_qua || null).run();
+      if (current.chi_tiet_doi_tra_id) return loi("Hàng đã trả, chỉ được xem lịch sử.",409);
+      const [updated] = await env.DB.batch([
+        env.DB.prepare("UPDATE bao_hanh SET trang_thai=?,loi=?,ket_qua=?,ngay_cap_nhat=datetime('now') WHERE id=? AND chi_tiet_doi_tra_id IS NULL")
+          .bind(b.trang_thai || "Đã tiếp nhận", b.loi || null, b.ket_qua || null, id),
+        env.DB.prepare("INSERT INTO lich_su_bao_hanh(bao_hanh_id,trang_thai,ghi_chu) SELECT id,?,? FROM bao_hanh WHERE id=? AND chi_tiet_doi_tra_id IS NULL")
+          .bind(b.trang_thai || "Đã tiếp nhận", b.ghi_chu || b.ket_qua || null,id)
+      ]);
+      if (!updated.meta.changes) return loi("Hàng đã trả, chỉ được xem lịch sử.",409);
       return json({ da_cap_nhat: true });
     }
   }
@@ -2324,7 +2355,7 @@ async function handle(request, env) {
         .bind(sanPhamId).first();
       if (Number(currentImages?.so_luong) >= MAX_PRODUCT_IMAGES) return loi("Sản phẩm không được có quá 5 ảnh.", 409);
     }
-    if (baoHanhId !== null && !await env.DB.prepare("SELECT id FROM bao_hanh WHERE id=?").bind(baoHanhId).first()) {
+    if (baoHanhId !== null && !await env.DB.prepare("SELECT id FROM bao_hanh WHERE id=? AND chi_tiet_doi_tra_id IS NULL").bind(baoHanhId).first()) {
       return loi("Không tìm thấy phiếu bảo hành để gắn ảnh.", 404);
     }
     await env.IMAGES.put(key, data, { httpMetadata: { contentType: actualContentType } });

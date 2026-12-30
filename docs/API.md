@@ -83,3 +83,9 @@ Khi dòng nhập gửi `hang_dang_ve_id`, API kiểm tra đợt còn hiệu lự
 Request nhập hàng, bán hàng và đổi trả có thể gửi header `Idempotency-Key` để chống tạo giao dịch trùng khi retry. Mã phải có tối đa 128 ký tự, chỉ gồm chữ-số, dấu chấm, gạch dưới, hai chấm hoặc gạch ngang.
 
 Phản hồi thành công: `{ "thanh_cong": true, "du_lieu": ... }`. Phản hồi lỗi: `{ "thanh_cong": false, "du_lieu": "Thông báo", "thong_bao": "Thông báo" }`.
+
+## Đổi trả, bảo hành và khách hàng
+
+POST /api/ban-hang nhận bao_hanh_thang tùy chọn trên dòng, số nguyên 0–1200. Khi thiếu SĐT và có tên, tạo hồ sơ không SĐT theo đơn, trừ khi đã chọn ID. GET /api/ban-hang/{id} trả so_luong_da_tra, da_hoan theo dòng.
+
+POST /api/doi-tra ghi phiếu hoàn thành, cần Idempotency-Key, don_hang_id, loai=hoan_tien, ly_do, xac_nhan_da_nhan=true, xac_nhan_hoan_tien=true. Mỗi phần tử chi_tiet gồm chi_tiet_don_hang_id, da_tra_truoc bằng so_luong_da_tra vừa đọc, so_luong, so_tien_hoan, dua_vao_ton (boolean). Retry giữ khóa. Trả 409 khi dòng cũ, vượt giới hạn hoặc không phân bổ được bảo hành. Phiếu Trả hàng không cho cập nhật. Không có API sửa thời hạn sau bán.

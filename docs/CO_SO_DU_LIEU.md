@@ -33,3 +33,7 @@ Giá trị tình trạng sản phẩm hợp lệ là `moi`, `con_bhh`, `cu`; gia
 Các ràng buộc chính: tồn kho và tồn lô không âm, giá không âm, số lượng dương, duy nhất mã sản phẩm/khách hàng/sê-ri, mã dòng nhập và mã cá thể, khóa ngoại đối với giao dịch. Nhập/bán và điều chỉnh tồn thủ công cập nhật sản phẩm, lô/cá thể, lịch sử và giao dịch trong D1 batch; không cập nhật tồn trực tiếp nếu không đồng thời điều chỉnh bản ghi tồn tương ứng.
 
 Báo giá bị xóa có `bao_gia.trang_thai='da_xoa'`. Giữ nguyên khóa yêu cầu, chi tiết và liên kết đơn hàng. Danh sách, hồ sơ khách, đọc, sửa và chuyển đơn loại trạng thái này. Không cần migration.
+
+## Đổi trả, bảo hành và khách hàng
+
+0018_doi_tra_bao_hanh_khach_hang.sql cho phép điện thoại NULL, giữ UNIQUE số chuẩn. Giữ ID và liên kết cũ, mỗi đơn có tên thiếu SĐT chưa liên kết nhận một mã KH-DH riêng. Bảo hành liên kết dòng bán và dòng trả, chỉ backfill khi khớp duy nhất. Chỉ mục duy nhất theo cá thể áp dụng khi số lượng trả chưa đủ. Trigger kiểm tra phiên bản số lượng, đóng đúng số phiếu và ghi lịch sử. Với lô trả một phần, chọn phiếu chưa xử lý theo ID. Nếu không đủ phiếu phù hợp thì rollback. Dữ liệu cũ không tự cộng lại tồn hay hoàn tiền.

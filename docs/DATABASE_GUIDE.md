@@ -93,3 +93,7 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $backup)) {
 ```
 
 Lệnh `npm run db:migrate` hiện trỏ `--remote`; không chạy theo thói quen. Xác nhận cấu hình Wrangler và database Production trước khi dùng.
+
+## Đổi trả, bảo hành và khách hàng
+
+Trước 0018, lưu bản sao SQLite ngoài Git, bảo toàn schema, sequence và dữ liệu, dựng lại FTS5, kiểm tra số dòng, integrity_check, foreign_key_check và thử migration trên bản sao. So sánh tổng tồn, đơn, doanh thu, bảo hành trước/sau. Nếu lỗi sau phát hành, tạm dừng ghi, đối soát giao dịch mới trước khi khôi phục checkpoint D1 cùng phiên bản Worker/Pages cũ. Không khôi phục chỉ mục cũ khi có cá thể đã bán lại.

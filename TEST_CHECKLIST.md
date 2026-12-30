@@ -86,3 +86,8 @@ Do not run the Preview data checks against Production. Do not deploy Production 
 - [x] Deploy Preview Worker `f5733e7d-6876-438d-9256-e3443e8938f0` and Pages `48bc929d-a03e-49a4-bde3-74cd390f86b8`; verify health, CORS, eight pages and UI source.
 - [x] Deploy Production Worker `f0d1bd37-d131-4742-adbb-083e0473220f` and Pages `e1c7fdca-5d8c-4511-857a-fd9b1f723ae0`; verify health, CORS, eight pages and UI source.
 - [ ] Complete authenticated UI UAT for edit, F5, login/logout, another device and Build PC price update.
+
+## Đổi trả, bảo hành và khách hàng
+
+- [x] SQLite + Worker kiểm tra thử lại, nhập kho lô/cá thể, bán lại, hoàn một phần/toàn bộ, phiếu trả chỉ đọc, hoàn tác khi thiếu liên kết, thời hạn 0/6 tháng, tên trùng và SĐT chuẩn hóa.
+- [ ] Preview kiểm tra bán, hóa đơn, khách, trả, tồn, bảo hành và bán lại trên desktop/mobile.

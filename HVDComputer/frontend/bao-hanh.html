@@ -23,6 +23,7 @@ HVD_CHUNG.khung("Kiểm tra bảo hành",`
 <dialog id="detail" class="card"><button id="close" class="nut phu" type="button">Đóng</button><div id="body"></div></dialog>`);
 function esc(value){return HVD_CHUNG.esc(value)}
 function warranty(row){
+  if(row.trang_thai==="Trả hàng")return {name:"Trả hàng",remaining:"—"};
   if(!row.ngay_het_han)return {name:"Không bảo hành",remaining:"—"};
   const end=Date.parse(row.ngay_het_han+"T00:00:00Z"),today=Date.parse(HVD_CHUNG.homNay()+"T00:00:00Z");
   const remain=Math.ceil((end-today)/86400000);
@@ -43,7 +44,7 @@ async function tai(){
   try{
     const data=await HVD_API.get("/api/bao-hanh?"+query.toString());if(current!==requestNumber)return;
     records=data.du_lieu||[];total=data.tong||0;
-    document.querySelector("#rows").innerHTML=records.map(x=>{const state=warranty(x),badge=state.name==="Còn bảo hành"?"nhan-con-han":state.name==="Hết hạn"?"nhan-loi":"nhan-trung-tinh";return`<tr><td>${esc(x.ma)}</td><td>${esc(x.ten_khach||"Khách lẻ")}</td><td>${esc(x.dien_thoai||"—")}</td><td>${esc(x.ten_san_pham||"")}</td><td><span class="nhan ${HVD_CHUNG.nhanTrangThaiClass(x.san_pham_tinh_trang_snapshot)}">${esc(HVD_CHUNG.nhanTrangThai(x.san_pham_tinh_trang_snapshot))}</span></td><td>${esc(x.so_seri||"Không có sê-ri")}</td><td>${esc(x.ma_don||"—")}</td><td>${HVD_CHUNG.ngay(x.ngay_mua||x.ngay_bat_dau)}</td><td>${thoiHan(x)}</td><td>${HVD_CHUNG.ngay(x.ngay_het_han)||"—"}</td><td>${state.remaining}</td><td><span class="nhan ${badge}">${state.name}</span></td><td><button class="nut phu" type="button" data-detail="${x.id}">Tiếp nhận / cập nhật</button></td></tr>`}).join("")||'<tr><td colspan="13">Không tìm thấy phiếu bảo hành phù hợp.</td></tr>';
+    document.querySelector("#rows").innerHTML=records.map(x=>{const state=warranty(x),badge=state.name==="Còn bảo hành"?"nhan-con-han":state.name==="Hết hạn"?"nhan-loi":"nhan-trung-tinh";return`<tr><td>${esc(x.ma)}</td><td>${esc(x.ten_khach||"Khách lẻ")}</td><td>${esc(x.dien_thoai||"—")}</td><td>${esc(x.ten_san_pham||"")}</td><td><span class="nhan ${HVD_CHUNG.nhanTrangThaiClass(x.san_pham_tinh_trang_snapshot)}">${esc(HVD_CHUNG.nhanTrangThai(x.san_pham_tinh_trang_snapshot))}</span></td><td>${esc(x.so_seri||"Không có sê-ri")}</td><td>${esc(x.ma_don||"—")}</td><td>${HVD_CHUNG.ngay(x.ngay_mua||x.ngay_bat_dau)}</td><td>${thoiHan(x)}</td><td>${HVD_CHUNG.ngay(x.ngay_het_han)||"—"}</td><td>${state.remaining}</td><td><span class="nhan ${badge}">${state.name}</span></td><td><button class="nut phu" type="button" data-detail="${x.id}">${x.trang_thai==="Trả hàng"?"Xem lịch sử":"Tiếp nhận / cập nhật"}</button></td></tr>`}).join("")||'<tr><td colspan="13">Không tìm thấy phiếu bảo hành phù hợp.</td></tr>';
     document.querySelector("#pageLabel").textContent=total?`Trang ${page} · ${total} phiếu bảo hành`:"Không có phiếu bảo hành";
     document.querySelector("#prev").disabled=page<=1;document.querySelector("#next").disabled=page*pageSize>=total;
     status.textContent=records.length?"":(document.querySelector("#tim").value.trim()?"Không tìm thấy phiếu bảo hành phù hợp.":"Chưa có phiếu bảo hành.");
@@ -63,6 +64,12 @@ async function chiTiet(id){
       <div id="anhXemTruoc" class="anh-xem-truoc" aria-label="Ảnh xem trước"></div>
       <button id="save" class="nut">Lưu cập nhật</button> <button id="print" class="nut phu">In phiếu</button>
       <h3>Ảnh</h3>${photos}<h3>Lịch sử</h3><table><tbody>${histories||"<tr><td>Chưa có lịch sử</td></tr>"}</tbody></table>`;
+    if(x.trang_thai==="Trả hàng"){
+      document.querySelector("#status").innerHTML="<option>Trả hàng</option>";
+      document.querySelectorAll("#body input,#body textarea,#body select").forEach(el=>el.disabled=true);
+      document.querySelector("#save").hidden=true;
+      document.querySelector("#body .chon-tep").hidden=true;
+    }
     document.querySelector("#detail").showModal();
     warrantyImageRecords=[];for(const url of warrantyPreviewUrls)URL.revokeObjectURL(url);warrantyPreviewUrls=[];
     document.querySelector("#anh").onchange=async event=>{
