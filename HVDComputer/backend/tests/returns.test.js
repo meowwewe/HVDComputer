@@ -76,3 +76,12 @@ test("invalid durations rejected; normalized phone links existing buyer and fail
   assert.equal(get("SELECT trang_thai FROM linh_kien").trang_thai,"da_ban");
   assert.equal(get("SELECT so_luong_da_tra FROM chi_tiet_don_hang WHERE id=1").so_luong_da_tra,0);
 });
+
+test("a returned serial rejected at inspection is not available for resale",async t=>{
+  const {sell,refund,get}=setup(t);
+  await sell([unit]);
+  await refund(1,"reject",false);
+  assert.equal(get("SELECT trang_thai FROM linh_kien").trang_thai,"khong_the_ban");
+  assert.equal(get("SELECT ton_kho FROM san_pham").ton_kho,3);
+  await sell([unit],{},409);
+});

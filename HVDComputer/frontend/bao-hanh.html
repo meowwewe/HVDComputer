@@ -67,8 +67,9 @@ async function chiTiet(id){
     if(x.trang_thai==="Trả hàng"){
       document.querySelector("#status").innerHTML="<option>Trả hàng</option>";
       document.querySelectorAll("#body input,#body textarea,#body select").forEach(el=>el.disabled=true);
-      document.querySelector("#save").hidden=true;
-      document.querySelector("#body .chon-tep").hidden=true;
+      document.querySelector("#save").disabled=true;
+      document.querySelector("#save").style.display="none";
+      document.querySelector("#body .chon-tep").style.display="none";
     }
     document.querySelector("#detail").showModal();
     warrantyImageRecords=[];for(const url of warrantyPreviewUrls)URL.revokeObjectURL(url);warrantyPreviewUrls=[];

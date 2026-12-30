@@ -11,7 +11,7 @@
   ];
   const cleanPath=path=>path.replace(/\.html$/i,"").replace(/\/+$/,"")||"/";
   const nhanTrangThai={
-    hoan_thanh:"Hoàn thành",hoan_tien:"Hoàn tiền",hoan_tien_mot_phan:"Hoàn tiền một phần",cho_xu_ly:"Chờ xử lý",dang_xu_ly:"Đang xử lý",dang_kiem_tra:"Đang kiểm tra",da_huy:"Đã hủy",
+    hoan_thanh:"Hoàn thành",hoan_tien:"Hoàn tiền",da_hoan_tien:"Đã hoàn tiền","Trả hàng":"Trả hàng",hoan_tien_mot_phan:"Hoàn tiền một phần",cho_xu_ly:"Chờ xử lý",dang_xu_ly:"Đang xử lý",dang_kiem_tra:"Đang kiểm tra",da_huy:"Đã hủy",
     dang_ban:"Đang bán",ngung_ban:"Ngừng bán",san_sang:"Trong kho",da_ban:"Đã bán",
     dang_ve:"Hàng đang về",da_nhan_mot_phan:"Đã nhận một phần",da_nhap_du:"Đã nhập đủ",
     con_hang:"Còn hàng",het_hang:"Hết hàng",con_han:"Còn hạn",het_han:"Hết hạn",

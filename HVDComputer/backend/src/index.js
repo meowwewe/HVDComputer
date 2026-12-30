@@ -1999,7 +1999,10 @@ async function handle(request, env) {
           }
           statements.push(env.DB.prepare("INSERT INTO lich_su_ton(san_pham_id,linh_kien_id,loai,so_luong,ton_sau,ma_chung_tu,ghi_chu,san_pham_tinh_trang_snapshot) VALUES(?,?, 'doi_tra', ?, (SELECT ton_kho FROM san_pham WHERE id=?), ?, 'Hàng trả đủ điều kiện nhập lại',(SELECT tinh_trang FROM san_pham WHERE id=?))")
             .bind(line.san_pham_id, line.linh_kien_id, qty, line.san_pham_id, ma, line.san_pham_id));
-          if (line.linh_kien_id) statements.push(env.DB.prepare("UPDATE linh_kien SET trang_thai='san_sang' WHERE id=?").bind(line.linh_kien_id));
+        }
+        if (line.linh_kien_id) {
+          statements.push(env.DB.prepare("UPDATE linh_kien SET trang_thai=? WHERE id=? AND trang_thai='da_ban'")
+            .bind(duaVaoTon ? "san_sang" : "khong_the_ban",line.linh_kien_id));
         }
       }
       statements.push(env.DB.prepare(
